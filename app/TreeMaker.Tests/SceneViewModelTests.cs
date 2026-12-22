@@ -6,12 +6,12 @@ namespace TreeMaker.Tests;
 public class SceneViewModelTests
 {
     [Fact]
-    public void CubeSpeed_StartsAt20() => Assert.Equal(20, new SceneViewModel().CubeSpeed);
+    public void CubeSpeed_StartsAt20() => Assert.Equal(20, TestHost.NewVm().CubeSpeed);
 
     [Fact]
     public void ChangingSpeed_RaisesPropertyChangedWithTheName()
     {
-        var vm = new SceneViewModel();
+        var vm = TestHost.NewVm();
         var names = new List<string?>();
         vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
 
@@ -24,7 +24,7 @@ public class SceneViewModelTests
     [Fact]
     public void ChangingSpeed_AlsoNotifiesTheDerivedProperty()
     {
-        var vm = new SceneViewModel();
+        var vm = TestHost.NewVm();
         var names = new List<string?>();
         vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
 
@@ -37,7 +37,7 @@ public class SceneViewModelTests
     [Fact]
     public void SettingTheSameValue_RaisesNothing()
     {
-        var vm = new SceneViewModel();
+        var vm = TestHost.NewVm();
         int raised = 0;
         vm.PropertyChanged += (_, _) => raised++;
 
@@ -48,12 +48,12 @@ public class SceneViewModelTests
 
     [Fact]
     public void Reset_IsDisabledAtTheDefaultSpeed()
-        => Assert.False(new SceneViewModel().ResetCommand.CanExecute(null));
+        => Assert.False(TestHost.NewVm().ResetCommand.CanExecute(null));
 
     [Fact]
     public void ChangingSpeed_EnablesResetAndRaisesCanExecuteChanged()
     {
-        var vm = new SceneViewModel();
+        var vm = TestHost.NewVm();
         int raised = 0;
         vm.ResetCommand.CanExecuteChanged += (_, _) => raised++;
 
@@ -66,7 +66,7 @@ public class SceneViewModelTests
     [Fact]
     public void Reset_PutsTheSpeedBackAndDisablesItself()
     {
-        var vm = new SceneViewModel { CubeSpeed = 90 };
+        var vm = new SceneViewModel(TestHost.Strategies) { CubeSpeed = 90 };
         int raised = 0;
         vm.ResetCommand.CanExecuteChanged += (_, _) => raised++;
 
@@ -80,7 +80,7 @@ public class SceneViewModelTests
     [Fact]
     public void TogglePause_FlipsIsPausedAndTheLabel()
     {
-        var vm = new SceneViewModel();
+        var vm = TestHost.NewVm();
 
         vm.TogglePauseCommand.Execute(null);
 
@@ -103,7 +103,7 @@ public class SceneViewModelTests
     [Fact]
     public void GeneratedCommand_IsTheSameInstanceEveryTime()
     {
-        var vm = new SceneViewModel();
+        var vm = TestHost.NewVm();
 
         Assert.Same(vm.TogglePauseCommand, vm.TogglePauseCommand);
     }
@@ -111,7 +111,7 @@ public class SceneViewModelTests
     [Fact]
     public void TogglePause_AnnouncesThePauseLabel()
     {
-        var vm = new SceneViewModel();
+        var vm = TestHost.NewVm();
         var names = new List<string?>();
         vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
 
@@ -123,7 +123,7 @@ public class SceneViewModelTests
     [Fact]
     public void SceneParameters_HaveTheDefaultsTheViewAssumes()
     {
-        var vm = new SceneViewModel();
+        var vm = TestHost.NewVm();
 
         Assert.Equal(1, vm.CubeHeight);
         Assert.True(vm.ShowGrid);
@@ -132,7 +132,7 @@ public class SceneViewModelTests
     [Fact]
     public void ChangingCubeHeight_TellsObserversWhichPropertyChanged()
     {
-        var vm = new SceneViewModel();
+        var vm = TestHost.NewVm();
         var names = new List<string?>();
         vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
 
@@ -144,13 +144,13 @@ public class SceneViewModelTests
     [Fact]
     public void DarkTheme_IsTheDefault_AndChangingItIsAnnounced()
     {
-        var vm = new SceneViewModel();
+        var vm = TestHost.NewVm();
         var names = new List<string?>();
         vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
 
         vm.IsDarkTheme = false;
 
         Assert.Equal(new[] { "IsDarkTheme" }, names);
-        Assert.True(new SceneViewModel().IsDarkTheme);
+        Assert.True(TestHost.NewVm().IsDarkTheme);
     }
 }

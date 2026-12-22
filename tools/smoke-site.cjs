@@ -15,7 +15,8 @@ function load(hash) {
   return dom;
 }
 (async () => {
-  for (let n = 1; n <= 20; n++) {
+  const total = (html.match(/^  id: \d+, title:/gm) || []).length;
+  for (let n = 1; n <= total; n++) {
     const dom = load('/lesson/' + n); await new Promise(r => setTimeout(r, 150));
     const d = dom.window.document;
     const widgets = d.querySelectorAll('.widget').length, steps = d.querySelectorAll('[id^="L' + n + '-s"]').length, code = d.querySelectorAll('pre').length;

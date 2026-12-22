@@ -41,13 +41,20 @@ public partial class SceneViewModel : ObservableObject
     [ObservableProperty]
     public partial double TreeJitter { get; set; } = 0.3; // 0 = regular, 1 = wild
 
-    public IReadOnlyList<IGrowthStrategy> Strategies => GrowthStrategies.All; // the ComboBox lists these
+    public IReadOnlyList<IGrowthStrategy> Strategies { get; } // the ComboBox lists these; the container hands them in
 
     [ObservableProperty]
-    public partial IGrowthStrategy SelectedStrategy { get; set; } = GrowthStrategies.All[0]; // the View asks it to grow the tree
+    public partial IGrowthStrategy SelectedStrategy { get; set; } // the View asks it to grow the tree
 
     [ObservableProperty]
     public partial int LeavesPerTip { get; set; } = 3; // leaf cards on each tip; 0 = bare tree
+
+    public SceneViewModel(IEnumerable<IGrowthStrategy> strategies)
+    {
+        Strategies = strategies.ToList();
+        if (Strategies.Count == 0) throw new ArgumentException("At least one growth strategy is required.", nameof(strategies));
+        SelectedStrategy = Strategies[0];
+    }
 
     public string PauseLabel => IsPaused ? "Resume cube" : "Pause cube";
 

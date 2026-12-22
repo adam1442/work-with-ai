@@ -6,7 +6,7 @@ namespace TreeMaker.Tests;
 
 public class StrategyTests
 {
-    public static IEnumerable<object[]> Every() => GrowthStrategies.All.Select(s => new object[] { s });
+    public static IEnumerable<object[]> Every() => TestHost.Strategies.Select(s => new object[] { s });
 
     private static float DistanceToSegment(Vector3 p, Branch b)
     {
@@ -36,9 +36,9 @@ public class StrategyTests
     [Fact]
     public void TheRegistry_HasDistinctNamesAndAtLeastTwoShapes()
     {
-        Assert.True(GrowthStrategies.All.Count >= 2);
-        Assert.Equal(GrowthStrategies.All.Count, GrowthStrategies.All.Select(s => s.Name).Distinct().Count());
-        Assert.All(GrowthStrategies.All, s => Assert.False(string.IsNullOrWhiteSpace(s.Name)));
+        Assert.True(TestHost.Strategies.Count >= 2);
+        Assert.Equal(TestHost.Strategies.Count, TestHost.Strategies.Select(s => s.Name).Distinct().Count());
+        Assert.All(TestHost.Strategies, s => Assert.False(string.IsNullOrWhiteSpace(s.Name)));
     }
 
     [Fact]
@@ -73,11 +73,11 @@ public class StrategyTests
     [Fact]
     public void TheViewModel_StartsWithTheFirstStrategy_AndAnnouncesAChange()
     {
-        var vm = new SceneViewModel();
+        var vm = TestHost.NewVm();
         var seen = new List<string?>();
         vm.PropertyChanged += (_, e) => seen.Add(e.PropertyName);
-        Assert.Same(GrowthStrategies.All[0], vm.SelectedStrategy);
-        vm.SelectedStrategy = GrowthStrategies.All[1];
+        Assert.Same(TestHost.Strategies[0], vm.SelectedStrategy);
+        vm.SelectedStrategy = TestHost.Strategies[1];
         Assert.Contains(nameof(SceneViewModel.SelectedStrategy), seen);
     }
 }

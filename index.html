@@ -4919,6 +4919,630 @@ public void UserControls_NeverSetTheirOwnDataContext()
     ['Control Authoring Overview (در صفحه‌ی UserControl ارجاع شده): باز نشد', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/control-authoring-overview', 'warn'],
     ['متن پیام خطای Binding در پنجره‌ی Output: بررسی نشد', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/data/', 'warn']
   ]
+},
+
+{
+  id: 21, title: 'CustomControl: اسلایدر برچسب‌دار با Template و DependencyProperty', minutes: 22, safeAfter: 3,
+  hook: 'این دو اسلایدر «یک کنترل» هستند با دو ظاهر. منطق (مقدار، حداقل، حداکثر) یکی است؛ فقط <code>ControlTemplate</code> عوض می‌شود. امروز کنترلی می‌سازیم که ظاهرش جدا از داده‌اش باشد، و ردیف اسلایدرهای <code>TreePanel</code> را از وابستگی پنهان به <code>SceneViewModel</code> آزاد می‌کنیم. در دمو یک تله‌ی معروف را هم ببین: چرا اسلایدر داخل قالب با <code>TemplateBinding</code> «فقط می‌خواند و نمی‌نویسد».',
+  hookWidget: 'templateSim',
+  recap: 'درس ۲۰ را مرور کن: ۱) <code>UserControl</code> عناصر موجود را جمع می‌کند ولی قالب‌پذیر نیست. ۲) <code>DataContext</code> ارثی است و خطی که آن را در سازنده بنویسد «ViewModel دوم» می‌سازد. <details><summary>و از درس ۱۴</summary>رنگ‌ها فقط با کلید تم (<code>DynamicResource</code>) می‌آیند، نه مستقیم. قالب امروز هم از همین قاعده پیروی می‌کند.</details>',
+  steps: [
+    {
+      title: 'مسئله: کنترل بدون وابستگی به ViewModel', minutes: 5,
+      problem: 'در <code>TreePanel</code> هر اسلایدر سه عنصر دارد (برچسب، <code>Slider</code>، عدد) و چهار بار تکرار شده. ما کنترلی می‌خواهیم که <code>Label</code>، <code>Value</code>، <code>Minimum</code> و <code>Maximum</code> داشته باشد و بتوان آن را به هر چیزی بایند کرد، نه فقط به <code>SceneViewModel</code>.',
+      options: [
+        '<b>کپی و پیست ردیف:</b> سریع؛ ولی چهار نسخه از یک ایده و هر تغییر ظاهر چهار جا.',
+        '<b><code>UserControl</code>:</b> ساده است، ولی طبق Microsoft Learn کاربر کنترل نمی‌تواند <code>ControlTemplate</code> بدهد؛ و برای بایندکردن ویژگی‌هایش باید یا <code>DataContext = this</code> بنویسی (که بایند بیرونی را می‌شکند، درس ۲۰) یا از <code>ElementName</code> کمک بگیری.',
+        '<b>ارث از <code>Control</code> + <code>DependencyProperty</code>:</b> منطق در یک کلاس، ظاهر در یک قالب. بیشتر کنترل‌های خود WPF همین‌طورند. بهایش: کد بیشتر در شروع.'
+      ],
+      choice: 'گزینه‌ی سوم. Microsoft Learn دو دلیل می‌دهد: «ظاهر با <code>ControlTemplate</code> قابل شخصی‌سازی باشد» و «از تم‌ها پشتیبانی کند». ویژگی‌ها هم باید <b>dependency property</b> باشند تا بشود آن‌ها را در Style گذاشت، بایند کرد و با <code>DynamicResource</code> پر کرد؛ ویژگی ساده‌ی C# هیچ‌کدام را ندارد. اول اسکلت کلاس و اولین ویژگی (<code>Label</code>).',
+      code: [
+        { file: 'LabeledSlider.cs', place: 'فایل تازه: app/TreeMaker/Controls/LabeledSlider.cs (اول کلاس)', src: dd(`
+public class LabeledSlider : Control
+{
+    static LabeledSlider()
+        => DefaultStyleKeyProperty.OverrideMetadata(typeof(LabeledSlider), new FrameworkPropertyMetadata(typeof(LabeledSlider)));`),
+          why: '<code>DefaultStyleKey</code> به WPF می‌گوید «قالب پیش‌فرض این نوع را زیر <code>TargetType=LabeledSlider</code> بجو». بدون این سازنده‌ی ایستا، قالب هیچ‌وقت پیدا نمی‌شود و کنترل نامرئی است. (مستند: بخش «Defining Resources at the Theme Level».)' },
+        { file: 'LabeledSlider.cs', place: 'داخل کلاس، بعد از سازنده‌ی ایستا', src: dd(`
+public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(
+    nameof(Label), typeof(string), typeof(LabeledSlider), new PropertyMetadata(""));
+
+public string Label { get => (string)GetValue(LabelProperty); set => SetValue(LabelProperty, value); }`),
+          why: 'الگوی سه‌تکه: فیلد ثبت‌نامِ <code>static readonly</code>، متادیتا (مقدار پیش‌فرض)، و wrapper معمولی که فقط <code>GetValue/SetValue</code> را صدا می‌زند. Microsoft Learn: در wrapper منطق نگذار، چون WPF و Binding آن را دور می‌زنند و مستقیم <code>SetValue</code> می‌کنند.' }
+      ],
+      see: 'build سبز (۰ هشدار): کلاس هنوز جایی استفاده نشده. <b>نکته:</b> این کنترل قالب ندارد؛ اگر الان آن را در XAML بگذاری، چیزی دیده نمی‌شود. قدم ۳ قالب می‌دهد.',
+      errors: [
+        '<code>The type or namespace name «Control» could not be found</code> ← <code>using System.Windows.Controls;</code> را ننوشته‌ای.',
+        'نام داخل <code>Register</code> با wrapper یکی نیست (مثلاً <code>"Lable"</code>) ← Binding به <code>Label</code> بی‌صدا شکست می‌خورد. <code>nameof(Label)</code> این خطا را می‌گیرد.',
+        'wrapper نوشته‌ای ولی فیلد <code>LabelProperty</code> را <code>static</code> نکرده‌ای ← خطای کامپایل یا اجرا هنگام ثبت.'
+      ]
+    },
+    {
+      title: 'Value، Minimum، Maximum و «Coercion»', minutes: 7,
+      problem: '<code>Value</code> باید همیشه بین <code>Minimum</code> و <code>Maximum</code> بماند. ولی XAML ویژگی‌ها را به هر ترتیبی می‌گذارد: ممکن است <code>Value="4"</code> بیاید پیش از <code>Maximum="7"</code> (پیش‌فرض <code>Maximum</code> یک است). و Binding هم مقدار را می‌گذارد.',
+      options: [
+        '<b>محدودکردن در <code>set</code> wrapper:</b> ساده به‌نظر می‌رسد؛ ولی Binding و Style اصلاً از wrapper رد نمی‌شوند (مستند). محدودکننده دور زده می‌شود.',
+        '<b><code>PropertyChangedCallback</code> که مقدار را دوباره بنویسد:</b> کار می‌کند ولی مقدار غلط یک لحظه دیده می‌شود (و رویداد تغییر دو بار می‌آید).',
+        '<b><code>CoerceValueCallback</code>:</b> WPF پیش از انتشار مقدار آن را صدا می‌زند و جواب «مقدار مؤثر» می‌شود. مقدار اصلی هم نگه داشته می‌شود.'
+      ],
+      choice: 'گزینه‌ی سوم، همان که Microsoft Learn در مثال <code>NumericUpDown</code> می‌آورد. «Coercion» بالاترین اولویت را در فهرست اولویت مقدارها دارد، پس هیچ Style و Binding از آن نمی‌گذرد. <b>تصمیم را بیرون از WPF می‌گذاریم:</b> قاعده‌ی «بین حداقل و حداکثر نگه دار» یک تابع خالص در <code>TreeMaker.Core</code> است (روی لینوکس تست می‌شود)، و <code>LabeledSlider</code> فقط آن را صدا می‌زند: همان فکر «تصمیم در Core، چسب در WPF» (درس ۱۴).',
+      code: [
+        { file: 'ValueRange.cs', place: 'فایل تازه: app/TreeMaker.Core/ValueRange.cs (داخل کلاس)', src: dd(`
+// Upside-down range (max < min): the minimum wins, and nothing throws. NaN counts as "no value": minimum.
+public static double Coerce(double value, double min, double max)
+    => double.IsNaN(value) ? min : Math.Clamp(value, min, Math.Max(min, max));`),
+          why: '<code>Math.Clamp</code> اگر <code>min &gt; max</code> باشد استثنا می‌دهد؛ ورودی کاربر یا XAML نباید برنامه را بیندازد. پس <code>Math.Max(min, max)</code>: بازه‌ی وارونه یعنی «حداقل برنده است».' },
+        { file: 'LabeledSlider.cs', place: 'داخل کلاس (کنار ویژگی‌های دیگر)', src: dd(`
+public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
+    nameof(Value), typeof(double), typeof(LabeledSlider),
+    new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, null, CoerceValue));`),
+          why: '<code>BindsTwoWayByDefault</code>: در XAML بدون <code>Mode</code>، <code>Value="{Binding TreeDepth}"</code> دوطرفه است (مثل <code>Slider.Value</code>). آرگومان چهارم همان <code>CoerceValueCallback</code> است. <code>Minimum</code>/<code>Maximum</code> هم مثل <code>Label</code> ثبت می‌شوند، با <code>OnRangeChanged</code> به‌عنوان callback.' },
+        { file: 'LabeledSlider.cs', place: 'داخل کلاس، پایین', src: dd(`
+private static object CoerceValue(DependencyObject d, object baseValue)
+{
+    var s = (LabeledSlider)d;
+    return ValueRange.Coerce((double)baseValue, s.Minimum, s.Maximum); // the rule is in Core; this is glue
+}
+
+// The limits moved: ask WPF to run CoerceValue again. WPF still remembers the value you originally set.
+private static void OnRangeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    => d.CoerceValue(ValueProperty);`),
+          why: 'وقتی <code>Maximum</code> از ۱ به ۷ می‌رود، <code>CoerceValue(ValueProperty)</code> را دوباره اجرا می‌کنیم. چون WPF «مقدار پایه» (۴) را نگه داشته، مقدار مؤثر دوباره ۴ می‌شود، نه ۱. (مستند: بخش «Coercion and animation» در اولویت مقدارها؛ 🧪 روی ویندوز اجرا نشد.)' }
+      ],
+      see: 'build سبز. تست <code>ValueRangeTests</code> روی لینوکس سبز است (قدم ۴). با دموی بالا ببین چه کسی مقدار را تعیین می‌کند؛ بعد حدس «ترتیب XAML» را بزن.',
+      errors: [
+        '<code>InvalidCastException</code> در <code>CoerceValue</code> ← نوع در <code>Register</code> (<code>double</code>) با نوع مقدار پیش‌فرض فرق دارد (مثلاً <code>0</code> صحیح به‌جای <code>0.0</code>). مقدار پیش‌فرض باید همان نوع باشد.',
+        'مقدار پس از عوض‌کردن <code>Maximum</code> درست نمی‌شود ← <code>OnRangeChanged</code> را به متادیتای <code>Minimum</code>/<code>Maximum</code> نداده‌ای.',
+        'در <code>CoerceValue</code> مقدار <code>d.SetValue(...)</code> زده‌ای ← حلقه‌ی بی‌پایان. فقط مقدار را <b>برگردان</b>.'
+      ],
+      widgets: ['dpSim', 'guess21a']
+    },
+    {
+      title: 'قالب پیش‌فرض: Generic.xaml و ThemeInfo', minutes: 6,
+      problem: 'کنترل داده دارد ولی چهره ندارد. قالب را کجا بگذاریم و WPF از کجا بفهمد؟',
+      options: [
+        '<b>قالب را در هر <code>Window</code> یا <code>App.xaml</code> بگذار:</b> کار می‌کند ولی هر مصرف‌کننده باید یادش بماند؛ کنترل بدون آن خالی است.',
+        '<b>قالب پیش‌فرض در <code>Themes/Generic.xaml</code> + <code>ThemeInfo</code>:</b> WPF خودش آن را می‌یابد؛ هر کس خواست، قالب خودش را روی <code>Template</code> می‌گذارد.'
+      ],
+      choice: 'گزینه‌ی دوم. سه قطعه باید با هم جور باشند: ۱) فایل <code>Themes/Generic.xaml</code> (نام پوشه و فایل مهم است)؛ ۲) سازنده‌ی ایستا با <code>DefaultStyleKey</code> (قدم ۱)؛ ۳) <code>ThemeInfo</code> روی اسمبلی. Microsoft Learn برای حالتی که «<code>generic.xaml</code> در همان اسمبلی کنترل است و فایل ویژه‌ی تم نداریم» دقیقاً <code>(None, SourceAssembly)</code> را می‌دهد.',
+      code: [
+        { file: 'AssemblyInfo.cs', place: 'فایل تازه: app/TreeMaker/AssemblyInfo.cs', src: dd(`
+using System.Windows;
+
+// Lesson 21: Themes/Generic.xaml (the default look of our custom controls) lives in this same assembly.
+[assembly: ThemeInfo(ResourceDictionaryLocation.None, ResourceDictionaryLocation.SourceAssembly)]`),
+          why: 'آرگومان اول: جای فایل‌های ویژه‌ی تم ویندوز (نداریم: <code>None</code>). آرگومان دوم: جای <code>generic.xaml</code> (همین اسمبلی). پروژه‌ی SDK-style این خط را خودش نمی‌سازد.' },
+        { file: 'Generic.xaml', place: 'فایل تازه: app/TreeMaker/Themes/Generic.xaml (داخل Style)', src: dd(`
+<Style TargetType="{x:Type c:LabeledSlider}">
+    <Setter Property="Template">
+        <Setter.Value>
+            <ControlTemplate TargetType="{x:Type c:LabeledSlider}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{TemplateBinding Label}" VerticalAlignment="Center" Margin="0,0,8,0" />`),
+          why: '<code>TemplateBinding Label</code> یعنی «<code>Text</code> را از ویژگی <code>Label</code> همین کنترل بخوان». کوتاه و سریع است، ولی (کادر بعد) <b>فقط یک‌طرفه</b>.' },
+        { file: 'Generic.xaml', place: 'ادامه‌ی همان StackPanel', src: dd(`
+<!-- TemplateBinding is always one-way. The slider must also WRITE back, so Value uses a full Binding. -->
+<Slider Width="120" VerticalAlignment="Center" IsSnapToTickEnabled="True"
+        Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+        TickFrequency="{TemplateBinding Step}"
+        Value="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />`),
+          why: 'Microsoft Learn: «<code>TemplateBinding</code> همیشه یک‌طرفه است»؛ برای دوطرفه از <code>{Binding RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay, Path=...}</code> استفاده کن. <code>Step</code> را به <code>TickFrequency</code> و snap می‌دهیم؛ پیش‌فرض ۰٫۰۱ یعنی «تقریباً روان»، و ۱ برای عدد صحیح.' }
+      ],
+      see: 'build سبز؛ کامپایلر XAML فایل را می‌خواند ولی <b>پیدا شدن قالب در زمان اجرا را نمی‌سنجد</b>. روی ویندوز: اسلایدرها باید ظاهر شوند؛ اگر نامرئی‌اند، سه قطعه‌ی بالا را بررسی کن. 🧪 دیده نشد.',
+      errors: [
+        'کنترل نامرئی است ← <code>DefaultStyleKey</code> (قدم ۱)، یا نام پوشه/فایل (<code>Themes/Generic.xaml</code>)، یا <code>ThemeInfo</code> را کم داری.',
+        'اسلایدر را می‌کشی و درخت عوض نمی‌شود ← <code>Value</code> را با <code>TemplateBinding</code> بسته‌ای (یک‌طرفه).',
+        'رنگ متن با تم عوض نمی‌شود ← رنگ را ثابت در قالب نوشته‌ای. قاعده‌ی درس ۱۴ اینجا هم هست: کلید تم + <code>DynamicResource</code>.'
+      ],
+      safe: true,
+      widgets: []
+    },
+    {
+      title: 'استفاده در TreePanel و تست‌ها', minutes: 6,
+      problem: 'کنترل آماده است. حالا چهار ردیف اسلایدر را عوض کنیم، و ببینیم چه چیزی را کامپایلر <b>نمی‌گیرد</b> تا تست بگیرد.',
+      options: [
+        '<b>همه‌ی بایندها را با چشم بررسی کنیم:</b> دو غلط املایی کافی است که یکی را ندید.',
+        '<b>تست متنی:</b> (الف) هر <code>{TemplateBinding X}</code> باید یک <code>DependencyProperty</code> با نام <code>X</code> در کلاس باشد؛ (ب) تست درس ۲۰ باید بایندهای <code>RelativeSource</code> را مسیر ViewModel نخواند.'
+      ],
+      choice: 'گزینه‌ی دوم. در یادداشت‌ها نوشته بودیم: «بایندهای <code>ElementName</code>/<code>Path=</code> را تست غلط می‌خواند؛ وقتی آمدند تست را عوض کن». حالا آمدند (در قالب). یک بایند با <code>RelativeSource</code> کنترل را می‌خواند، نه ViewModel؛ پس regex آن را رد می‌کند. <b>محدودیت (⚠):</b> فقط وقتی <code>{RelativeSource</code> پیش از هر <code>{</code> دیگری بیاید رد می‌شود.',
+      code: [
+        { file: 'TreePanel.xaml', place: 'ردیف اول کنترل (به‌جای دو TextBlock و دو Slider)', src: dd(`
+<controls:LabeledSlider Label="Tree depth" Minimum="0" Maximum="7" Step="1" Value="{Binding TreeDepth}" />
+<controls:LabeledSlider Label="Spread" Margin="16,0,0,0" Minimum="10" Maximum="60" Step="1" Value="{Binding TreeSpread}" />`),
+          why: 'هر ردیف یک خط شد. پنل همچنان به <code>SceneViewModel</code> بایند است (<code>TreeDepth</code>)، ولی <b>اسلایدر</b> دیگر نمی‌داند ViewModel چیست: هر منبعی که <code>double</code> بدهد به آن می‌خورد. در همین فایل بقیه‌ی ردیف‌ها (Jitter، Leaves) هم همین‌طور عوض شدند.' },
+        { file: 'BindingPathTests.cs', place: 'جایگزین <code>FirstPaths</code> در درس ۲۰', src: dd(`
+// Lesson 21: a Binding that names {RelativeSource ...} reads a control, not the ViewModel, so it is skipped.
+internal static IEnumerable<string> FirstPaths(string xaml)
+    => Regex.Matches(xaml, @"\\{Binding\\s+(?![^{}]*\\{RelativeSource)([A-Za-z_]\\w*)").Select(m => m.Groups[1].Value);`),
+          why: '<code>(?![^{}]*\\{RelativeSource)</code> یک «نگاه به جلو»ی منفی است: اگر پیش از اولین <code>{</code> داخلی عبارت <code>{RelativeSource</code> بیاید، این بایند را نگیر.' },
+        { file: 'ControlTemplateTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/ControlTemplateTests.cs', src: dd(`
+internal static IEnumerable<string> TemplateNames(string xaml)
+{
+    var tb = Regex.Matches(xaml, @"\\{TemplateBinding\\s+(\\w+)\\}").Select(m => m.Groups[1].Value);
+    var rs = Regex.Matches(xaml, @"\\{Binding\\s+(\\w+),\\s*RelativeSource=\\{RelativeSource TemplatedParent\\}").Select(m => m.Groups[1].Value);
+    return tb.Concat(rs).Distinct();
+}`),
+          why: 'نام‌هایی که قالب از کنترل می‌خواند. regex دوم همان شکل <code>Binding ... TemplatedParent</code> است که برای دوطرفه لازم شد.' },
+        { file: 'ControlTemplateTests.cs', place: 'همان فایل، تست اصلی', src: dd(`
+[Fact]
+public void EveryTemplateBinding_NamesADependencyPropertyOfLabeledSlider()
+{
+    var xaml = File.ReadAllText(Path.Combine(XamlResourceTests.AppDir(), "Themes", "Generic.xaml"));
+    var cs = File.ReadAllText(Path.Combine(XamlResourceTests.AppDir(), "Controls", "LabeledSlider.cs"));
+
+    Assert.Empty(TemplateNames(xaml).Except(DeclaredDependencyProperties(cs)));
+}`),
+          why: 'اگر قالب از <code>Lable</code> بخواند، تست با پیام «Collection: ["Lable"]» می‌افتد. (<code>DeclaredDependencyProperties</code> و تست خودِ تست در فایل <code>/app</code> هستند.)' }
+      ],
+      see: '<code>dotnet test</code> ← ۹۷ تست سبز (۸۸ + ۹). <b>آزمون جهش:</b> ۱) <code>{TemplateBinding Label}</code> را <code>Lable</code> کردم ← تست افتاد (<code>["Lable"]</code>)؛ ۲) شرط <code>RelativeSource</code> را از regex برداشتم ← دو تست افتاد؛ برگرداندم ← سبز. روی ویندوز: اسلایدرها باید مثل قبل کار کنند و درخت را عوض کنند (🧪 دیده نشد).',
+      errors: [
+        'تست <code>EveryBindingInTheAppXaml…</code> می‌گوید <code>Value</code> مسیر ViewModel نیست ← بایند قالب <code>RelativeSource</code> ندارد، یا بعد از یک <code>{StaticResource ...}</code> نوشته شده (محدودیت regex).',
+        'اسلایدر مقدار درست نشان نمی‌دهد و روی ۱ می‌ماند ← <code>Minimum</code>/<code>Maximum</code> را فراموش کردی؛ پیش‌فرض‌ها ۰ تا ۱ هستند و <code>Coerce</code> مقدار را به ۱ می‌بندد.'
+      ],
+      safe: true,
+      widgets: ['guess21b']
+    }
+  ],
+  exercise: {
+    title: 'تمرین: گرد کردن به گام (Snap) به‌صورت تابع خالص',
+    task: 'در <code>ValueRange</code> تابع <code>Snap(value, min, step)</code> بنویس: عدد را به نزدیک‌ترین <code>min + k·step</code> گرد کند و اگر <code>step ≤ 0</code> بود دست نزند. سه تست بنویس. سؤال: چرا <code>Assert.Equal(0.3, Snap(0.29, 0, 0.1))</code> ممکن است بیفتد؟',
+    hints: [
+      'فرمول: <code>(value - min) / step</code> را گرد کن، دوباره در <code>step</code> ضرب کن و <code>min</code> را اضافه کن.',
+      '<code>Math.Round</code> پیش‌فرض «گرد به زوج» (banker) است؛ برای نیم‌ها <code>MidpointRounding.AwayFromZero</code> را هم بررسی کن.',
+      'جواب سؤال: اعداد اعشاری دودویی دقیق نیستند؛ <code>3 × 0.1</code> می‌شود <code>0.30000000000000004</code>. برای اعشار از <code>Assert.Equal(expected, actual, precision: 10)</code> استفاده کن.'
+    ],
+    answerFile: 'ValueRange.cs',
+    answer: dd(`
+public static double Snap(double value, double min, double step)
+    => step <= 0 ? value : min + Math.Round((value - min) / step) * step;
+
+// tests (ValueRangeTests.cs):
+[Theory]
+[InlineData(2.4, 0, 1, 2)]
+[InlineData(2.6, 0, 1, 3)]
+[InlineData(7.2, 5, 2, 7)]
+public void Snap_RoundsToTheNearestStep(double v, double min, double step, double expected)
+    => Assert.Equal(expected, ValueRange.Snap(v, min, step), 10);`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود. (بررسی «کد = /app» برای بلوک تمرین اعمال نمی‌شود.)'
+  },
+  quiz: [
+    { q: 'چرا محدودکردن <code>Value</code> داخل <code>set</code> wrapper کافی نیست؟', o: ['Binding و Style مستقیم <code>SetValue</code> را صدا می‌زنند و wrapper را دور می‌زنند', 'چون <code>set</code> در کنترل‌ها ممنوع است', 'چون <code>double</code> نمی‌تواند محدود شود'], a: 0, e: 'Microsoft Learn: در wrapper منطق نگذار؛ از Coerce/Validate/PropertyChanged callback استفاده کن.' },
+    { q: 'داخل قالب، <code>Value="{TemplateBinding Value}"</code> روی <code>Slider</code> بگذاریم، کشیدن اسلایدر چه می‌کند؟', o: ['مقدار <code>LabeledSlider.Value</code> را عوض نمی‌کند؛ چون <code>TemplateBinding</code> همیشه یک‌طرفه است', 'دوطرفه کار می‌کند چون <code>Value</code> به‌طور پیش‌فرض دوطرفه است', 'برنامه هنگام ساخت قالب می‌افتد'], a: 0, e: 'Microsoft Learn: «A TemplateBinding is always a one-way binding, even if properties involved default to two-way». راه‌حل: <code>{Binding Value, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}</code>.' },
+    { q: 'یک Style از طریق Setter می‌گوید <code>Maximum=100</code> و در XAML روی همان کنترل <code>Maximum="7"</code> نوشته‌ای. کدام برنده است؟', o: ['۷: مقدار محلی از Setter‌ی Style قوی‌تر است', '۱۰۰: Style همیشه از XAML بالاتر است', 'هر کدام که آخرتر نوشته شود'], a: 0, e: 'در فهرست اولویت مقدارها، «Local values» بالاتر از «Style setter values» است. Binding هم در همان رده‌ی مقدار محلی است.' }
+  ],
+  summary: [
+    '<b>Control + DependencyProperty = داده؛ ControlTemplate = چهره.</b> منطق یک‌جا، ظاهر قابل‌تعویض.',
+    '<b>سه قطعه‌ی پیدا‌شدن قالب:</b> <code>DefaultStyleKey</code>، <code>Themes/Generic.xaml</code>، <code>ThemeInfo</code>. کامپایلر هیچ‌کدام را نمی‌سنجد.',
+    '<b>Coercion بالاترین اولویت را دارد و مقدار پایه را نگه می‌دارد.</b> قاعده‌ی محدودکردن را در Core بگذار تا تست‌پذیر باشد.',
+    '<b>TemplateBinding یک‌طرفه است؛</b> برای نوشتن به کنترل از <code>Binding ... TemplatedParent, Mode=TwoWay</code>.'
+  ],
+  next: 'درس ۲۲: Dependency Injection. حالا <code>SceneViewModel</code> را با <code>new</code> می‌سازیم و فهرست شکل‌ها یک آرایه‌ی ایستاست. یک «ریشه‌ی ترکیب» می‌سازیم که همه‌ی اتصال‌ها را در یک جا انجام دهد، و ببینیم DI چه چیزی را واقعاً ساده می‌کند و چه چیزی را فقط جابه‌جا.',
+  commit: 'lesson-21: LabeledSlider custom control (dependency properties, coercion, Generic.xaml template), ValueRange in Core, template-binding tests',
+  tag: 'lesson-21-done',
+  verify: [['ok', '✅ Control Authoring Overview، Dependency property value precedence، TemplateBinding Markup Extension و ThemeInfoAttribute از Microsoft Learn خوانده شد'], ['ok', '✅ build بدون خطا/هشدار؛ ۹۷ تست سبز؛ دو آزمون جهش (غلط املایی <code>TemplateBinding</code> و حذف شرط <code>RelativeSource</code>) فقط تست‌های مربوط را شکست؛ پاسخ تمرین اجرا شد'], ['warn', '🧪 اجرای WPF روی ویندوز انجام نشد: پیدا شدن <code>Generic.xaml</code> در زمان اجرا، ظاهر اسلایدر، snap با <code>Step=0.01</code> و ترتیب Coerce با Binding دیده نشد. <code>BindsTwoWayByDefault</code> و رفتار استایل ضمنی <code>TextBlock</code> داخل قالب در مستندات این اجرا باز نشد ⚠']],
+  sources: [
+    ['Control Authoring Overview — «از Control ارث ببر اگر قالب‌پذیری می‌خواهی»، نمونه‌ی Register/Coerce، Themes/generic.xaml، DefaultStyleKey، ThemeInfo — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/control-authoring-overview', 'ok'],
+    ['Dependency property value precedence — Coercion بالاترین؛ مقدار محلی (Binding هم) بالاتر از Style setter؛ مقدار پایه نگه داشته می‌شود — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/properties/dependency-property-value-precedence', 'ok'],
+    ['TemplateBinding Markup Extension — «همیشه یک‌طرفه»؛ برای دوطرفه Binding با TemplatedParent — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/templatebinding-markup-extension', 'ok'],
+    ['ThemeInfoAttribute — (None, SourceAssembly) برای generic.xaml در همان اسمبلی — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.themeinfoattribute', 'ok'],
+    ['FrameworkPropertyMetadataOptions.BindsTwoWayByDefault: باز نشد', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.frameworkpropertymetadataoptions', 'warn']
+  ]
+},
+
+{
+  id: 22, title: 'Dependency Injection: ریشه‌ی ترکیب و طول عمر سرویس‌ها', minutes: 22, safeAfter: 3,
+  hook: 'تا امروز <code>MainWindow</code> خودش <code>new SceneViewModel()</code> می‌زد و ViewModel فهرست شکل‌ها را از یک آرایه‌ی ایستا می‌خواند؛ پس یک تست نمی‌توانست شکل جعلی بدهد و هر وابستگی تازه (مثلاً لاگ در درس ۲۳) باید دستی تا همه‌جا رد می‌شد. امروز «چه چیزی به چه چیزی وصل است» را در <b>یک جا</b> می‌نویسیم. در دمو ببین «طول عمر» (Singleton، Transient، Scoped) یعنی چه و چرا یک تنظیم غلط تا اولین کلیک پنهان می‌ماند.',
+  hookWidget: 'diSim',
+  recap: 'درس ۲۱ را مرور کن: ۱) تصمیم‌ها (مثل <code>ValueRange</code>) در Core و تست‌پذیرند؛ WPF فقط چسب است. ۲) چیزی که کامپایلر نمی‌گیرد (نام <code>TemplateBinding</code>) را تست متنی می‌گیرد. <details><summary>و از درس ۱۹</summary><code>IGrowthStrategy</code> و فهرست <code>GrowthStrategies</code>. در یادداشت آن درس نوشتم: «افزودن شکل هنوز یک خط را ویرایش می‌کند؛ DI در ۲۲». امروز می‌بینیم این یک خط کجا می‌رود.</details>',
+  steps: [
+    {
+      title: 'مسئله: چه کسی چه چیزی را می‌سازد؟', minutes: 5,
+      problem: '<code>SceneViewModel</code> فهرست شکل‌ها را از <code>GrowthStrategies.All</code> (ایستا) می‌گرفت و <code>MainWindow</code> آن را با <code>new</code> می‌ساخت. هر دو «جای دیگری را به‌طور پنهان می‌شناسند». چطور وابستگی‌ها را آشکار کنیم؟',
+      options: [
+        '<b>ایستا و <code>new</code> مستقیم (وضع فعلی):</b> کوتاه؛ ولی تست نمی‌تواند شکل جعلی بدهد و وابستگی‌ها از امضای کلاس دیده نمی‌شوند. Microsoft Learn: از حالت ایستا و ساخت مستقیم وابستگی‌ها پرهیز کن.',
+        '<b>Service Locator (<code>Services.Get&lt;T&gt;()</code> همه‌جا):</b> کوتاه به‌نظر می‌رسد؛ ولی وابستگی باز هم پنهان است (فقط به‌جای <code>new</code> یک جستجو داری). مستندات صریحاً آن را «الگوی نامطلوب» می‌داند.',
+        '<b>تزریق از سازنده:</b> کلاس در سازنده می‌گوید چه لازم دارد؛ کسی بیرون آن را می‌دهد. <b>این خودِ ایده‌ی DI است و نیاز به هیچ کتابخانه‌ای ندارد.</b> یک «container» فقط ابزاری است که این ساخت‌وساز را خودکار می‌کند.'
+      ],
+      choice: 'گزینه‌ی سوم. نکته‌ی صادقانه: با دو سرویس می‌شد در <code>App</code> دستی نوشت <code>new MainWindow(new SceneViewModel(new IGrowthStrategy[] { new ForkingGrowth(), new PineGrowth() }))</code> و container لازم نبود. container را می‌آوریم چون درس ۲۳ <code>ILogger</code> را به همه‌جا می‌رساند، و چون سه چیز می‌دهد: طول عمر، ساخت خودکار گراف، و اعتبارسنجی هنگام شروع (قدم ۴). اول تغییر خود کلاس‌ها (هنوز بدون container).',
+      code: [
+        { file: 'SceneViewModel.cs', place: 'جایگزین ویژگی‌های <code>Strategies</code> و <code>SelectedStrategy</code>', src: dd(`
+public IReadOnlyList<IGrowthStrategy> Strategies { get; } // the ComboBox lists these; the container hands them in
+
+[ObservableProperty]
+public partial IGrowthStrategy SelectedStrategy { get; set; } // the View asks it to grow the tree`),
+          why: 'دیگر مقدار اولیه‌ی ایستا (<code>= GrowthStrategies.All[0]</code>) نداریم. فهرست از بیرون می‌آید و فقط خواندنی است.' },
+        { file: 'SceneViewModel.cs', place: 'سازنده‌ی تازه، بالای <code>PauseLabel</code>', src: dd(`
+public SceneViewModel(IEnumerable<IGrowthStrategy> strategies)
+{
+    Strategies = strategies.ToList();
+    if (Strategies.Count == 0) throw new ArgumentException("At least one growth strategy is required.", nameof(strategies));
+    SelectedStrategy = Strategies[0];
+}`),
+          why: '<code>ToList()</code> یک کپی می‌گیرد تا بیرون نتواند فهرست را زیر پای ما عوض کند. «بدون شکل» یک وضعیت غیرمعتبر است؛ همان‌جا که ساخته می‌شود رد می‌شود، نه بعداً با یک <code>NullReferenceException</code> مبهم.' }
+      ],
+      see: 'تا اینجا Core کامپایل نمی‌شود؛ <code>MainWindow</code> و تست‌ها هنوز <code>new SceneViewModel()</code> می‌زنند. این خطا درست و مفید است: کامپایلر همه‌ی جاهایی را که بی‌اطلاع وابستگی می‌ساختند نشان می‌دهد.',
+      errors: [
+        '<code>There is no argument given that corresponds to the required parameter «strategies»</code> ← هر جا <code>new SceneViewModel()</code> مانده؛ قدم‌های ۲ تا ۴ آن‌ها را درست می‌کنند.',
+        '<code>CS8618: Non-nullable property «SelectedStrategy»...</code> ← اگر مقدار اولیه را پاک کردی ولی در سازنده مقدار ندادی.'
+      ]
+    },
+    {
+      title: 'ثبت سرویس‌ها: طول عمر و «ریشه‌ی ترکیب»', minutes: 6,
+      problem: 'حالا کسی باید بگوید «<code>IGrowthStrategy</code> یعنی <code>ForkingGrowth</code> و <code>PineGrowth</code>»، «ViewModel فقط یکی است» و «کی ساخته می‌شود». این فهرست کجا باشد؟',
+      options: [
+        '<b>پخش در کل برنامه:</b> هر کلاس خودش ثبت کند؛ پیدا کردن تصویر کلی سخت می‌شود.',
+        '<b>یک «ریشه‌ی ترکیب» (Composition Root):</b> یک نقطه نزدیک ورود برنامه که کل گراف را می‌نویسد؛ بقیه‌ی کد فقط سازنده دارد.'
+      ],
+      choice: 'گزینه‌ی دوم. طول عمر را از مستندات بخوان: <b>Singleton</b> یک نمونه تا پایان برنامه، <b>Transient</b> هر بار یک نمونه‌ی تازه، <b>Scoped</b> یک نمونه برای هر scope (در برنامه‌ی دسکتاپ scope خودکار نداریم). مستندات می‌گوید Singleton را برای سرویس‌هایی بگذار که <i>حالت</i> دارند یا ساختنشان گران است؛ پس: <code>SceneViewModel</code> حالت دارد ← Singleton؛ شکل‌های رشد بی‌حالت‌اند و ارزان ← Transient. <b>صادقانه:</b> ViewModel یک‌بار فهرست را می‌گیرد و نگه می‌دارد، یعنی در عمل آن Transientها «اسیر» می‌شوند؛ چون بی‌حالت‌اند ضرری ندارد. ولی «افزودن شکل» از «یک خط در فهرست» نشد «صفر خط»: فقط خط جابه‌جا شد.',
+      code: [
+        { file: 'GrowthStrategies.cs', place: 'جایگزین کل کلاس (در Core)', src: dd(`
+public static class GrowthStrategies
+{
+    public static IServiceCollection AddGrowthStrategies(this IServiceCollection services) => services
+        .AddTransient<IGrowthStrategy, ForkingGrowth>()
+        .AddTransient<IGrowthStrategy, PineGrowth>();
+}`),
+          why: 'هنوز «تنها جایی که شکل‌ها ثبت می‌شوند». دو ثبت با یک نوع سرویس مجازند؛ <code>IEnumerable&lt;IGrowthStrategy&gt;</code> در سازنده همه را می‌گیرد. (با اجرا دیدم: <code>GetRequiredService&lt;IGrowthStrategy&gt;()</code> تنها <b>آخرین</b> ثبت را برمی‌گرداند؛ ما فقط فهرست کامل می‌خواهیم.)' },
+        { file: 'CompositionRoot.cs', place: 'فایل تازه: app/TreeMaker.Core/CompositionRoot.cs', src: dd(`
+public static IServiceCollection AddTreeMakerCore(this IServiceCollection services)
+    => services.AddGrowthStrategies().AddSingleton<SceneViewModel>();
+
+// ValidateOnBuild: a missing or mis-wired service fails HERE, at start-up, not at the first click.
+public static ServiceProvider Build(Action<IServiceCollection>? configure = null)
+{
+    var services = new ServiceCollection().AddTreeMakerCore();
+    configure?.Invoke(services);
+    return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+}`),
+          why: '<code>AddTreeMakerCore</code> بخش بدون-WPF گراف است و تست‌ها هم از آن استفاده می‌کنند. <code>configure</code> اجازه می‌دهد پروژه‌ی WPF (<code>MainWindow</code>) یا یک تست چیز اضافه کند. پکیج: <code>Microsoft.Extensions.DependencyInjection</code> نسخه‌ی <b>11.0.1</b> (pin‌شده؛ nuspec آن <code>net11.0</code> را پشتیبانی می‌کند).' }
+      ],
+      see: 'Core کامپایل می‌شود. <code>MainWindow</code> هنوز نه. دموی بالا را با «Scoped» و تیک <code>ValidateScopes</code> امتحان کن.',
+      errors: [
+        '<code>Unable to resolve service for type «X» while attempting to activate «Y»</code> ← <code>X</code> ثبت نشده (یا نام رابط و کلاس را جابه‌جا ثبت کرده‌ای).',
+        'ViewModel دو نمونه شده (دو پنجره، دو حالت) ← <code>AddTransient</code> به‌جای <code>AddSingleton</code> برای سرویسی که حالت دارد.'
+      ],
+      widgets: ['guess22b']
+    },
+    {
+      title: 'اتصال به WPF: App.xaml.cs و سازنده‌ی MainWindow', minutes: 5,
+      problem: 'WPF با <code>StartupUri="MainWindow.xaml"</code> پنجره را خودش و با سازنده‌ی بدون پارامتر می‌سازد. حالا پنجره پارامتر می‌خواهد؛ چه کسی آن را می‌سازد؟',
+      options: [
+        '<b>نگه‌داشتن <code>StartupUri</code> و یک سازنده‌ی بدون پارامتر که از یک متغیر ایستا می‌خواند:</b> دقیقاً همان Service Locator/ایستا که تازه از آن گذشتیم.',
+        '<b>برداشتن <code>StartupUri</code> و ساخت پنجره در <code>OnStartup</code> از container:</b> یک جا (ریشه‌ی ترکیب) از container می‌خواهیم؛ جای دیگری هیچ‌وقت.'
+      ],
+      choice: 'گزینه‌ی دوم. در ریشه‌ی ترکیب یک‌بار <code>GetRequiredService</code> زدن «Service Locator» نیست؛ آن الگو وقتی است که کلاس‌های میانی container را صدا بزنند. پنجره‌ی اصلی دیگر چیزی نمی‌داند جز اینکه <code>SceneViewModel</code> لازم دارد. و container را هنگام خروج <code>Dispose</code> می‌کنیم؛ مستندات: container سرویس‌هایی را که خودش ساخته (و <code>IDisposable</code>اند) <code>Dispose</code> می‌کند.',
+      code: [
+        { file: 'App.xaml.cs', place: 'داخل کلاس <code>App</code>؛ و خط <code>StartupUri</code> را از <code>App.xaml</code> بردار', src: dd(`
+protected override void OnStartup(StartupEventArgs e)
+{
+    base.OnStartup(e);
+    _services = CompositionRoot.Build(s => s.AddSingleton<MainWindow>()); // the one place that knows every piece
+    _services.GetRequiredService<MainWindow>().Show(); // resolved once, here: not a service locator
+}
+
+protected override void OnExit(ExitEventArgs e)
+{
+    _services?.Dispose(); // the container disposes the IDisposable singletons it created
+    base.OnExit(e);
+}`),
+          why: '<code>MainWindow</code> در لایه‌ی WPF ثبت می‌شود (Core آن را نمی‌شناسد). اگر <code>StartupUri</code> بماند، دو پنجره باز می‌شود (یکی را WPF بدون پارامتر نمی‌تواند بسازد و خطا می‌دهد).' },
+        { file: 'MainWindow.xaml.cs', place: 'سازنده‌ی پنجره (فیلد و سازنده)', src: dd(`
+private readonly SceneViewModel _vm; // handed in by the container (lesson 22)
+
+public MainWindow(SceneViewModel vm)
+{
+    _vm = vm;
+    InitializeComponent();
+    DataContext = _vm; // XAML bindings look here`),
+          why: 'تنها تغییر پنجره: ViewModel از بیرون می‌آید. بقیه‌ی کد پنجره دست نخورد. <code>_vm</code> دیگر <code>= new()</code> ندارد.' }
+      ],
+      see: 'build سبز (۰ هشدار) و تست‌ها بعد از قدم ۴. روی ویندوز: پنجره مثل قبل باز شود. 🧪 دیده نشد؛ اگر خطای <code>XamlParseException</code> به‌خاطر نبودن سازنده‌ی بدون پارامتر دیدی، <code>StartupUri</code> هنوز در <code>App.xaml</code> است.',
+      errors: [
+        'دو پنجره باز می‌شود یا خطای «No parameterless constructor» ← <code>StartupUri</code> هنوز هست.',
+        '<code>The name «GetRequiredService» does not exist</code> ← <code>using Microsoft.Extensions.DependencyInjection;</code> را ننوشته‌ای.',
+        'برنامه پس از بستن پنجره در Task Manager می‌ماند ← پنجره دیگری باز مانده یا <code>ShutdownMode</code> را عوض کرده‌ای (⚠ بررسی نشد).'
+      ],
+      safe: true,
+      widgets: ['diag22']
+    },
+    {
+      title: 'تست: همان container، و خطا هنگام شروع', minutes: 6,
+      problem: 'تست‌های قدیمی <code>new SceneViewModel()</code> می‌زدند. حالا باید فهرست بدهیم. و می‌خواهیم اشتباه در wiring (یک ثبت فراموش‌شده) هنگام <b>شروع</b> دیده شود، نه وسط کار کاربر.',
+      options: [
+        '<b>در هر تست دستی فهرست بسازیم:</b> ساده، ولی اگر ثبت در برنامه فراموش شد هیچ تستی نمی‌فهمد.',
+        '<b>تست‌ها از همان <code>CompositionRoot.Build()</code> استفاده کنند:</b> ثبت فراموش‌شده در تست هم دیده می‌شود. و تست‌های «گراف» (<code>ValidateOnBuild</code> و <code>ValidateScopes</code>) هم بنویسیم.'
+      ],
+      choice: 'گزینه‌ی دوم، ولی هر تست ViewModel تازه می‌گیرد (singleton container بین تست‌ها حالت مشترک می‌دهد و تست‌ها به هم وابسته می‌شوند). <b>یادآوری از مستندات:</b> اگر یک Singleton یک Scoped را نگه دارد («captive dependency») با <code>ValidateScopes</code> خطای «Cannot consume scoped service…» می‌گیری. ⚠ ثبت با lambda (<code>AddSingleton(sp =&gt; ...)</code>) را <code>ValidateOnBuild</code> تحلیل نمی‌کند؛ این را اجرا کردم (خطایی هنگام Build نیامد).',
+      code: [
+        { file: 'TestHost.cs', place: 'فایل تازه: app/TreeMaker.Tests/TestHost.cs (داخل کلاس)', src: dd(`
+private static readonly ServiceProvider Provider = CompositionRoot.Build();
+
+public static IReadOnlyList<IGrowthStrategy> Strategies { get; } = Provider.GetServices<IGrowthStrategy>().ToList();
+
+public static SceneViewModel NewVm() => new(Strategies); // a fresh one per test: the container's is a singleton`),
+          why: '<code>NewVm()</code> هنوز از شکل‌های ثبت‌شده در container استفاده می‌کند. در <code>SceneViewModelTests</code> و <code>StrategyTests</code> فقط <code>new SceneViewModel()</code> به <code>TestHost.NewVm()</code> و <code>GrowthStrategies.All</code> به <code>TestHost.Strategies</code> عوض شد.' },
+        { file: 'DependencyInjectionTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/DependencyInjectionTests.cs', src: dd(`
+[Fact]
+public void ATestCanHandInAFakeStrategy_WithoutTheContainer()
+{
+    var fake = new PineGrowth(); // any IGrowthStrategy will do; the ViewModel only knows the interface
+    var vm = new SceneViewModel(new[] { fake });
+
+    Assert.Same(fake, vm.SelectedStrategy);
+}`),
+          why: 'سود اصلی DI: وابستگی را می‌توان عوض کرد، بدون container.' },
+        { file: 'DependencyInjectionTests.cs', place: 'همان فایل', src: dd(`
+[Fact]
+public void ScopeValidation_ReportsACaptiveDependency()
+{
+    var ex = Assert.Throws<AggregateException>(() => CompositionRoot.Build(s => s.AddScoped<Scoped>().AddSingleton<Captor>()));
+
+    Assert.Contains("scoped", ex.ToString(), StringComparison.OrdinalIgnoreCase);
+}`),
+          why: '<code>Scoped</code> و <code>Captor(Scoped captured)</code> دو کلاس کوچک داخل همین فایل‌اند. <code>Build</code> همین الان می‌افتد، قبل از اینکه کسی چیزی را کلیک کند. (در <code>/app</code> سه تست دیگر هم هست: ثبت کامل، فهرست خالی، وابستگی گم‌شده.)' }
+      ],
+      see: '<code>dotnet test</code> ← ۱۰۲ تست سبز (۹۷ قبلی + ۵ تست DI). <b>آزمون جهش:</b> ۱) <code>ValidateOnBuild = false</code> ← دو تست DI افتادند؛ ۲) ثبت <code>PineGrowth</code> را پاک کردم ← دو تست Strategy افتادند؛ برگرداندم ← سبز.',
+      errors: [
+        'تست‌ها به هم وابسته شده‌اند (یکی عمق را عوض می‌کند و دیگری انتظار پیش‌فرض دارد) ← از ViewModel مشترک container استفاده کرده‌ای؛ <code>NewVm()</code>.',
+        '<code>Assert.Throws&lt;InvalidOperationException&gt;</code> نمی‌گیرد ← با <code>ValidateOnBuild</code> استثنای اصلی داخل <code>AggregateException</code> می‌آید.'
+      ],
+      safe: true,
+      widgets: ['guess22a']
+    }
+  ],
+  exercise: {
+    title: 'تمرین: تستی که ثبت فراموش‌شده‌ی یک شکل را می‌گیرد',
+    task: 'فرض کن یک همکار <code>StickGrowth : IGrowthStrategy</code> می‌نویسد ولی ثبتش را در <code>AddGrowthStrategies</code> فراموش می‌کند. تستی (حدود ۴ خط) بنویس که هر کلاس غیرانتزاعی از <code>IGrowthStrategy</code> در اسمبلی Core را بیابد و بشکند اگر ثبت نشده. سؤال: این تست چه چیزی را <b>نمی‌گیرد</b>؟',
+    hints: [
+      '<code>typeof(IGrowthStrategy).Assembly.GetTypes()</code> همه‌ی نوع‌های Core را می‌دهد.',
+      'شرط: <code>t is { IsClass: true, IsAbstract: false } &amp;&amp; t.IsAssignableTo(typeof(IGrowthStrategy))</code>.',
+      'جواب سؤال: شکل‌هایی که در اسمبلی دیگری هستند، و کلاسی که عمداً ثبت نمی‌شود (مثلاً نمونه‌ی آزمایشی)؛ آن‌ها باید با یک ویژگی (attribute) یا فهرست استثنا مشخص شوند.'
+    ],
+    answerFile: 'DependencyInjectionTests.cs',
+    answer: dd(`
+[Fact]
+public void EveryStrategyClass_IsRegistered()
+{
+    var all = typeof(IGrowthStrategy).Assembly.GetTypes()
+        .Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(IGrowthStrategy)));
+
+    Assert.Empty(all.Except(TestHost.Strategies.Select(s => s.GetType())));
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست. <b>آزمون جهش:</b> یک <code>StickGrowth</code> ثبت‌نشده ساختم ← تست افتاد؛ پاکش کردم ← سبز.'
+  },
+  quiz: [
+    { q: 'کدام جمله درست است؟', o: ['تزریق از سازنده بدون هیچ container هم DI است؛ container فقط ساخت را خودکار می‌کند', 'DI بدون container ممکن نیست', 'DI یعنی همه‌چیز Singleton باشد'], a: 0, e: 'ایده: کلاس وابستگی‌اش را در سازنده می‌خواهد و بیرون می‌دهد. container ابزار است، نه شرط.' },
+    { q: 'چرا <code>SceneViewModel</code> را Singleton و شکل‌های رشد را Transient ثبت کردیم؟', o: ['ViewModel حالت دارد و باید یکی باشد؛ شکل‌ها بی‌حالت و ارزان‌اند (توصیه‌ی مستندات)', 'چون Transient سریع‌تر از Singleton است', 'چون Singleton فقط برای رابط‌هاست'], a: 0, e: 'مستندات: Singleton برای سرویس‌های دارای حالت یا گران؛ برای بی‌حالت‌ها پیش‌فرض Transient است.' },
+    { q: 'کدام یک «Service Locator» (الگوی نامطلوب) است؟', o: ['صدا زدن <code>GetRequiredService&lt;SceneViewModel&gt;()</code> داخل <code>MainWindow</code>', 'صدا زدن آن یک بار در <code>App.OnStartup</code> برای ساخت پنجره‌ی اصلی', 'نوشتن <code>public MainWindow(SceneViewModel vm)</code>'], a: 0, e: 'وقتی کلاس‌های میانی container را صدا می‌زنند وابستگی پنهان می‌شود. ریشه‌ی ترکیب استثنا است.' }
+  ],
+  summary: [
+    '<b>DI = وابستگی را از سازنده بخواه، بیرون بده.</b> container فقط ساخت را خودکار و طول عمر را مدیریت می‌کند.',
+    '<b>ریشه‌ی ترکیب یک جاست</b> (<code>CompositionRoot</code> + <code>App.OnStartup</code>). افزودن شکل = کلاس + یک خط ثبت؛ خط جابه‌جا شد، نه حذف.',
+    '<b>طول عمر:</b> ViewModel حالت‌دار ← Singleton؛ شکل‌های بی‌حالت ← Transient؛ Scoped فقط وقتی scope بسازی.',
+    '<b>خطا زودتر:</b> <code>ValidateOnBuild</code> و <code>ValidateScopes</code> اشتباه wiring را هنگام شروع می‌گیرند؛ تست‌ها از همان container استفاده می‌کنند.'
+  ],
+  next: 'درس ۲۳: لاگ با <code>Microsoft.Extensions.Logging</code>. <code>ILogger&lt;T&gt;</code> را از همین container می‌گیریم، ساخت درخت را از <code>MainWindow</code> بیرون می‌کشیم (<code>TreeBuilder</code>)، و ببینیم چه چیزی را (و چه چیزی را هرگز) باید لاگ کرد.',
+  commit: 'lesson-22: dependency injection (CompositionRoot, constructor injection, ValidateOnBuild/ValidateScopes), SceneViewModel takes strategies, DI tests',
+  tag: 'lesson-22-done',
+  verify: [['ok', '✅ «Dependency injection guidelines» از Microsoft Learn خوانده شد (طول عمر، Dispose، captive dependency، Service Locator)؛ نسخه‌ی ۱۱٫۰٫۱ پکیج و پشتیبانی <code>net11.0</code> از nuspec بررسی شد'], ['ok', '✅ build بدون خطا/هشدار؛ ۱۰۲ تست سبز؛ دو آزمون جهش و تمرین اجرا شد؛ رفتار «آخرین ثبت برنده است»، Transient و پیام «Cannot resolve scoped service … from root provider» با اجرا تأیید شد'], ['warn', '🧪 اجرای WPF روی ویندوز انجام نشد: باز شدن پنجره بدون <code>StartupUri</code>، رفتار <code>ShutdownMode</code> و ترتیب <code>OnExit</code> دیده نشد. صفحه‌ی «Dependency injection in .NET» (طول عمر) باز نشد؛ طول عمرها از صفحه‌ی guidelines و اجرا گرفته شد ⚠']],
+  sources: [
+    ['Dependency injection guidelines — Dispose توسط container، captive dependency، پرهیز از Service Locator و ایستا، Singleton فقط برای سرویس‌های حالت‌دار — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines', 'ok'],
+    ['ServiceProviderOptions — ValidateOnBuild و ValidateScopes — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.serviceprovideroptions', 'ok'],
+    ['Microsoft.Extensions.DependencyInjection 11.0.1 — NuGet (nuspec: net11.0 در فهرست TFMها)', 'https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection/11.0.1', 'ok'],
+    ['Dependency injection in .NET (مفاهیم و طول عمر): باز نشد', 'https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/overview', 'warn']
+  ]
+},
+
+{
+  id: 23, title: 'لاگ با Microsoft.Extensions.Logging: سطح، قالب پیام و ساخت درخت بدون GL', minutes: 22, safeAfter: 3,
+  hook: 'برنامه یک بار درخت را می‌سازد و هیچ نمی‌گوید چقدر طول کشید یا چرا خالی بود. با <code>Console.WriteLine</code> هم نمی‌شود: برنامه‌ی WPF کنسول ندارد، و بعداً نمی‌توانی چاپ‌ها را خاموش یا فیلتر کنی. امروز <code>ILogger&lt;T&gt;</code> را از همان container درس ۲۲ می‌گیریم. در دمو یک جلسه‌ی کار را با «حداقل سطح» مختلف ببین.',
+  hookWidget: 'logSim',
+  recap: 'درس ۲۲ را مرور کن: ۱) وابستگی از سازنده می‌آید، container در یک جا (<code>CompositionRoot</code>) می‌سازد. ۲) <code>ValidateOnBuild</code> اشتباه wiring را هنگام شروع می‌گیرد. <details><summary>و از درس ۱۱ و ۱۵</summary>کار GL فقط داخل <code>OnRender</code> است؛ پس هر کاری که GL نمی‌خواهد (رشد شاخه‌ها، ساخت رأس‌ها) می‌تواند بیرون برود و تست و لاگ بگیرد.</details>',
+  steps: [
+    {
+      title: 'مسئله: لاگ کجا بنشیند؟ ساخت درخت را از پنجره بیرون ببر', minutes: 6,
+      problem: '<code>MainWindow.RebuildTree</code> هم شاخه‌ها را می‌سازد (کار CPU) و هم mesh و GL می‌سازد. نمی‌شود آن را تست کرد و لاگ هم باید «داخل پنجره» برود. می‌خواهیم بدانیم هر بازسازی چه بود و چقدر طول کشید.',
+      options: [
+        '<b><code>Debug.WriteLine</code> / <code>Console.WriteLine</code> داخل <code>MainWindow</code>:</b> فوری؛ ولی سطح ندارد، فیلتر نمی‌شود، تست‌پذیر نیست، و اپ WPF کنسول ندارد.',
+        '<b>یک کلاس ایستای <code>Log</code>:</b> همان وابستگی پنهان درس ۲۲ با نام دیگر.',
+        '<b><code>ILogger&lt;T&gt;</code> از سازنده:</b> سطح، دسته (category) و فیلتر دارد؛ مقصد (provider) را بیرون تعیین می‌کنند؛ در تست یک لاگر جعلی می‌دهی. و کاری که لاگ می‌خواهد (رشد درخت) را به کلاس بدون GL منتقل می‌کنیم.'
+      ],
+      choice: 'گزینه‌ی سوم. Microsoft Learn: در برنامه‌ی دارای DI، <code>ILogger</code> را از container بگیر و دسته را نام کامل کلاس بگذار؛ <code>ILogger&lt;T&gt;</code> همین را می‌کند. <b>طراحی:</b> کلاس تازه‌ی <code>TreeBuilder</code> در Core: ورودی: شکل و تنظیمات؛ خروجی: داده‌ی رأس‌ها (<code>BuiltTree</code>). پنجره فقط آن را به GL می‌دهد. اینجا SRP هم کمک می‌کند: «ساختن داده» و «رسم» دو دلیل تغییرِ جدا بودند.',
+      code: [
+        { file: 'TreeBuilder.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/TreeBuilder.cs (اول کلاس)', src: dd(`
+public sealed partial class TreeBuilder
+{
+    private readonly ILogger<TreeBuilder> _logger;
+
+    public TreeBuilder(ILogger<TreeBuilder> logger) => _logger = logger;`),
+          why: '<code>partial</code> لازم است چون مولد کد لاگ (قدم ۲) بدنه‌ی متدها را می‌نویسد. <code>ILogger&lt;TreeBuilder&gt;</code> یعنی «دسته‌ی لاگ‌ها = نام کامل این کلاس».' },
+        { file: 'TreeBuilder.cs', place: 'پایین فایل، بیرون کلاس', src: dd(`
+public sealed record BuiltTree(IReadOnlyList<Branch> Branches, float[] Skeleton, MeshData Leaves);`),
+          why: 'خروجی یک بازسازی: شاخه‌ها (برای تست و ابزار)، خطوط اسکلت و کارت‌های برگ. فقط داده؛ هیچ GL.' }
+      ],
+      see: 'build سبز. پکیج <code>Microsoft.Extensions.Logging</code> نسخه‌ی <b>11.0.1</b> به Core اضافه شد (pin‌شده). هنوز کسی <code>TreeBuilder</code> را صدا نمی‌زند.',
+      errors: [
+        '<code>The type or namespace name «ILogger&lt;&gt;» could not be found</code> ← <code>using Microsoft.Extensions.Logging;</code> یا پکیج را نداری.',
+        'کلاس را <code>partial</code> نکرده‌ای ← مولد کد در قدم ۲ خطا می‌دهد.'
+      ]
+    },
+    {
+      title: 'پیام ساختارمند و سطح‌ها', minutes: 7,
+      problem: 'چه چیزی، با چه سطحی و با چه قالبی لاگ شود؟',
+      options: [
+        '<b>رشته‌ی درونیابی‌شده: <code>$"seed {seed}"</code>:</b> خوانا؛ ولی مقدار از همان لحظه داخل متن «پخته» می‌شود، فیلد قابل‌فیلتر ندارد و حتی وقتی سطح خاموش است هزینه‌ی ساخت رشته را می‌دهی. مستندات: «از رشته‌ی درونیابی پرهیز کن؛ مشکل کارایی می‌آورد» (و قاعده‌ی CA2254).',
+        '<b>قالب با جای‌نگهدار نام‌دار: <code>"seed {Seed}"</code> و آرگومان:</b> آرگومان‌ها جدا به provider می‌رسند (فیلد <code>Seed</code>)، و هزینه‌ی قالب‌بندی فقط وقتی پرداخت می‌شود که سطح روشن باشد.',
+        '<b>قالب + مولد کد <code>[LoggerMessage]</code>:</b> همان قالب نام‌دار، ولی متد تایپ‌دار و سریع؛ مستندات آن را «معمولاً بهتر» می‌نامد، به بهای کمی کد بیشتر.'
+      ],
+      choice: 'گزینه‌ی سوم. <b>نکته‌ی تله‌دار از مستندات:</b> جای‌نگهدارها <i>با ترتیب</i> پر می‌شوند، نه با نام: <code>"{Second} then {First}", a, b</code> می‌شود «a then b». (تستش را نوشتم.) <b>سطح‌ها:</b> Information = جریان عادی برنامه؛ Warning = رویداد غیرعادی که برنامه ادامه می‌دهد؛ Error = شکست یک عملیات. درخت خالی «غیرعادی ولی غیرکشنده» است: Warning و نه استثنا. <b>هرگز لاگ نکن:</b> رمز و توکن. مستندات می‌گوید پیام‌های Trace «ممکن است داده‌ی حساس برنامه داشته باشند» و در تولید روشن نشوند؛ قاعده‌ی RULES §۲ هم همین را می‌خواهد.',
+      code: [
+        { file: 'TreeBuilder.cs', place: 'پایین کلاس <code>TreeBuilder</code>', src: dd(`
+[LoggerMessage(Level = LogLevel.Information, Message = "Grew a {Strategy} tree: seed {Seed}, depth {Depth}, {Branches} branches, {Cards} leaf cards in {Ms:F1} ms")]
+private static partial void LogBuilt(ILogger logger, string strategy, int seed, int depth, int branches, int cards, double ms);
+
+[LoggerMessage(Level = LogLevel.Warning, Message = "Strategy {Strategy} returned no branches for seed {Seed}; drawing nothing")]
+private static partial void LogNoBranches(ILogger logger, string strategy, int seed);`),
+          why: 'فقط اعلان متد را می‌نویسی؛ کامپایلر بدنه را می‌سازد. نام جای‌نگهدار (<code>{Seed}</code>) نام فیلد می‌شود و <code>{Ms:F1}</code> یعنی «یک رقم اعشار». ترتیب پارامترهای متد باید با ترتیب جای‌نگهدارها یکی باشد. شکل اعلان از نمونه‌ی مستندات (<code>static partial</code> با <code>ILogger logger</code>) گرفته شد.' },
+        { file: 'TreeBuilder.cs', place: 'داخل <code>Build</code> (شروع)', src: dd(`
+long start = Stopwatch.GetTimestamp();
+var branches = strategy.Grow(settings);
+if (branches.Count == 0)
+{
+    LogNoBranches(_logger, strategy.Name, settings.Seed); // unusual, but the app can go on: warn, do not throw
+    return new BuiltTree(branches, [], new MeshData([], []));
+}`),
+          why: 'قبلاً <code>branches.Max(...)</code> روی فهرست خالی <code>InvalidOperationException</code> می‌داد و پنجره می‌افتاد. حالا Warning و یک درخت خالی؛ شکل قراردادی تست‌شده است.' },
+        { file: 'TreeBuilder.cs', place: 'داخل <code>Build</code> (پایان)', src: dd(`
+var skeleton = Skeleton.ToLines(branches, branches.Max(b => b.Depth));
+var leaves = Leaves.Cards(branches, settings);
+LogBuilt(_logger, strategy.Name, settings.Seed, settings.MaxDepth, branches.Count, leaves.Indices.Length / 6, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+return new BuiltTree(branches, skeleton, leaves);`),
+          why: 'یک خط لاگ در هر بازسازی (نه یکی برای هر شاخه: صدها خط برای هر بار کشیدن اسلایدر، خود مشکل می‌شود). <code>/ 6</code>: هر کارت ۶ ایندکس دارد.' }
+      ],
+      see: 'build سبز (۰ هشدار). اگر قالب و پارامترها جور نباشند، تحلیل‌گر مولد کد هشدار/خطا می‌دهد (⚠ متن دقیق در این اجرا دیده نشد). حالا دموی بالا را با حداقل سطح Warning اجرا کن.',
+      errors: [
+        '<code>LogBuilt</code> پیام را ننوشته ← قالب را اشتباه در <code>Message</code> گذاشته‌ای یا متد <code>static partial</code> نیست.',
+        'Seed و Depth جابه‌جا چاپ می‌شوند ← ترتیب آرگومان‌ها با ترتیب جای‌نگهدارها یکی نیست (هر دو <code>int</code> هستند و کامپایلر نمی‌فهمد؛ آزمون جهش آن را گرفت).',
+        'هزار خط در ثانیه لاگ می‌شود ← لاگ داخل حلقه یا <code>OnRender</code> گذاشته‌ای.'
+      ],
+      widgets: ['guess23a']
+    },
+    {
+      title: 'اتصال: AddLogging، AddDebug و MainWindow', minutes: 5,
+      problem: 'چه کسی provider را انتخاب می‌کند؟ و <code>MainWindow</code> چطور <code>TreeBuilder</code> را می‌گیرد؟',
+      options: [
+        '<b>Core خودش مقصد را انتخاب کند (مثلاً <code>AddDebug()</code> یا فایل):</b> Core به یک مقصد قفل می‌شود و تست‌ها هم آن را چاپ می‌کنند.',
+        '<b>Core فقط <code>AddLogging()</code> را ثبت کند (بدون provider)، و App مقصد را بگذارد:</b> تست‌ها ساکت‌اند یا لاگر جعلی می‌دهند.'
+      ],
+      choice: 'گزینه‌ی دوم. در WPF کنسول نداریم؛ <code>AddDebug()</code> (پکیج <code>Microsoft.Extensions.Logging.Debug</code> ۱۱٫۰٫۱، pin‌شده) خروجی را به <code>System.Diagnostics.Debug</code> می‌فرستد و در پنجره‌ی Output ویژوال‌استودیو دیده می‌شود (⚠ فقط وقتی دیباگر وصل است؛ صفحه‌ی providers در این اجرا باز نشد). حداقل سطح را در <code>App</code> (نه در Core) می‌گذاریم: «چقدر ببینم» تصمیم برنامه است. <code>TreeBuilder</code> بی‌حالت است ← Transient؛ پنجره آن را در سازنده می‌گیرد.',
+      code: [
+        { file: 'CompositionRoot.cs', place: 'جایگزین <code>AddTreeMakerCore</code> (Core)', src: dd(`
+=> services.AddLogging().AddGrowthStrategies().AddTransient<TreeBuilder>().AddSingleton<SceneViewModel>();`),
+          why: '<code>AddLogging()</code> بدون provider: لاگ‌ها هیچ‌جا نمی‌روند، ولی <code>ILogger&lt;T&gt;</code> قابل‌ساخت است (تست‌ها و <code>ValidateOnBuild</code> راضی‌اند).' },
+        { file: 'App.xaml.cs', place: 'داخل <code>OnStartup</code>؛ بالای فایل <code>using Microsoft.Extensions.Logging;</code>', src: dd(`
+_services = CompositionRoot.Build(s =>
+{
+    s.AddSingleton<MainWindow>();
+    s.AddLogging(b => b.AddDebug().SetMinimumLevel(LogLevel.Debug)); // lines appear in the Visual Studio Output window
+}); // the one place that knows every piece`),
+          why: '<code>AddLogging</code> دوباره صدا زده می‌شود تا provider اضافه شود؛ آنچه در Core ثبت شد دست نمی‌خورد.' },
+        { file: 'MainWindow.xaml.cs', place: 'فیلد و سازنده‌ی پنجره', src: dd(`
+private readonly TreeBuilder _builder; // grows the tree and logs; no GL inside (lesson 23)
+
+public MainWindow(SceneViewModel vm, TreeBuilder builder)
+{
+    _vm = vm;
+    _builder = builder;`),
+          why: 'پنجره دو وابستگی می‌خواهد و container هر دو را می‌دهد؛ <code>App</code> عوض نشد، چون <code>ValidateOnBuild</code> و container سازنده را خودشان می‌خوانند.' },
+        { file: 'MainWindow.xaml.cs', place: 'داخل <code>RebuildTree</code> (به‌جای سه خط قدیمی)', src: dd(`
+var tree = _builder.Build(_vm.SelectedStrategy, settings); // which algorithm? MainWindow does not know or care
+_treeMesh = new ColoredMesh(PrimitiveType.Lines, tree.Skeleton);
+_leafMesh = tree.Leaves.Indices.Length == 0 ? null : new IndexedMesh(tree.Leaves); // an empty buffer is not worth a GL object`),
+          why: 'پنجره فقط داده را به GL می‌دهد. قبل از این، چهار خط شامل <code>Skeleton</code> و <code>Leaves</code> و <code>Max</code> اینجا بود.' }
+      ],
+      see: 'build سبز، ۱۰۸ تست سبز. روی ویندوز و با دیباگر وصل: با کشیدن اسلایدر عمق، در Output یک خط <code>Grew a Forking tree: seed 1, depth 5, …</code> ببین (🧪 دیده نشد). یک نکته‌ی تازه: اگر درخت خالی شود، دیگر پنجره نمی‌افتد؛ ولی رفتار GL با بافر خالی (<code>ColoredMesh</code> با ۰ رأس) هم اجرا نشد ⚠.',
+      errors: [
+        'هیچ خطی در Output نیست ← دیباگر وصل نیست، یا <code>AddDebug</code> را ننوشته‌ای، یا حداقل سطح بالاتر از Information است.',
+        '<code>Unable to resolve service for type «TreeBuilder»</code> ← <code>AddTransient&lt;TreeBuilder&gt;()</code> را از <code>AddTreeMakerCore</code> جا انداخته‌ای.'
+      ],
+      safe: true,
+      widgets: ['guess23b']
+    },
+    {
+      title: 'تست: لاگر جعلی و حداقل سطح', minutes: 5,
+      problem: 'لاگ هم رفتار برنامه است: اگر «چیزی لاگ شد» را کسی بشکند، فقط وقتی مشکل پیش آمد می‌فهمیم. چطور بی‌دردسر تست کنیم؟',
+      options: [
+        '<b>خواندن Output با چشم:</b> هیچ‌وقت خودکار نمی‌شود.',
+        '<b>یک <code>ILogger</code> جعلی که ورودی‌ها را نگه دارد:</b> <code>ILogger</code> فقط یک رابط است (سه متد). و برای سطح، از container و <code>AddProvider</code> با <code>SetMinimumLevel</code> استفاده کن تا فیلتر واقعی را آزمایش کنی.'
+      ],
+      choice: 'گزینه‌ی دوم. لاگر جعلی فقط <code>Log</code> را پیاده می‌کند؛ مقدار <code>state</code> دنباله‌ای از جفت‌های کلید/مقدار است، پس <b>فیلدها</b> را (نه فقط جمله را) می‌توان سنجید. <code>NullLogger&lt;T&gt;.Instance</code> برای جاهایی است که لاگ مهم نیست. و یک تست مهم: «لاگ رفتار را عوض نمی‌کند».',
+      code: [
+        { file: 'CapturingLogger.cs', place: 'فایل تازه: app/TreeMaker.Tests/CapturingLogger.cs (متد <code>Log</code>)', src: dd(`
+public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+{
+    Dictionary<string, object?> values = state is IEnumerable<KeyValuePair<string, object?>> pairs
+        ? pairs.ToDictionary(p => p.Key, p => p.Value) : new();
+    Entries.Add(new Entry(logLevel, formatter(state, exception), values));
+}`),
+          why: '<code>formatter</code> همان جمله‌ی نهایی است؛ <code>values</code> فیلدهای ساختارمند. (کلاس کامل با <code>IsEnabled</code> و <code>BeginScope</code> و یک <code>ILoggerProvider</code> کوچک در <code>/app</code> است.)' },
+        { file: 'TreeBuilderTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/TreeBuilderTests.cs', src: dd(`
+[Fact]
+public void Build_LogsOneInformationLine_WithTheValuesAsFields()
+{
+    var log = new CapturingLogger<TreeBuilder>();
+
+    new TreeBuilder(log).Build(new ForkingGrowth(), Settings);
+
+    var entry = Assert.Single(log.Entries);
+    Assert.Equal(LogLevel.Information, entry.Level);
+    Assert.Equal(7, entry.Values["Seed"]);          // a field a log viewer can filter on...
+    Assert.Contains("seed 7", entry.Message);       // ...and the sentence a human reads
+}`),
+          why: 'هم فیلد (<code>Seed</code>) را می‌سنجد هم جمله را. اگر کسی ترتیب آرگومان‌ها را جابه‌جا کند یا سطح را عوض کند، این تست می‌افتد.' },
+        { file: 'TreeBuilderTests.cs', place: 'همان فایل', src: dd(`
+[Theory]
+[InlineData(LogLevel.Warning, 0)]  // Information is below the minimum: the provider never hears about it
+[InlineData(LogLevel.Information, 1)]
+public void TheMinimumLevel_DecidesWhatReachesTheProvider(LogLevel minimum, int expected)
+{
+    var sink = new CapturingLogger();
+    using var provider = CompositionRoot.Build(s => s.AddLogging(b => b.AddProvider(new CapturingProvider(sink)).SetMinimumLevel(minimum)));`),
+          why: 'این از container واقعی (درس ۲۲) و فیلتر واقعی رد می‌شود؛ جمله‌ی بعدی تست (<code>GetRequiredService&lt;TreeBuilder&gt;().Build(...)</code> و <code>Assert.Equal</code>) در فایل <code>/app</code> است. همین تست ثابت می‌کند <code>TreeBuilder</code> از container ساخته می‌شود.' }
+      ],
+      see: '<code>dotnet test</code> ← ۱۰۸ تست سبز (۱۰۲ + ۶). <b>آزمون جهش:</b> ۱) سطح <code>Information</code> را <code>Debug</code> کردم ← دو تست افتاد؛ ۲) شرط «بدون شاخه» را برداشتم ← تست Warning افتاد؛ ۳) ترتیب <code>Seed</code>/<code>Depth</code> را جابه‌جا کردم ← تست فیلد افتاد. برگرداندم ← سبز.',
+      errors: [
+        '<code>Assert.Equal(7, entry.Values["Seed"])</code> می‌افتد با «Int32 / Int64» ← نوع مقدار با نوع پارامتر متد یکی نیست.',
+        'تست فقط وقتی <code>IsEnabled</code> درست برگرداند کار می‌کند؟ ← لاگر مستقیم همه را می‌پذیرد؛ فیلتر در <code>LoggerFactory</code> است، پس تست سطح از container می‌گذرد.'
+      ],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: ثابت کن قالب هزینه ندارد و درونیابی دارد',
+    task: 'تستی بنویس که با یک کلاس <code>Probe</code> (که <code>ToString()</code> آن یک شمارنده را زیاد می‌کند) نشان دهد: وقتی حداقل سطح Warning است، <code>LogInformation("value {Probe}", probe)</code> هرگز <code>ToString</code> را صدا نمی‌زند، ولی <code>LogInformation($"value {probe}")</code> یک‌بار صدا می‌زند. (حدود ۱۰ خط.)',
+    hints: [
+      'لاگر را از <code>LoggerFactory.Create(b =&gt; b.SetMinimumLevel(LogLevel.Warning))</code> و <code>CreateLogger("t")</code> بگیر (بدون provider).',
+      'پس از هر فراخوانی <code>probe.Calls</code> را بسنج: ۰ و بعد ۱.',
+      'چرا؟ درونیابی پیش از رسیدن به لاگر، همان‌جا رشته را می‌سازد؛ قالب، آرگومان‌ها را جدا نگه می‌دارد و فقط در صورت لزوم قالب‌بندی می‌کند.'
+    ],
+    answerFile: 'TreeBuilderTests.cs',
+    answer: dd(`
+private sealed class Probe { public int Calls; public override string ToString() { Calls++; return "x"; } }
+
+[Fact]
+public void ATemplate_FormatsNothing_WhenTheLevelIsOff()
+{
+    using var factory = LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Warning));
+    var log = factory.CreateLogger("t");
+    var probe = new Probe();
+    log.LogInformation("value {Probe}", probe);
+    Assert.Equal(0, probe.Calls);
+    log.LogInformation($"value {probe}");
+    Assert.Equal(1, probe.Calls);
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود (۱۰۹ تست).'
+  },
+  quiz: [
+    { q: 'چرا <code>logger.LogInformation("seed {Seed}", seed)</code> بهتر از <code>LogInformation($"seed {seed}")</code> است؟', o: ['آرگومان جدا به provider می‌رسد (فیلد قابل‌فیلتر) و اگر سطح خاموش باشد قالب‌بندی انجام نمی‌شود', 'چون کوتاه‌تر است', 'چون درونیابی در C# ممنوع است'], a: 0, e: 'مستندات: «در بیشتر موارد از قالب پیام استفاده کن؛ رشته‌ی درونیابی ممکن است مشکل کارایی بسازد» و ساختار را از بین می‌برد.' },
+    { q: 'حداقل سطح <code>Warning</code> است. کدام پیام‌ها دیده می‌شوند؟', o: ['Warning، Error و Critical', 'فقط Warning', 'Trace تا Warning'], a: 0, e: 'سطح مشخص‌شده «و بالاتر» را فعال می‌کند. ترتیب: Trace 0، Debug 1، Information 2، Warning 3، Error 4، Critical 5، None 6.' },
+    { q: 'کدام را هرگز نباید لاگ کرد؟', o: ['توکن دسترسی گیت‌هاب یا رمز', 'مدت ساخت درخت', 'نام شکل رشد'], a: 0, e: 'RULES §۲: توکن هیچ‌جا نیاید. مستندات هم هشدار می‌دهد Trace ممکن است داده‌ی حساس داشته باشد و در تولید روشن نشود.' }
+  ],
+  summary: [
+    '<b><code>ILogger&lt;T&gt;</code> از سازنده (container):</b> دسته = نام کلاس؛ مقصد را App انتخاب می‌کند، نه Core.',
+    '<b>قالب با جای‌نگهدارِ نام‌دار، نه درونیابی.</b> جای‌نگهدارها با <b>ترتیب</b> پر می‌شوند. مولد <code>[LoggerMessage]</code> تایپ‌دار و سریع است.',
+    '<b>سطح = اهمیت:</b> Information جریان عادی، Warning غیرعادی ولی ادامه‌پذیر، Error شکست. حداقل سطح تصمیم برنامه است.',
+    '<b>کار بدون GL را بیرون بکش</b> (<code>TreeBuilder</code>) تا هم تست‌پذیر باشد هم لاگ‌پذیر؛ لاگر جعلی هم فیلد و هم جمله را می‌سنجد. هرگز رمز و توکن را لاگ نکن.'
+  ],
+  next: 'درس ۲۴: تکسچر: بارگذاری و UV. تا اینجا رنگ‌ها یکنواخت بودند؛ مختصات بافت را به رأس‌ها اضافه می‌کنیم. ⚠ این درس در این اجرا شروع نشد؛ قبل از نوشتن: Khronos (<code>glTexImage2D</code>، <code>glGenerateMipmap</code>) و جهت محور Y در تصویر را بررسی کن، و اینکه چیدمان رأس شش‌عددی (<code>MeshData</code>) به هشت‌عددی عوض می‌شود و <code>Cylinder</code>، <code>Cube</code>، <code>Leaves</code> و تست‌هایشان با آن.',
+  commit: 'lesson-23: ILogger via DI (AddLogging, AddDebug), TreeBuilder extracted from MainWindow, [LoggerMessage], capturing-logger tests',
+  tag: 'lesson-23-done',
+  verify: [['ok', '✅ «Logging in C#» از Microsoft Learn خوانده شد (سطح‌ها، قالب پیام و ترتیب جای‌نگهدارها، درونیابی، مولد کد، AddLogging با DI)؛ نسخه‌ی ۱۱٫۰٫۱ پکیج‌های Logging و Logging.Debug در NuGet دیده شد'], ['ok', '✅ build بدون خطا/هشدار؛ ۱۰۸ تست سبز؛ سه آزمون جهش (سطح، شرط خالی، جابه‌جایی آرگومان) هر کدام فقط تست مربوط را شکست؛ تمرین اجرا شد'], ['warn', '🧪 اجرای WPF و GL روی ویندوز انجام نشد: خروجی <code>AddDebug</code> در Output، و رفتار <code>ColoredMesh</code> با آرایه‌ی خالی دیده نشد. صفحه‌ی «Logging providers» و «High-performance logging» باز نشد؛ شکل <code>[LoggerMessage]</code> از نمونه‌ی صفحه‌ی Overview است ⚠']],
+  sources: [
+    ['Logging in C# (.NET) — سطح‌ها، قالب پیام و ترتیب جای‌نگهدارها، CA2254، <code>[LoggerMessage]</code>، AddLogging با DI، Trace و داده‌ی حساس — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/core/extensions/logging/overview', 'ok'],
+    ['Microsoft.Extensions.Logging 11.0.1 و Microsoft.Extensions.Logging.Debug 11.0.1 — NuGet (فهرست نسخه‌ها)', 'https://www.nuget.org/packages/Microsoft.Extensions.Logging/11.0.1', 'ok'],
+    ['Logging providers in .NET (Debug provider): باز نشد', 'https://learn.microsoft.com/en-us/dotnet/core/extensions/logging-providers', 'warn'],
+    ['High-performance logging / compile-time source generation: باز نشد', 'https://learn.microsoft.com/en-us/dotnet/core/extensions/logger-message-generator', 'warn']
+  ]
 }
 
 ];
@@ -4929,7 +5553,7 @@ const ROAD = [
   ['B — MVVM و WPF', ['۶ ObservableObject|6', '۷ Binding + شبیه‌ساز|7', '۸ Command|8', '۹ Converter|9', '۱۰ ObservableProperty و field (جدید C# 14)|10', '۱۱ اتصال VM به صحنه + Core|11']],
   ['C — Style و تم', ['۱۲ Style و Trigger|12', '۱۳ ResourceDictionary|13', '۱۴ تم روشن/تیره|14']],
   ['D — تولید تنه و شاخه', ['۱۵ تنه: استوانه و پرچم کثیف|15', '۱۶ شاخه‌ی بازگشتی|16', '۱۷ seed و تکرارپذیری|17', '۱۸ برگ: کارت و gl_FrontFacing|18', '۱۹ Strategy برای رشد|19']],
-  ['E — کنترل‌ها', ['۲۰ UserControl و DataContext|20', '۲۱ CustomControl', '۲۲ DI', '۲۳ لاگ']],
+  ['E — کنترل‌ها', ['۲۰ UserControl و DataContext|20', '۲۱ CustomControl و DependencyProperty|21', '۲۲ DI و ریشه‌ی ترکیب|22', '۲۳ لاگ و TreeBuilder|23']],
   ['F — متریال و رندر', ['۲۴ تکسچر', '۲۵ Cutout', '۲۶ حالت‌های رندر', '۲۷ متریال به‌عنوان داده']],
   ['G — گراف نود', ['۲۸ مدل گراف', '۲۹ ارزیابی گراف', '۳۰ ویرایشگر: نمایش', '۳۱ ویرایشگر: اتصال', '۳۲ مقدار پورت (union؟ جدید C# 15)']],
   ['H — Undo، ذخیره، بارگذاری', ['۳۳ Undo/Redo', '۳۴ ادغام تغییرات', '۳۵ JSON', '۳۶ نسخه‌ی فایل', '۳۷ async و خطا']],
@@ -5920,7 +6544,7 @@ W.strategySim = () => {
   const onR = () => draw(); window.addEventListener('resize', onR); cleanups.push(() => window.removeEventListener('resize', onR));
   return box;
 };
-W.guess19a = () => guessWidget('کدام فایل‌ها؟', '// new file: StickGrowth.cs  (class StickGrowth : IGrowthStrategy)\n// goal: "Stick" appears in the ComboBox and grows a tree', 'جز فایل تازه، کدام فایل‌های <i>موجود</i> را باید ویرایش کنی؟', ['فقط GrowthStrategies.cs (یک عضو در آرایه)', 'GrowthStrategies.cs و MainWindow.xaml.cs', 'MainWindow.xaml، SceneViewModel.cs و GrowthStrategies.cs'], 0, 'پنجره و ViewModel فقط رابط و فهرست را می‌شناسند؛ ComboBox به <code>Strategies</code> بایند است. (همین یک خط را DI در درس ۲۲ هم برمی‌دارد.)');
+W.guess19a = () => guessWidget('کدام فایل‌ها؟', '// new file: StickGrowth.cs  (class StickGrowth : IGrowthStrategy)\n// goal: "Stick" appears in the ComboBox and grows a tree', 'جز فایل تازه، کدام فایل‌های <i>موجود</i> را باید ویرایش کنی؟', ['فقط GrowthStrategies.cs (یک عضو در آرایه)', 'GrowthStrategies.cs و MainWindow.xaml.cs', 'MainWindow.xaml، SceneViewModel.cs و GrowthStrategies.cs'], 0, 'پنجره و ViewModel فقط رابط و فهرست را می‌شناسند؛ ComboBox به <code>Strategies</code> بایند است. (در درس ۲۲ می‌بینیم DI این یک خط را حذف نمی‌کند؛ فقط آن را به «ریشه‌ی ترکیب» می‌برد.)');
 W.guess19b = () => guessWidget('خروجی را حدس بزن', 'var n = new PineGrowth()\n    .Grow(new GrowthSettings(MaxDepth: 4, Children: 3)).Count;\nConsole.WriteLine(n);', 'n چند است؟', ['37', '13', '49'], 0, 'طبقه‌ها: ۳×۴ = ۱۲؛ هر طبقه ۳ شاخه ← ۳۶؛ به‌اضافه‌ی ساقه = ۳۷. عدد ۱۳ مربوط به <code>MaxDepth: 2, Children: 2</code> است؛ ۴۹ اگر طبقه‌ها را ۴×۴ می‌گرفتی.');
 W.diag19 = () => diagramWidget('نمودار Strategy (فلش = «استفاده می‌کند از»)', [
   { name: 'IGrowthStrategy', kind: 'رابط', file: 'Core/Growth', role: 'قرارداد: <code>Name</code> و <code>Grow(settings)</code>.', not: 'هیچ الگوریتمی را؛ فقط شکل قرارداد را.', uses: ['GrowthSettings'] },
@@ -5955,6 +6579,114 @@ W.ctxSim = () => {
 };
 W.guess20a = () => guessWidget('چه می‌شود؟', 'public TreePanel()\n{\n    InitializeComponent();\n    DataContext = new SceneViewModel();\n}', 'اسلایدر «Tree depth» را می‌کشی. روی ویندوز چه می‌بینی؟', ['اسلایدر و عدد کنارش حرکت می‌کنند، ولی درخت در صحنه عوض نمی‌شود', 'درخت عوض می‌شود ولی اسلایدر ثابت می‌ماند', 'خطای کامپایل'], 0, 'کنترل ViewModel دوم را می‌خواند و می‌نویسد؛ پنجره و صحنه ViewModel اول را. (🧪 این را روی ویندوز اجرا نکردم؛ از قانون ارث‌بری مستندات استنباط شد و در دمو شبیه‌سازی شد.)');
 W.guess20b = () => guessWidget('چه می‌شود؟', '<TextBlock Text="{Binding TreeJiter}" />\n<!-- typo: TreeJiter instead of TreeJitter -->', 'برنامه با این غلط املایی چه می‌کند؟', ['می‌سازد و اجرا می‌شود؛ فقط آن TextBlock خالی می‌ماند', 'خطای کامپایل XAML', 'برنامه هنگام باز شدن پنجره می‌افتد'], 0, 'کامپایلر مسیر Binding را نمی‌سنجد. ما از تست <code>BindingPathTests</code> کمک می‌گیریم که نام را با ویژگی‌های <code>SceneViewModel</code> مقایسه می‌کند. (⚠ متن پیام Output در این اجرا بررسی نشد.)');
+
+/* 21 --------------------------------------------------------------- */
+W.templateSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: یک کنترل، دو قالب، و تله‌ی TemplateBinding'), h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'منطق (<code>Value</code>) یکی است؛ فقط قالب عوض می‌شود. بعد تیک «TemplateBinding» را بزن و اسلایدر را بکش. (رفتار دقیق اسلایدر پس از کشیدن، شبیه‌سازی است ⚠.)' }));
+  const st = { value: 4, local: 4, tpl: 'row', oneWay: false };
+  const stage = h('div', { class: 'log', style: 'padding:10px;direction:ltr;text-align:left' }), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const range = h('input', { type: 'range', min: 0, max: 7, step: 1, value: 4, 'aria-label': 'Slider داخل قالب', oninput: () => { st.local = +range.value; if (!st.oneWay) st.value = st.local; paint(); } });
+  const label = h('span', null, 'Tree depth'), num = h('output', null, '4');
+  function paint() {
+    range.value = st.local; num.textContent = st.value;
+    stage.replaceChildren(st.tpl === 'row'
+      ? h('div', { class: 'row', style: 'gap:8px' }, label, range, num)
+      : h('div', { style: 'display:grid;gap:4px;justify-items:start' }, h('b', null, 'Tree depth'), range, h('span', { style: 'border:1px solid var(--line);border-radius:12px;padding:0 10px' }, 'value = ' + st.value)));
+    const out2 = st.local === st.value
+      ? '✅ اسلایدر و <code>LabeledSlider.Value</code> هم‌مقدارند: <b>' + st.value + '</b> (درخت عمق ' + st.value + ' را می‌سازد).'
+      : '⚠ اسلایدر روی <b>' + st.local + '</b> است ولی <code>LabeledSlider.Value</code> هنوز <b>' + st.value + '</b>. درخت عوض نمی‌شود: <code>TemplateBinding</code> فقط از کنترل به اسلایدر می‌خواند، به کنترل نمی‌نویسد.';
+    out.innerHTML = out2 + '<br>خطوط C# عوض‌شده برای تعویض قالب: <b>۰</b> · قالب فعلی: <b>' + (st.tpl === 'row' ? 'ردیفی' : 'ستونی') + '</b>';
+  }
+  const mk = (t, text) => h('button', { class: 'btn', type: 'button', onclick: () => { st.tpl = t; paint(); } }, text);
+  const cb = h('input', { type: 'checkbox', onchange: e => { st.oneWay = e.target.checked; st.local = st.value; paint(); } });
+  const set6 = h('button', { class: 'btn', type: 'button', onclick: () => { st.value = 6; st.local = 6; paint(); } }, 'ViewModel می‌گوید: Value = 6');
+  box.append(stage, h('div', { class: 'row' }, mk('row', 'قالب ردیفی'), mk('col', 'قالب ستونی'), set6),
+    h('label', { class: 'row', style: 'cursor:pointer' }, cb, h('span', null, 'Slider.Value = {TemplateBinding Value} (یک‌طرفه) به‌جای Binding دوطرفه')), out);
+  paint(); return box;
+};
+W.dpSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: چه کسی مقدار مؤثر را تعیین می‌کند؟'), h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'هر منبع یک عدد می‌گذارد. ترتیب اولویت از مستندات Microsoft Learn است (بالاتر برنده است) و در پایان <b>Coercion</b> مقدار را در بازه نگه می‌دارد. حد پایین/بالا را جابه‌جا کن و ببین «مقدار پایه» می‌ماند.' }));
+  const src = [['anim', 'انیمیشن فعال', 9, false], ['local', 'مقدار محلی (ویژگی در XAML یا Binding)', 6, true], ['style', 'Setter در Style برنامه', 4, false], ['theme', 'Setter در قالب پیش‌فرض (Generic.xaml)', 2, false], ['def', 'مقدار پیش‌فرض متادیتا', 0, true]];
+  const on = Object.fromEntries(src.map(([k, , , d]) => [k, d])); let min = 0, max = 10;
+  const out = h('div', { class: 'fb', 'aria-live': 'polite' }), list = h('div', { class: 'log', style: 'direction:ltr;text-align:left' });
+  function paint() {
+    const win = src.find(([k]) => on[k] || k === 'def'), baseSrc = src.find(([k]) => k !== 'anim' && (on[k] || k === 'def'));
+    const eff = Math.min(Math.max(win[2], min), Math.max(min, max)), base = baseSrc[2];
+    list.replaceChildren(...src.map(([k, t, v]) => { const live = on[k] || k === 'def', w = k === win[0]; return h('div', { style: (w ? 'font-weight:700;' : '') + (live ? '' : 'opacity:.45') }, (w ? '▶ ' : '  ') + t + ' = ' + v + (live ? '' : '   (خاموش)')); }));
+    out.innerHTML = 'برنده‌ی اولویت: <b>' + win[1] + '</b> (' + win[2] + ')' + (win[0] === 'anim' ? ' · مقدار پایه (بدون انیمیشن): <b>' + base + '</b>' : '') + '<br>بازه‌ی Coerce: [' + min + ', ' + Math.max(min, max) + '] ← <b>مقدار مؤثر = ' + eff + '</b>' + (eff !== win[2] ? ' <br>⚠ Coercion مقدار را عوض کرد ولی مقدار پایه (' + win[2] + ') یادش مانده؛ اگر بازه باز شود، مقدار برمی‌گردد.' : '');
+  }
+  const cbs = src.filter(([k]) => k !== 'def').map(([k, t]) => h('label', { class: 'row', style: 'cursor:pointer' }, h('input', { type: 'checkbox', checked: on[k], onchange: e => { on[k] = e.target.checked; paint(); } }), h('span', null, t)));
+  const sl = (label, init, f) => { const o = h('output', null, init); const r = h('input', { type: 'range', min: 0, max: 10, step: 1, value: init, 'aria-label': label, oninput: () => { o.textContent = r.value; f(+r.value); paint(); } }); return h('div', { class: 'row' }, h('label', null, label), r, o); };
+  box.append(...cbs, sl('Minimum', 0, v => { min = v; }), sl('Maximum', 10, v => { max = v; }), list, out);
+  paint(); return box;
+};
+W.guess21a = () => guessWidget('ترتیب XAML', '<c:LabeledSlider Value="4" Maximum="7" />\n<!-- default Maximum is 1; Value is set FIRST -->', 'پس از ساخته‌شدن کنترل، <code>Value</code> مؤثر چند است؟ (کنترل ما <code>OnRangeChanged</code> دارد.)', ['۴', '۱ (چون در لحظه‌ی گذاشتن Value، Maximum هنوز ۱ بود)', 'برنامه استثنا می‌دهد'], 0, 'مستندات: Coercion مقدار پایه را نگه می‌دارد و وقتی قید برداشته شد «نزدیک‌ترین مقدار ممکن به مقدار پایه» برمی‌گردد. چون <code>Maximum</code> که عوض شد دوباره Coerce را صدا زدیم، مقدار ۴ می‌شود. (🧪 روی ویندوز اجرا نشد؛ از مستندات.)');
+W.guess21b = () => guessWidget('خروجی را حدس بزن', 'Console.WriteLine(ValueRange.Coerce(100, 3, -50));', 'چه چاپ می‌شود؟', ['3', '-50', 'ArgumentException (مثل Math.Clamp با min > max)'], 0, 'بازه‌ی وارونه یعنی «حداقل برنده است»: <code>Math.Max(3, -50)</code> می‌شود ۳ و <code>Clamp(100, 3, 3)</code> می‌شود ۳. (این را در تست <code>Coerce_NeverThrows_EvenForAnUpsideDownRange</code> اجرا کردم.) همان <code>Math.Clamp</code> خام با <code>min &gt; max</code> استثنا می‌دهد.');
+
+/* 22 --------------------------------------------------------------- */
+W.diSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: طول عمر سرویس‌ها'), h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'یک سرویس با طول عمر دلخواه ثبت کن، از ریشه یا از یک scope درخواستش کن، و شماره‌ی نمونه‌ی برگشتی را ببین. (شبیه‌سازی رفتار مستند؛ «Scoped از ریشه» را در دمو با و بدون <code>ValidateScopes</code> امتحان کن.)' }));
+  let life = 'Singleton', validate = true, n = 0, singleton = null, rootScoped = null, scopes = [];
+  const log = h('div', { class: 'log', style: 'direction:ltr;text-align:left;min-height:5.5em', 'aria-live': 'polite' }), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const say = t => { log.append(h('div', null, t)); log.scrollTop = log.scrollHeight; };
+  function ask(scope) {
+    const where = scope ? 'scope ' + scope.name : 'root';
+    let id;
+    if (life === 'Transient') id = ++n;
+    else if (life === 'Singleton') id = singleton = singleton || ++n;
+    else if (scope) id = scope.id = scope.id || ++n;
+    else if (validate) { say('GetRequiredService<Foo>() from root → InvalidOperationException: Cannot resolve scoped service from root provider.'); return; }
+    else id = rootScoped = rootScoped || ++n;
+    say('GetRequiredService<Foo>() from ' + where + ' → Foo#' + id + (life === 'Scoped' && !scope ? '   ⚠ behaves like a singleton' : ''));
+  }
+  function reset() { n = 0; singleton = null; rootScoped = null; scopes = []; log.replaceChildren(); refresh(); }
+  const sel = h('select', { style: selStyle, 'aria-label': 'طول عمر', onchange: () => { life = sel.value; reset(); } }, ...['Singleton', 'Transient', 'Scoped'].map(x => h('option', { value: x }, 'Add' + x + '<Foo>()')));
+  const cb = h('input', { type: 'checkbox', checked: true, onchange: e => { validate = e.target.checked; } });
+  const btnRoot = h('button', { class: 'btn', type: 'button', onclick: () => ask(null) }, 'درخواست از ریشه');
+  const btnScope = h('button', { class: 'btn', type: 'button', onclick: () => { scopes.push({ name: 'ABCDEFGH'[scopes.length % 8], id: 0 }); refresh(); } }, '➕ CreateScope()');
+  const scopeRow = h('div', { class: 'row' });
+  function refresh() {
+    scopeRow.replaceChildren(...scopes.map(sc => h('button', { class: 'btn', type: 'button', onclick: () => ask(sc) }, 'درخواست در scope ' + sc.name)));
+    out.innerHTML = life === 'Singleton' ? 'Singleton: <b>همیشه همان یک نمونه</b>؛ مناسب سرویس حالت‌دار (<code>SceneViewModel</code>).'
+      : life === 'Transient' ? 'Transient: <b>هر درخواست یک نمونه‌ی تازه</b>؛ مناسب سرویس بی‌حالت و ارزان (شکل‌های رشد). ⚠ اگر <code>IDisposable</code> باشد و از ریشه بگیری، container آن را تا پایان برنامه نگه می‌دارد.'
+      : 'Scoped: <b>در هر scope یک نمونه</b>. اپ دسکتاپ scope خودکار ندارد؛ اگر از ریشه بگیری یا scope می‌سازی یا (بدون <code>ValidateScopes</code>) سرویس بی‌صدا «singleton» می‌شود.';
+  }
+  box.append(h('div', { class: 'row' }, h('label', null, 'ثبت'), sel), h('label', { class: 'row', style: 'cursor:pointer' }, cb, h('span', null, 'ValidateScopes = true')), h('div', { class: 'row' }, btnRoot, btnScope), scopeRow, log, out);
+  refresh(); return box;
+};
+W.guess22a = () => guessWidget('کِی خطا می‌دهد؟', 's.AddScoped<Bar>();\ns.AddSingleton<Foo>();   // Foo(Bar bar)\n// ValidateScopes = true, ValidateOnBuild = true', 'این مشکل wiring چه زمانی دیده می‌شود؟', ['هنگام <code>BuildServiceProvider</code>، یعنی شروع برنامه', 'اولین باری که کاربر یک دکمه را می‌زند', 'هیچ‌وقت؛ Foo فقط Bar را «قرض» می‌گیرد'], 0, 'با هر دو گزینه‌ی اعتبارسنجی، <code>Build</code> می‌افتد (تستش: <code>ScopeValidation_ReportsACaptiveDependency</code>). بدون آن، Foo یک‌بار ساخته می‌شود و Bar را تا آخر برنامه نگه می‌دارد، یعنی Scoped در عمل Singleton شده («captive dependency»).');
+W.guess22b = () => guessWidget('خروجی را حدس بزن', 'services.AddTransient<IGrowthStrategy, ForkingGrowth>();\nservices.AddTransient<IGrowthStrategy, PineGrowth>();\n// ...\nConsole.WriteLine(provider.GetRequiredService<IGrowthStrategy>().Name);', 'چه چاپ می‌شود؟', ['Pine', 'Forking', 'خطای «چند ثبت مبهم»'], 0, 'وقتی چند ثبت برای یک نوع هست، <code>GetRequiredService</code> آخرین را می‌دهد و <code>GetServices</code> همه را. (اجرا شد: Pine؛ تعداد ۲.) برای همین ViewModel <code>IEnumerable&lt;IGrowthStrategy&gt;</code> می‌گیرد.');
+W.diag22 = () => diagramWidget('نمودار گراف اشیاء (فلش = «لازم دارد / می‌شناسد»)', [
+  { name: 'App', kind: 'WPF', file: 'TreeMaker', role: '<code>OnStartup</code> container را می‌سازد و پنجره را نشان می‌دهد؛ <code>OnExit</code> آن را Dispose می‌کند.', not: 'اینکه شکل‌ها چه‌اند یا ViewModel چگونه ساخته می‌شود.', uses: ['CompositionRoot', 'MainWindow'] },
+  { name: 'CompositionRoot', kind: 'ریشه‌ی ترکیب', file: 'Core', role: 'گراف بدون-WPF را می‌نویسد و container را با اعتبارسنجی می‌سازد.', not: 'هیچ چیز از UI.', uses: ['GrowthStrategies', 'SceneViewModel'] },
+  { name: 'MainWindow', kind: 'View', file: 'TreeMaker', role: 'در سازنده <code>SceneViewModel</code> می‌خواهد.', not: 'container را. هیچ‌وقت <code>GetService</code> نمی‌زند.', uses: ['SceneViewModel'] },
+  { name: 'SceneViewModel', kind: 'ViewModel', file: 'Core', role: 'در سازنده <code>IEnumerable&lt;IGrowthStrategy&gt;</code> می‌خواهد؛ Singleton.', not: 'اینکه چند شکل هست یا کدام کلاس‌اند.', uses: ['IGrowthStrategy'] },
+  { name: 'GrowthStrategies', kind: 'ثبت‌نام', file: 'Core/Growth', role: '<code>AddGrowthStrategies</code>: تنها جایی که شکل‌ها فهرست می‌شوند.', not: 'اینکه کدام انتخاب شده.', uses: ['ForkingGrowth', 'PineGrowth'] },
+  { name: 'IGrowthStrategy', kind: 'رابط', file: 'Core/Growth', role: 'قرارداد شکل رشد.', not: 'هیچ الگوریتمی.', uses: [] },
+  { name: 'ForkingGrowth', kind: 'کلاس', file: 'Core/Growth', role: 'Transient؛ بی‌حالت.', not: 'پنجره یا container.', uses: ['IGrowthStrategy'] },
+  { name: 'PineGrowth', kind: 'کلاس', file: 'Core/Growth', role: 'Transient؛ بی‌حالت.', not: 'پنجره یا container.', uses: ['IGrowthStrategy'] }
+]);
+
+/* 23 --------------------------------------------------------------- */
+W.logSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: یک جلسه‌ی کار و حداقل سطح لاگ'), h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'هفت رویداد در یک جلسه. «حداقل سطح» را عوض کن تا ببینی چه چیزی به provider می‌رسد. سطح‌ها از مستندات Microsoft Learn (Trace=0 … None=6).' }));
+  const LV = ['Trace', 'Debug', 'Information', 'Warning', 'Error', 'Critical', 'None'];
+  const ev = [[0, 'Rolling SplitMix64 draw #17 → 0.4821'], [1, 'Rebuild requested: TreeDepth changed 4 → 5'], [2, 'Grew a Forking tree: seed 1, depth 5, 63 branches, 189 leaf cards in 1.8 ms'], [2, 'Theme changed: dark → light'], [3, 'Strategy Empty returned no branches for seed 7; drawing nothing'], [4, 'Could not compile LitFragment: 0:12: undeclared identifier'], [5, 'OpenGL context lost; the scene cannot be drawn']];
+  let min = 2, structured = false;
+  const log = h('div', { class: 'log', style: 'direction:ltr;text-align:left' }), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  function paint() {
+    const shown = ev.filter(e => e[0] >= min);
+    log.replaceChildren(...ev.map(e => h('div', { style: e[0] >= min ? '' : 'opacity:.35;text-decoration:line-through' }, '[' + LV[e[0]].slice(0, 4).toUpperCase() + '] ' + e[1])));
+    const fields = structured ? '<br><code>{ Strategy: "Forking", Seed: 1, Depth: 5, Branches: 63, Cards: 189, Ms: 1.8 }</code> ← با <b>قالب</b> این فیلدها جدا می‌مانند؛ با درونیابی فقط یک متن است.' : '';
+    out.innerHTML = 'حداقل سطح: <b>' + LV[min] + '</b> ← به provider رسید: <b>' + shown.length + '</b> از ' + ev.length + '؛ حذف‌شده: ' + (ev.length - shown.length) + (min <= 1 ? '<br>⚠ Trace/Debug در تولید حجم زیاد و گاهی داده‌ی حساس دارند.' : '') + (min === 6 ? '<br>None = همه‌چیز خاموش.' : '') + fields;
+  }
+  const sel = h('select', { style: selStyle, 'aria-label': 'حداقل سطح', onchange: () => { min = +sel.value; paint(); } }, ...LV.map((n, i) => h('option', { value: i, selected: i === min }, i + ' · ' + n)));
+  const cb = h('input', { type: 'checkbox', onchange: e => { structured = e.target.checked; paint(); } });
+  box.append(h('div', { class: 'row' }, h('label', null, 'SetMinimumLevel'), sel), log, h('label', { class: 'row', style: 'cursor:pointer' }, cb, h('span', null, 'فیلدهای ساختارمند خط سوم را نشان بده')), out);
+  paint(); return box;
+};
+W.guess23a = () => guessWidget('خروجی را حدس بزن', 'logger.LogInformation("{Second} then {First}", "a", "b");', 'پیام نهایی چیست؟', ['a then b', 'b then a', 'خطا: نام‌ها با آرگومان‌ها نمی‌خوانند'], 0, 'مستندات: «ترتیب جای‌نگهدارها تعیین می‌کند کدام آرگومان به کدام برسد، نه نام آن‌ها». نام فقط برچسب فیلد است. (تست <code>PlaceholdersAreFilledByPosition_NotByName</code> همین را اجرا کرد.)');
+W.guess23b = () => guessWidget('کدام سطح؟', '// strategy.Grow(settings) returned an empty list.\n// The app can go on and draws nothing.', 'این رویداد را با کدام سطح لاگ کنیم؟', ['Warning', 'Critical', 'Trace'], 0, 'غیرعادی ولی غیرکشنده: Warning. Critical برای شکستی است که فوراً توجه می‌خواهد (از دست رفتن داده)؛ Trace برای جزئیات بسیار ریز است و در تولید خاموش می‌ماند. (یادآوری: <code>LogError</code> + <code>throw</code> هر دو یعنی دو بار گزارش یک خطا؛ یکی را انتخاب کن.)');
 
 /* quiz */
 function quizView(L) {

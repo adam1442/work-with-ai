@@ -14,7 +14,8 @@ namespace TreeMaker;
 public partial class MainWindow : Window
 {
     private readonly OrbitCamera _camera = new();
-    private readonly SceneViewModel _vm = new();
+    private readonly SceneViewModel _vm; // handed in by the container (lesson 22)
+    private readonly TreeBuilder _builder; // grows the tree and logs; no GL inside (lesson 23)
     private ShaderProgram _shader = null!;
     private ColoredMesh _grid = null!;
     private ColoredMesh _triangle = null!;
@@ -34,8 +35,10 @@ public partial class MainWindow : Window
     private bool _ready;
     private Point _lastMouse;
 
-    public MainWindow()
+    public MainWindow(SceneViewModel vm, TreeBuilder builder)
     {
+        _vm = vm;
+        _builder = builder;
         InitializeComponent();
         DataContext = _vm; // XAML bindings look here
         _vm.PropertyChanged += OnViewModelChanged; // Observer: we get told when a parameter changes
@@ -113,10 +116,9 @@ public partial class MainWindow : Window
         _leafMesh?.Dispose();
         var settings = new GrowthSettings(MaxDepth: _vm.TreeDepth, SpreadDegrees: (float)_vm.TreeSpread,
             Seed: _vm.TreeSeed, Jitter: (float)_vm.TreeJitter, LeavesPerTip: _vm.LeavesPerTip);
-        var branches = _vm.SelectedStrategy.Grow(settings); // which algorithm? MainWindow does not know or care
-        _treeMesh = new ColoredMesh(PrimitiveType.Lines, Skeleton.ToLines(branches, branches.Max(b => b.Depth)));
-        var cards = Leaves.Cards(branches, settings);
-        _leafMesh = cards.Indices.Length == 0 ? null : new IndexedMesh(cards); // an empty buffer is not worth a GL object
+        var tree = _builder.Build(_vm.SelectedStrategy, settings); // which algorithm? MainWindow does not know or care
+        _treeMesh = new ColoredMesh(PrimitiveType.Lines, tree.Skeleton);
+        _leafMesh = tree.Leaves.Indices.Length == 0 ? null : new IndexedMesh(tree.Leaves); // an empty buffer is not worth a GL object
         _treeDirty = false;
     }
 
