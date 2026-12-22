@@ -182,6 +182,11 @@ body.focus .hero-extra{display:none}
       <a href="#/lesson/26" data-r="lesson/26">درس ۲۶</a>
       <a href="#/lesson/27" data-r="lesson/27">درس ۲۷</a>
       <a href="#/lesson/28" data-r="lesson/28">درس ۲۸</a>
+      <a href="#/lesson/29" data-r="lesson/29">درس ۲۹</a>
+      <a href="#/lesson/30" data-r="lesson/30">درس ۳۰</a>
+      <a href="#/lesson/31" data-r="lesson/31">درس ۳۱</a>
+      <a href="#/lesson/32" data-r="lesson/32">درس ۳۲</a>
+      <a href="#/lesson/33" data-r="lesson/33">درس ۳۳</a>
     </nav>
     <span class="spacer"></span>
     <button class="btn pri" id="btnContinue" title="برو به آخرین جایی که بودی">▶ از اینجا ادامه بده</button>
@@ -6347,7 +6352,943 @@ public void Records_AreEqualByValue_NotByReference()
     ['Records (C# reference): value equality و <code>with</code> — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record', 'ok'],
     ['with expression: صفحه‌ی جدا باز نشد', 'https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/with-expression', 'warn']
   ]
+},
+{
+  id: 29, title: 'مدل گراف نود: <code>Node</code>، <code>Port</code>، <code>Edge</code> (هنوز بدون UI)', minutes: 22, safeAfter: 2,
+  hook: 'می‌خواهیم عددهای درخت (عمق، زاویه…) را با «جعبه و سیم» بسازیم: <code>۲ + ۳</code> وارد «عمق» شود. اول <b>مدل</b> را می‌سازیم، نه صفحه را: جعبه‌ها، سوکت‌ها و سیم‌ها فقط داده‌اند. در دمو چند سیم وصل کن و ببین کدام‌ها رد می‌شوند و <i>چرا</i>.',
+  hookWidget: 'graphRules',
+  recap: 'درس ۲۸ را مرور کن: ۱) <code>Material</code> یک <code>record</code> بی‌GL است و <code>with</code> کپی می‌سازد. ۲) قاعده کنار داده می‌نشیند (<code>ForMode</code>) و تست دارد. <details><summary>و از درس ۱۹</summary>OCP: نوع تازه باید «افزوده» شود، نه اینکه کد قدیمی را باز کنیم. نوع نود هم همین‌طور است.</details>',
+  steps: [
+    {
+      title: 'نوع نود چیست؟ داده، نه زیرکلاس', minutes: 7,
+      problem: 'نودهای ما: <code>Number</code>، <code>Add</code>، <code>Multiply</code>، <code>Output</code>. هر کدام اسم و فهرست سوکت دارند. این «نوع» را چه‌طور نشان بدهیم؟',
+      options: [
+        '<b>یک زیرکلاس برای هر نوع (<code>class AddNode : Node</code>):</b> آشناست؛ ولی نوع تازه = کلاس تازه، و برای تست باید کلاس واقعی بسازی.',
+        '<b><code>enum</code> + <code>switch</code> در همه‌جا:</b> کوتاه است؛ ولی اطلاعات هر نوع در ده جا پخش می‌شود.',
+        '<b>یک <code>record</code> داده‌ای (<code>NodeType</code>: اسم + سوکت‌های ورودی و خروجی):</b> مثل <code>Material</code> در درس ۲۸؛ نوع تازه = یک خط داده.'
+      ],
+      choice: 'گزینه‌ی سوم. نوع نود «چه شکلی است» را می‌گوید، نه «چه می‌کند» (کار را درس ۳۰ اضافه می‌کند). نتیجه‌ی خوب: در تست می‌توانیم نوعی بسازیم که فقط برای همان تست است (<code>Vec</code> با خروجی <code>Vector3</code>) بدون دست‌زدن به برنامه. <b>دو نوع سوکت</b> داریم (<code>Number</code> و <code>Vector3</code>) تا قاعده‌ی «نوع‌ها باید بخوانند» واقعاً معنی داشته باشد.',
+      code: [
+        { file: 'NodeType.cs', place: 'فایل تازه: app/TreeMaker.Core/Graph/NodeType.cs (بالا)', src: dd(`
+public enum PortType { Number, Vector3 }
+
+public sealed record PortDef(string Name, PortType Type);
+
+/// <summary>What a kind of node looks like: its name and its ports. Data only, like Material. Added in lesson 29.</summary>
+public sealed record NodeType(string Name, IReadOnlyList<PortDef> Inputs, IReadOnlyList<PortDef> Outputs);`),
+          why: 'سه رکورد کوچک. <code>IReadOnlyList</code> یعنی بیرون نمی‌تواند فهرست سوکت‌ها را عوض کند.' },
+        { file: 'NodeType.cs', place: 'پایین فایل: کلاس ایستای <code>NodeTypes</code> (چهار نوع؛ خط آخرش <code>All</code> است)', src: dd(`
+private static readonly PortDef[] NoPorts = [];
+
+public static readonly NodeType Number = new("Number", NoPorts, [new("Value", PortType.Number)]);
+public static readonly NodeType Add = new("Add", [new("A", PortType.Number), new("B", PortType.Number)], [new("Sum", PortType.Number)]);`),
+          why: 'هر نوع یک خط. (در درس ۳۰ هر کدام <code>Compute</code> می‌گیرند.)' }
+      ],
+      see: 'build سبز؛ هنوز چیزی از این استفاده نمی‌کند. (نام فضای نام: <code>TreeMaker.Graph</code>؛ فایل در Core چون GL یا WPF صدا نمی‌زند.)',
+      errors: [
+        '<code>[new("Value", PortType.Number)]</code> خطا می‌دهد ← C# نمی‌داند به چه نوعی تبدیل کند؛ پارامتر باید <code>IReadOnlyList&lt;PortDef&gt;</code> باشد.',
+        'همه‌ی نودها خروجی دارند ولی <code>Output</code> نه ← درست است: «خروجی درخت» فقط می‌گیرد، چیزی نمی‌دهد (<code>NoPorts</code>).'
+      ],
+      widgets: []
+    },
+    {
+      title: '<code>Node</code> و <code>Edge</code>: مقدار، نه شیء زنده', minutes: 7,
+      problem: 'یک سیم به یک سوکت «اشاره» می‌کند. این اشاره چه باشد؟ و وقتی کاربر عدد یک نود را عوض کند چه چیزی عوض شود؟',
+      options: [
+        '<b>ارجاع شیء (<code>edge.From = portObject</code>):</b> راحت است؛ ولی ذخیره‌ی JSON (درس ۳۶) و کپی‌گرفتن (Undo) سخت می‌شود، و شیء حذف‌شده زنده می‌ماند.',
+        '<b>شناسه: <code>(نود، شماره‌ی سوکت)</code>:</b> اعداد ساده‌اند؛ ذخیره، مقایسه و کپی رایگان است. هزینه: برای دیدن نود باید <code>Find</code> کنی.'
+      ],
+      choice: 'گزینه‌ی دوم. <code>Node</code> و <code>Edge</code> رکورد هستند؛ تغییر یعنی «جایگزینی»: <code>SetValue</code> رکورد تازه می‌سازد (<code>with</code>) با همان شناسه، پس سیم‌ها هنوز به آن اشاره می‌کنند. شناسه‌ها <b>هرگز دوباره استفاده نمی‌شوند</b>؛ وگرنه سیمِ یک نود حذف‌شده می‌توانست به نود تازه بچسبد.',
+      code: [
+        { file: 'NodeGraph.cs', place: 'فایل تازه: app/TreeMaker.Core/Graph/NodeGraph.cs (بالا)', src: dd(`
+public sealed record Node(int Id, NodeType Type, double Value = 0);
+
+/// <summary>A wire from an output port to an input port. Ports are named by (node id, index), not by object reference.</summary>
+public sealed record Edge(int FromNode, int FromPort, int ToNode, int ToPort);`),
+          why: 'دو رکورد. <code>Edge</code> فقط چهار عدد است: از (نود، خروجی) به (نود، ورودی).' },
+        { file: 'NodeGraph.cs', place: 'داخل کلاس <code>NodeGraph</code> (پیش‌تر در همین فایل: <code>_nodes</code>، <code>_edges</code>، <code>_nextId</code>)', src: dd(`
+public Node AddNode(NodeType type, double value = 0)
+{
+    var node = new Node(_nextId++, type, value); // ids are never reused, even after RemoveNode
+    _nodes.Add(node);
+    return node;
 }
+
+public Node? Find(int id) => _nodes.Find(n => n.Id == id);`),
+          why: '<code>_nextId++</code>: شناسه فقط بالا می‌رود.' },
+        { file: 'NodeGraph.cs', place: 'همان کلاس', src: dd(`
+public void SetValue(int id, double value)
+{
+    int i = _nodes.FindIndex(n => n.Id == id);
+    if (i >= 0) _nodes[i] = _nodes[i] with { Value = value }; // same id, so the edges still point at it
+}`),
+          why: 'رکورد قدیمی را دست نمی‌زنیم؛ خانه‌ی لیست را با نسخه‌ی تازه عوض می‌کنیم.' }
+      ],
+      see: 'build سبز. تست <code>SetValue_ReplacesTheRecord_ButKeepsIdAndEdges</code> بعداً همین‌جا را می‌سنجد.',
+      errors: [
+        '<code>_nodes.Find(...)</code> خطا می‌دهد ← <code>_nodes</code> باید <code>List&lt;Node&gt;</code> باشد (<code>IReadOnlyList</code> متد <code>Find</code> ندارد).',
+        'بعد از <code>SetValue</code> سیم‌ها گم شدند ← شناسه را عوض کرده‌ای؛ <code>with</code> فقط <code>Value</code> را عوض می‌کند.'
+      ],
+      widgets: ['guess29a']
+    },
+    {
+      title: '<code>Connect</code>: تنها نگهبان قاعده‌ها', minutes: 8,
+      problem: 'سیم نامعتبر زیاد است: سوکتی که نیست، نود به خودش، نوع‌ها ناجور، دو سیم در یک ورودی. چه کسی و <b>چگونه</b> «نه» می‌گوید؟',
+      options: [
+        '<b>سازنده‌ی <code>Edge</code> استثنا پرتاب کند:</b> ولی کاربر هر لحظه سیم اشتباه می‌کشد؛ این «خطا» نیست، رویداد عادی است.',
+        '<b>فقط UI جلوی خطا را بگیرد:</b> یک جای دیگر (تست، فایل ذخیره، کد آینده) از قلم می‌افتد.',
+        '<b><code>NodeGraph.Connect</code> یک <code>enum</code> برگرداند (<code>Ok</code>، <code>UnknownPort</code>، …):</b> یک نگهبان، دلیل مشخص، و UI می‌تواند دلیل را به کاربر بگوید.'
+      ],
+      choice: 'گزینه‌ی سوم. سیم‌ها فقط از <code>Connect</code> وارد می‌شوند؛ پس «هر سیمِ داخل گراف معتبر است» یک <b>قرارداد</b> است که تست می‌تواند بسنجد. جهت هم در امضا است (<code>from</code> = خروجی، <code>to</code> = ورودی)، پس «سیم وارونه» اصلاً قابل‌نوشتن نیست. یک خروجی می‌تواند چند ورودی را تغذیه کند، ولی هر ورودی فقط یک سیم دارد.',
+      code: [
+        { file: 'NodeGraph.cs', place: 'بالای کلاس <code>NodeGraph</code>', src: dd(`
+public enum ConnectResult { Ok, UnknownPort, SameNode, TypeMismatch, InputTaken }`),
+          why: 'پنج نتیجه. (درس ۳۰ ششمی را اضافه می‌کند.)' },
+        { file: 'NodeGraph.cs', place: 'داخل <code>NodeGraph</code>', src: dd(`
+public ConnectResult Connect(int fromNode, int fromPort, int toNode, int toPort)
+{
+    var from = Find(fromNode)?.Type.Outputs.ElementAtOrDefault(fromPort); // an OUTPUT port: the direction is in the parameters
+    var to = Find(toNode)?.Type.Inputs.ElementAtOrDefault(toPort);        // an INPUT port
+    if (from is null || to is null) return ConnectResult.UnknownPort;
+    if (fromNode == toNode) return ConnectResult.SameNode;
+    if (from.Type != to.Type) return ConnectResult.TypeMismatch;
+    if (_edges.Any(e => e.ToNode == toNode && e.ToPort == toPort)) return ConnectResult.InputTaken; // one wire per input; an output may fan out
+    _edges.Add(new Edge(fromNode, fromPort, toNode, toPort));
+    return ConnectResult.Ok;
+}`),
+          why: 'ترتیب بررسی‌ها از «سوکت هست؟» تا «ورودی خالی است؟»؛ فقط وقتی همه گذشتند، سیم ثبت می‌شود.' },
+        { file: 'GraphTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/GraphTests.cs (داخل تست)', src: dd(`
+Assert.Equal(ConnectResult.SameNode, g.Connect(add.Id, 0, add.Id, 0));
+Assert.Equal(ConnectResult.TypeMismatch, g.Connect(vec.Id, 0, add.Id, 0));
+Assert.Equal(ConnectResult.Ok, g.Connect(n.Id, 0, add.Id, 0));
+Assert.Equal(ConnectResult.InputTaken, g.Connect(m.Id, 0, add.Id, 0));
+Assert.Single(g.Edges);`),
+          why: 'هر قاعده یک ادعا؛ و در پایان فقط یک سیم داریم: ردشدن‌ها گراف را دست‌نخورده گذاشتند.' }
+      ],
+      see: 'build سبز و <b>۱۴۲ تست</b> (۱۳۰ + ۱۲). از جمله تست «عملیات تصادفی» (با <code>SeededRandom</code> درس ۱۷): ۴۰۰ کار تصادفی، و بعد از هر کدام: دو سر هر سیم وجود دارد و هر ورودی حداکثر یک سیم. <b>آزمون جهش:</b> بررسی <code>InputTaken</code> را برداشتم ← دو تست افتادند.',
+      errors: [
+        '<code>UnknownPort</code> برای سوکت درست برمی‌گردد ← <code>ElementAtOrDefault</code> با شماره‌ی منفی هم <code>null</code> می‌دهد (تست آن هست)؛ ولی اگر به‌جای آن <code>Outputs[fromPort]</code> بنویسی، استثنا می‌گیری.',
+        'تست تصادفی «سبز ولی بی‌اثر» است ← اگر هیچ سیمی وصل نشود هیچ‌چیز را نمی‌سنجد؛ برای همین <code>connected &gt; 5</code> هم در تست هست (اولین نسخه‌ی خودم بی‌اثر بود چون شناسه‌های تصادفی هیچ‌وقت نود واقعی نبودند).'
+      ],
+      widgets: [],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: حذف نودِ وسط زنجیره',
+    task: 'سه نود: <code>a</code> (Number)، <code>b</code> و <code>c</code> (Add). سیم‌ها: a→b، b→c و a→c (ورودی دوم). تستی بنویس که ثابت کند با <code>RemoveNode(b)</code> فقط سیم‌های b می‌روند و سیم a→c می‌ماند.',
+    hints: [
+      'سه <code>Connect</code> را بنویس (درخواست <code>Assert.Equal(ConnectResult.Ok, …)</code> هم بد نیست).',
+      '<code>RemoveNode(b.Id)</code> برمی‌گرداند <code>true</code>.',
+      '<code>Assert.Equal(new Edge(a.Id, 0, c.Id, 1), Assert.Single(g.Edges))</code> (رکوردها مقداری مقایسه می‌شوند).'
+    ],
+    answerFile: 'GraphTests.cs',
+    answer: dd(`
+[Fact]
+public void RemoveNode_InTheMiddle_KeepsTheOtherWires()
+{
+    var g = new NodeGraph();
+    var a = g.AddNode(NodeTypes.Number);
+    var b = g.AddNode(NodeTypes.Add);
+    var c = g.AddNode(NodeTypes.Add);
+    g.Connect(a.Id, 0, b.Id, 0);
+    g.Connect(b.Id, 0, c.Id, 0);
+    g.Connect(a.Id, 0, c.Id, 1);
+    Assert.True(g.RemoveNode(b.Id));
+    Assert.Equal(new Edge(a.Id, 0, c.Id, 1), Assert.Single(g.Edges));
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.'
+  },
+  quiz: [
+    { q: 'چرا <code>Edge</code> شناسه‌ی نود و شماره‌ی سوکت را نگه می‌دارد، نه خود شیء سوکت را؟', o: ['ذخیره، مقایسه و کپی ساده می‌شود و شیء حذف‌شده زنده نمی‌ماند', 'چون شیء سوکت وجود ندارد', 'چون عدد کمتر حافظه می‌خورد و فقط همین مهم است'], a: 0, e: 'داده‌ی خالص (اعداد) را می‌شود در JSON نوشت، با <code>==</code> سنجید و برای Undo کپی کرد.' },
+    { q: 'کاربر سیم دومی را به ورودی‌ای می‌کشد که از قبل سیم دارد. <code>Connect</code> چه برمی‌گرداند؟', o: ['<code>InputTaken</code> و گراف عوض نمی‌شود', 'استثنا پرتاب می‌کند', 'سیم قدیمی را بی‌صدا عوض می‌کند'], a: 0, e: 'تصمیم ما: Core رد می‌کند و دلیل می‌دهد؛ اینکه UI «جایگزین کن» بگوید یا «ابتدا پاک کن» (درس ۳۲) سیاست رابط است، نه قاعده‌ی مدل.' },
+    { q: 'چرا <code>RemoveNode</code> سیم‌های آن نود را هم پاک می‌کند؟', o: ['وگرنه سیمی می‌ماند که به نودِ ناموجود اشاره می‌کند و قرارداد «هر سیم معتبر است» می‌شکند', 'برای اینکه سریع‌تر شود', 'چون <code>List</code> خودش این کار را می‌کند'], a: 0, e: 'نگهبان قاعده بودن یعنی هر عملی که گراف را عوض می‌کند، قرارداد را نگه دارد؛ نه فقط <code>Connect</code>.' }
+  ],
+  summary: [
+    '<b>نوع نود = داده</b> (<code>NodeType</code>)؛ نوع تازه یک خط است و تست می‌تواند نوع ساختگی بسازد.',
+    '<b><code>Node</code>/<code>Edge</code> رکورد‌اند و با شناسه به هم اشاره می‌کنند:</b> ذخیره و کپی ساده؛ تغییر = جایگزینی با <code>with</code>.',
+    '<b><code>NodeGraph</code> تنها نگهبان است:</b> <code>Connect</code> یک enum با دلیل برمی‌گرداند؛ جهت در امضا است.',
+    '<b>خطای کاربر استثنا نیست:</b> نتیجه‌ی عادی است؛ استثنا برای باگ‌هاست.'
+  ],
+  next: 'درس ۳۰: ارزیابی گراف. ترتیب اجرا (مرتب‌سازی توپولوژیک)، رد کردن چرخه در <code>Connect</code> و مقدار پیش‌فرض ورودی‌های بی‌سیم.',
+  commit: 'lesson-29: node graph model (NodeType, Node, Edge, NodeGraph.Connect with ConnectResult), 142 tests',
+  tag: 'lesson-29-done',
+  verify: [['ok', '✅ build ۰ خطا/۰ هشدار؛ ۱۴۲ تست سبز؛ آزمون جهش (بدون <code>InputTaken</code>) ← دو تست افتاد'], ['ok', '✅ «Records» (Microsoft Learn) از درس ۲۸ و شیوه‌ی <code>with</code> همین‌جا هم به کار رفت'], ['warn', '🧪 UI هنوز نیست؛ چیزی برای اجرا روی ویندوز اضافه نشد']],
+  sources: [
+    ['Records (C# reference): مقایسه‌ی مقداری و <code>with</code> — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record', 'ok'],
+    ['Collection expressions (<code>[a, b]</code> برای <code>IReadOnlyList</code>): صفحه‌ی جدا باز نشد؛ کد کامپایل شد', 'https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/collection-expressions', 'warn']
+  ]
+},
+
+{
+  id: 30, title: 'ارزیابی گراف: ترتیب اجرا، چرخه و مقدار پیش‌فرض', minutes: 23, safeAfter: 2,
+  hook: 'گراف فقط داده است؛ می‌خواهیم «حساب» شود. ولی اول کدام نود؟ اگر نود ۳ از نود ۷ عدد بگیرد، ۷ باید زودتر اجرا شود. و اگر دو نود <i>از هم</i> عدد بخواهند، هیچ ترتیبی نیست. در دمو الگوریتم را گام‌به‌گام ببین.',
+  hookWidget: 'kahnSim',
+  recap: 'درس ۲۹ را مرور کن: ۱) سیم‌ها فقط از <code>NodeGraph.Connect</code> وارد می‌شوند و نتیجه‌اش یک <code>ConnectResult</code> است. ۲) <code>Node</code>/<code>Edge</code> رکورد و با شناسه‌اند. <details><summary>و از درس ۱۷</summary>تکرارپذیری: ترتیب ارزیابی باید قطعی باشد، وگرنه تست «گاهی می‌افتد».</details>',
+  steps: [
+    {
+      title: 'ترتیب اجرا: الگوریتم Kahn', minutes: 8,
+      problem: 'هر نود باید بعد از همه‌ی نودهایی اجرا شود که به آن سیم داده‌اند. ترتیب را چه‌طور بیابیم؟',
+      options: [
+        '<b>به ترتیب ساخت (شناسه):</b> ساده؛ ولی کاربر می‌تواند نود شماره‌ی ۱ را از نود ۹ تغذیه کند و ترتیب غلط می‌شود.',
+        '<b>از <code>Output</code> به عقب، بازگشتی با حافظه:</b> کار می‌کند؛ ولی چرخه‌ها حلقه‌ی بی‌پایان می‌شوند مگر دستی ردیابی کنیم.',
+        '<b>الگوریتم Kahn:</b> نودهایی که ورودیِ منتظر ندارند آماده‌اند؛ یکی را بردار، سیم‌هایش را «انجام‌شده» بشمار و ببین چه کسی تازه آماده شد. اگر نودی ماند، چرخه هست.'
+      ],
+      choice: 'گزینه‌ی سوم. یک الگوریتم دو جواب می‌دهد: ترتیب، و «هست/نیست» چرخه (اگر در پایان همه‌ی نودها نیامدند، چرخه هست). زمان خطی است: <i>O(V+E)</i> (ویکی‌پدیا، «Topological sorting»). تابع <b>خالص</b> است و فهرست نود و سیم می‌گیرد، نه خود گراف؛ پس بعداً می‌توانیم آن را روی «گراف فرضی» هم بزنیم.',
+      code: [
+        { file: 'GraphOrder.cs', place: 'فایل تازه: app/TreeMaker.Core/Graph/GraphOrder.cs (داخل کلاس ایستا)', src: dd(`
+// Kahn's algorithm: repeatedly take a node whose inputs are all done. Null = a cycle, so no order exists.
+public static IReadOnlyList<Node>? Sort(IReadOnlyList<Node> nodes, IEnumerable<Edge> edges)
+{
+    var wires = edges.ToList();
+    var byId = nodes.ToDictionary(n => n.Id);
+    var waiting = nodes.ToDictionary(n => n.Id, n => wires.Count(e => e.ToNode == n.Id)); // wires whose source has not run yet
+    var ready = new Queue<Node>(nodes.Where(n => waiting[n.Id] == 0));`),
+          why: '<code>waiting</code>: برای هر نود، تعداد سیم‌هایی که منبعشان هنوز اجرا نشده. صفرها آماده‌اند.' },
+        { file: 'GraphOrder.cs', place: 'ادامه‌ی همان تابع', src: dd(`
+    var order = new List<Node>();
+    while (ready.TryDequeue(out var node))
+    {
+        order.Add(node);
+        foreach (var e in wires.Where(e => e.FromNode == node.Id))
+            if (--waiting[e.ToNode] == 0) ready.Enqueue(byId[e.ToNode]); // its last missing input just arrived
+    }
+    return order.Count == nodes.Count ? order : null; // someone is still waiting: they wait for each other
+}`),
+          why: 'هر بار یکی را بردار، به «آماده‌ها» بیفزا. اگر <code>order</code> کوتاه‌تر از <code>nodes</code> ماند، کسی منتظر کسی است: <code>null</code>.' }
+      ],
+      see: 'build سبز. تست <code>Sort_PutsEveryProducerBeforeItsConsumers</code>: برای هر سیم، مبدأ زودتر از مقصد است. <b>آزمون جهش:</b> <code>return order</code> بدون بررسی ← تست «چرخه ← <code>null</code>» افتاد.',
+      errors: [
+        '<code>--waiting[...]</code> پیدا نمی‌شود ← نود مقصد در <code>nodes</code> نیست (سیمی به نود ناموجود).',
+        'ترتیب هر بار فرق می‌کند ← از <code>HashSet</code> به‌جای <code>Queue</code> استفاده کرده‌ای؛ ترتیب ورود برایمان مهم است (قطعی بودن).'
+      ],
+      widgets: []
+    },
+    {
+      title: 'چرخه را <code>Connect</code> رد کند', minutes: 8,
+      problem: 'A→B→C→A را نمی‌شود حساب کرد. کجا باید جلویش را بگیریم؟',
+      options: [
+        '<b>موقع ارزیابی (استثنا):</b> کاربر وسط کار نمی‌فهمد چرا همه‌چیز خراب شد؛ و گراف خراب ذخیره می‌شود.',
+        '<b>جست‌وجوی مسیر (DFS) از مقصد تا مبدأ، جدا از <code>Sort</code>:</b> درست؛ ولی یک الگوریتم دوم که باید تست و نگه‌داری شود.',
+        '<b>سیم را «فرضی» اضافه کن و با همان <code>Sort</code> بپرس «هنوز ترتیب دارد؟»:</b> کد تازه تقریباً صفر؛ اگر <code>null</code> شد، رد کن.'
+      ],
+      choice: 'گزینه‌ی سوم. <code>Sort</code> فهرست سیم را به‌صورت <code>IEnumerable</code> می‌گیرد، پس سیم نامزد را بدون تغییر گراف به آن می‌دهیم (<code>_edges.Append(edge)</code>). رد شد؟ گراف دست‌نخورده است؛ نیازی به «برگرداندن» نیست. هزینه: <i>O(V+E)</i> در هر اتصال؛ برای گراف‌های ویرایشگر (ده‌ها نود) ناچیز است. <b>⚠ برای هزاران نود</b> باید سنجید.',
+      code: [
+        { file: 'NodeGraph.cs', place: 'بالای کلاس', src: dd(`
+public enum ConnectResult { Ok, UnknownPort, SameNode, TypeMismatch, InputTaken, WouldCreateCycle }`),
+          why: 'ششمین نتیجه. (همان‌جا هر <code>switch</code> روی این enum باید بروزرسانی شود؛ درس ۳۲ یک تست قرارداد برایش دارد.)' },
+        { file: 'NodeGraph.cs', place: 'انتهای <code>Connect</code> (جای <code>_edges.Add(...)</code> قدیمی)', src: dd(`
+var edge = new Edge(fromNode, fromPort, toNode, toPort);
+if (GraphOrder.Sort(_nodes, _edges.Append(edge)) is null) return ConnectResult.WouldCreateCycle; // would the graph still have an order?
+_edges.Add(edge);
+return ConnectResult.Ok;`),
+          why: 'اول بپرس، بعد ثبت کن.' },
+        { file: 'GraphEvaluationTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/GraphEvaluationTests.cs (داخل تست)', src: dd(`
+var a = g.AddNode(NodeTypes.Add);
+var b = g.AddNode(NodeTypes.Add);
+var c = g.AddNode(NodeTypes.Add);
+Assert.Equal(ConnectResult.Ok, g.Connect(a.Id, 0, b.Id, 0));
+Assert.Equal(ConnectResult.Ok, g.Connect(b.Id, 0, c.Id, 0));
+Assert.Equal(ConnectResult.WouldCreateCycle, g.Connect(c.Id, 0, a.Id, 0));
+Assert.Equal(2, g.Edges.Count);`),
+          why: 'حلقه‌ی سه‌تایی رد می‌شود، و دو سیم قبلی می‌مانند. (حلقه‌ی دونفره را <code>Sort_OfNothing_IsEmpty_AndOfACycle_IsNull</code> مستقیم می‌سنجد.)' }
+      ],
+      see: 'build سبز. <b>آزمون جهش:</b> خط <code>WouldCreateCycle</code> را برداشتم ← تست افتاد.',
+      errors: [
+        'فقط حلقه‌ی دونفره رد می‌شود ← <code>Sort</code> را روی <code>_edges</code> زدی، نه روی <code>_edges.Append(edge)</code> (سیم نامزد دیده نمی‌شود).',
+        '<code>SameNode</code> دیگر لازم نیست؟ ← هنوز لازم است: پیام روشن‌تری می‌دهد، و قبل از <code>Sort</code> ارزان‌تر است.'
+      ],
+      widgets: ['cycleRules']
+    },
+    {
+      title: 'ارزیابی و مقدار پیش‌فرض', minutes: 7,
+      problem: 'ورودیِ بی‌سیم چه بخواند؟ <code>Multiply</code> با ورودی خالی نباید همه‌چیز را صفر کند.',
+      options: [
+        '<b>خطا:</b> ایمن؛ ولی گراف ناقص هیچ‌وقت نتیجه نمی‌دهد و کاربر نمی‌تواند «کم‌کم» بسازد.',
+        '<b>صفر برای همه:</b> ساده؛ ولی <code>Multiply</code> با ورودیِ خالی همه‌چیز را صفر می‌کند.',
+        '<b>پیش‌فرض هر سوکت (<code>PortDef.Default</code>):</b> Add: ۰، Multiply: ۱، و ورودی‌های <code>Output</code>: همان مقدارهای <code>GrowthSettings</code>.'
+      ],
+      choice: 'گزینه‌ی سوم. گراف خالی ← همان درخت پیش‌فرض (تست قرارداد: پیش‌فرض‌ها با <code>GrowthSettings</code> می‌خوانند). هر نوع نود فقط یک <code>Compute</code> دارد که ورودی‌ها را می‌گیرد؛ دانستنِ «چه کسی ورودی را می‌دهد» کار <code>InputsOf</code> است. هر نود فعلاً <b>یک</b> خروجی دارد (شماره‌ی ۰)؛ نود چندخروجی بعداً.',
+      code: [
+        { file: 'NodeType.cs', place: 'اصلاح در همان فایل (نسخه‌ی پایان درس ۳۰)', src: dd(`
+public sealed record PortDef(string Name, PortType Type, double Default = 0); // Default: what an unplugged input reads (lesson 30)
+
+/// <summary>What a kind of node looks like: its name, its ports and (lesson 30) how it computes. Added in lesson 29.</summary>
+public sealed record NodeType(string Name, IReadOnlyList<PortDef> Inputs, IReadOnlyList<PortDef> Outputs, Func<double, double[], double>? Compute = null);`),
+          why: '<code>Default</code> و <code>Compute</code> دو افزوده‌ی اختیاری‌اند؛ تعریف‌های قدیمی دست‌نخورده کامپایل می‌شوند.' },
+        { file: 'NodeType.cs', place: 'در <code>NodeTypes</code>', src: dd(`
+public static readonly NodeType Multiply = new("Multiply", [new("A", PortType.Number, 1), new("B", PortType.Number, 1)], [new("Product", PortType.Number)], Compute: (_, i) => i[0] * i[1]); // unplugged = 1, so it does not zero the result`),
+          why: 'ورودی‌ها ۱، نه ۰.' },
+        { file: 'GraphEvaluator.cs', place: 'فایل تازه: app/TreeMaker.Core/Graph/GraphEvaluator.cs', src: dd(`
+public static Dictionary<(int Node, int Port), double> Evaluate(NodeGraph graph)
+{
+    var values = new Dictionary<(int Node, int Port), double>();
+    var order = GraphOrder.Sort(graph.Nodes, graph.Edges) ?? throw new InvalidOperationException("The graph has a cycle."); // Connect prevents it
+    foreach (var node in order)
+        if (node.Type.Compute is { } compute)
+            values[(node.Id, 0)] = compute(node.Value, InputsOf(graph, node, values)); // one output per node, for now
+    return values;
+}`),
+          why: 'به ترتیب بدو؛ مقدار هر خروجی را زیر <code>(نود، سوکت)</code> بگذار.' },
+        { file: 'GraphEvaluator.cs', place: 'همان کلاس', src: dd(`
+public static double[] InputsOf(NodeGraph graph, Node node, Dictionary<(int Node, int Port), double> values)
+    => node.Type.Inputs.Select((port, i) =>
+        graph.Edges.FirstOrDefault(e => e.ToNode == node.Id && e.ToPort == i) is { } wire
+            ? values[(wire.FromNode, wire.FromPort)] // plugged: the producer ran earlier, thanks to the order
+            : port.Default).ToArray();                // unplugged: the port's own default`),
+          why: 'سیم هست؟ مقدار تولیدکننده (که طبق ترتیب زودتر اجرا شده). نه؟ پیش‌فرض خود سوکت.' }
+      ],
+      see: 'build سبز و <b>۱۵۰ تست</b>. مثال: (۲+۳)×۴ = ۲۰ از <code>Evaluate</code>. <b>جهش‌ها:</b> پیش‌فرض Multiply را ۰ کردم ← تست افتاد؛ <code>Math.Clamp</code> در <code>ToSettings</code> را برداشتم ← تست افتاد.',
+      errors: [
+        '<code>KeyNotFoundException</code> در <code>InputsOf</code> ← ترتیب را رعایت نکرده‌ای (نودی زودتر از تولیدکننده‌اش اجرا شد).',
+        'گراف خالی درخت عجیبی می‌دهد ← پیش‌فرض‌های <code>Output</code> با <code>GrowthSettings</code> نمی‌خوانند؛ تست «NothingPlugged» همین را می‌گیرد.'
+      ],
+      widgets: ['guess30a'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: ترتیب «قطعی»',
+    task: 'تستی بنویس که ثابت کند اگر هیچ سیمی نیست، <code>GraphOrder.Sort</code> نودها را به همان ترتیبی برمی‌گرداند که ساخته شده‌اند (هر بار همین).',
+    hints: [
+      'سه نود با <code>AddNode</code> بساز و <code>Sort(g.Nodes, g.Edges)</code> را صدا بزن.',
+      'خروجی <code>IReadOnlyList&lt;Node&gt;?</code> است؛ با <code>!</code> یا <code>Assert.NotNull</code> بازش کن.',
+      '<code>Assert.Equal(g.Nodes.Select(n => n.Id), order.Select(n => n.Id))</code>.'
+    ],
+    answerFile: 'GraphEvaluationTests.cs',
+    answer: dd(`
+[Fact]
+public void Sort_WithoutWires_KeepsTheCreationOrder()
+{
+    var g = new NodeGraph();
+    for (int i = 0; i < 3; i++) g.AddNode(NodeTypes.Add);
+    var order = GraphOrder.Sort(g.Nodes, g.Edges)!;
+    Assert.Equal(g.Nodes.Select(n => n.Id), order.Select(n => n.Id));
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود (صف FIFO ترتیب ورود را نگه می‌دارد).'
+  },
+  quiz: [
+    { q: 'چرا ترتیب ساخت (شناسه‌ی نود) برای اجرا کافی نیست؟', o: ['کاربر می‌تواند نود قدیمی را از نود تازه تغذیه کند', 'چون شناسه‌ها تصادفی‌اند', 'چون <code>Dictionary</code> ترتیب ندارد'], a: 0, e: 'ترتیب اجرا از <b>سیم‌ها</b> می‌آید، نه از زمان ساخت.' },
+    { q: 'در پایان الگوریتم Kahn، <code>order.Count &lt; nodes.Count</code> یعنی چه؟', o: ['چرخه هست: چند نود برای هم منتظرند', 'نودهای بی‌سیم جا افتاده‌اند', 'گراف خالی است'], a: 0, e: 'نودهای بی‌سیم ورودیِ منتظر ندارند و از اول آماده‌اند؛ آن‌هایی که نیامدند در یک حلقه‌اند.' },
+    { q: 'چرا پیش‌فرض ورودی‌های <code>Multiply</code> برابر ۱ است؟', o: ['۱ عنصر خنثای ضرب است: ورودیِ خالی چیزی را عوض نکند', 'چون ۰ در C# <code>null</code> است', 'چون <code>Add</code> هم ۱ دارد'], a: 0, e: 'عنصر خنثی: ۰ برای جمع، ۱ برای ضرب. پیش‌فرض باید «بی‌اثر» باشد.' }
+  ],
+  summary: [
+    '<b>Kahn:</b> نودهای آماده را بردار، سیم‌هایشان را بشمار؛ هم ترتیب می‌دهد هم چرخه را نشان می‌دهد.',
+    '<b>یک الگوریتم، دو کاربرد:</b> <code>Connect</code> با <code>Sort</code> روی سیم فرضی چرخه را رد می‌کند.',
+    '<b>ورودیِ بی‌سیم = پیش‌فرض سوکت</b> (۰ برای جمع، ۱ برای ضرب)؛ گراف ناقص هم نتیجه می‌دهد.',
+    '<b><code>ToSettings</code>:</b> خروجی گراف به <code>GrowthSettings</code> تبدیل می‌شود، با همان بازه‌ی اسلایدرها.'
+  ],
+  next: 'درس ۳۱: نمایش گراف روی صفحه: چیدمان خودکار، مختصات پورت‌ها، منحنی سیم و <code>ItemsControl</code> روی <code>Canvas</code>.',
+  commit: 'lesson-30: graph evaluation (Kahn topological sort, WouldCreateCycle, port defaults, ToSettings), 150 tests',
+  tag: 'lesson-30-done',
+  verify: [['ok', '✅ build ۰ خطا/۰ هشدار؛ ۱۵۰ تست سبز؛ چهار آزمون جهش (Sort، پیش‌فرض ضرب، بررسی چرخه، Clamp) ← هر کدام تست مربوط را انداخت'], ['ok', '✅ توضیح الگوریتم Kahn و <i>O(V+E)</i> از ویکی‌پدیا خوانده شد'], ['warn', '⚠ هزینه‌ی <code>Sort</code> در هر <code>Connect</code> برای گراف‌های بزرگ اندازه‌گیری نشده']],
+  sources: [
+    ['Topological sorting — Kahn\'s algorithm، <i>O(V+E)</i> و شرط وجود چرخه (Wikipedia)', 'https://en.wikipedia.org/wiki/Topological_sorting', 'ok'],
+    ['Records و <code>with</code> (برای <code>PortDef</code>/<code>NodeType</code>) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record', 'ok']
+  ]
+},
+
+{
+  id: 31, title: 'ویرایشگر ۱: گراف روی صفحه (چیدمان، لنگر پورت، منحنی سیم و <code>ItemsControl</code> روی <code>Canvas</code>)', minutes: 24, safeAfter: 3,
+  hook: 'نودها فقط داده‌اند؛ برای دیدن‌شان سه سؤال داریم: هر نود <b>کجا</b> بنشیند؟ سیم دقیقاً از <b>کدام نقطه</b> شروع و تمام شود؟ و <b>چه‌طور</b> WPF هر نود را بکشد؟ در دمو لنگرها را حرکت بده و رشته‌ی مسیر را ببین.',
+  hookWidget: 'anchorSim',
+  recap: 'درس ۳۰ را مرور کن: ۱) <code>GraphOrder.Sort</code> ترتیب می‌دهد و چرخه را <code>null</code> نشان می‌دهد. ۲) ورودیِ بی‌سیم پیش‌فرض دارد. <details><summary>و از درس ۲۱</summary>هر <code>{TemplateBinding X}</code> یک ویژگی با همان نام می‌خواهد؛ امروز هم هر <code>{Binding X}</code> باید روی یک ViewModel ویژگی‌ای به نام <code>X</code> بیابد (تست آن را می‌گیرد).</details>',
+  steps: [
+    {
+      title: 'چیدمان خودکار: ستون = طولانی‌ترین مسیر', minutes: 6,
+      problem: 'وقتی گراف باز می‌شود، نودها باید جایی بنشینند که سیم‌ها از چپ به راست بروند. بر چه اساسی؟',
+      options: [
+        '<b>همه در یک ردیف به ترتیب شناسه:</b> ساده؛ ولی سیم‌ها به عقب می‌روند و روی هم می‌افتند.',
+        '<b>مختصات تصادفی:</b> یکی بدتر: هر بار فرق می‌کند و تکرارناپذیر است.',
+        '<b>ستون هر نود = طولانی‌ترین مسیر از یک منبع تا آن:</b> منبع‌ها ستون ۰؛ هر نود یک ستون راست‌تر از همه‌ی تغذیه‌کننده‌هایش. از همان <code>Sort</code> درس ۳۰ استفاده می‌کند.'
+      ],
+      choice: 'گزینه‌ی سوم. «طولانی‌ترین مسیر»، نه «کوتاه‌ترین»: اگر a→b→c و a→c هم باشد، c باید راستِ b بنشیند، وگرنه سیم b→c به عقب می‌رود. در هر ستون نودها زیر هم می‌نشینند.',
+      code: [
+        { file: 'GraphLayout.cs', place: 'فایل تازه: app/TreeMaker.Core/Graph/GraphLayout.cs (داخل کلاس ایستا)', src: dd(`
+public static Dictionary<int, int> Columns(NodeGraph graph)
+{
+    var column = new Dictionary<int, int>();
+    foreach (var node in GraphOrder.Sort(graph.Nodes, graph.Edges)!) // producers come first, so their columns are already known
+        column[node.Id] = graph.Edges.Where(e => e.ToNode == node.Id).Select(e => column[e.FromNode] + 1).DefaultIfEmpty(0).Max();
+    return column;
+}`),
+          why: 'چون ترتیب تولیدکننده‌ها را زودتر می‌دهد، ستون آن‌ها هنگام رسیدن به نود، آماده است. <code>DefaultIfEmpty(0)</code>: منبع = ستون ۰.' },
+        { file: 'GraphLayout.cs', place: 'همان کلاس', src: dd(`
+public static Dictionary<int, Point2> Place(NodeGraph graph)
+{
+    var column = Columns(graph);
+    var nextY = new Dictionary<int, double>(); // the next free height in each column
+    var places = new Dictionary<int, Point2>();
+    foreach (var node in graph.Nodes)
+    {
+        double y = nextY.GetValueOrDefault(column[node.Id]);
+        places[node.Id] = new Point2(column[node.Id] * (GraphGeometry.NodeWidth + GraphGeometry.ColumnGap), y);
+        nextY[column[node.Id]] = y + GraphGeometry.NodeHeight(node.Type) + GraphGeometry.RowGap;
+    }
+    return places;
+}`),
+          why: '<code>nextY</code>: پایین‌ترین جای آزاد هر ستون؛ هر نود زیر قبلی می‌نشیند.' }
+      ],
+      see: 'build سبز. تست <code>AShortcut_DoesNotPullANodeLeft</code> و تست «هیچ دو نودی روی هم نمی‌افتند» (همه‌ی جفت‌ها). <b>جهش:</b> <code>Max()</code> را <code>Min()</code> کردم ← تست‌ها افتادند.',
+      errors: [
+        '<code>KeyNotFoundException</code> ← نودی بدون ستون: <code>Sort</code> <code>null</code> داد (چرخه)؛ ولی <code>Connect</code> مانع آن است.',
+        'نودها روی هم افتاده‌اند ← <code>nextY</code> را بعد از هر نود بالا نبرده‌ای.'
+      ],
+      widgets: ['guess31a']
+    },
+    {
+      title: 'هندسه‌ی ثابت: لنگر پورت و منحنی سیم', minutes: 6,
+      problem: 'سیم باید از مرکز ردیف پورت شروع شود. این مختصات را از کجا بگیریم؟',
+      options: [
+        '<b>از درخت بصری بپرس (<code>TransformToAncestor</code>) بعد از اینکه چیده شد:</b> دقیق؛ ولی فقط داخل WPF و بعد از Layout، پس تست‌ناپذیر و پیچیده.',
+        '<b>عرض و ارتفاع ردیف‌ها را ثابت کن و با ریاضی حساب کن:</b> لنگر = <code>(x، y + سرایند + ردیف × (شماره + ۰٫۵))</code>. قابل تست و یک جا نوشته می‌شود؛ XAML هم همان ثابت‌ها را می‌خواند (<code>x:Static</code>).'
+      ],
+      choice: 'گزینه‌ی دوم: <b>یک منبع برای هر عدد.</b> هزینه: نودها ارتفاع پویا ندارند (⚠ اگر روزی متن چندخطی خواستیم، باید برگردیم). سیم هم یک منحنی Bezier مکعبی است: در زبان مسیر WPF <code>M نقطه‌ی‌شروع C کنترل۱ کنترل۲ نقطه‌ی‌پایان</code> (Microsoft Learn، «Path Markup Syntax»). <b>دام:</b> اعداد را باید با <code>InvariantCulture</code> به متن بدهی؛ در بعضی فرهنگ‌ها <code>1.5</code> می‌شود <code>1,5</code> و مسیر خراب می‌شود.',
+      code: [
+        { file: 'GraphGeometry.cs', place: 'فایل تازه: app/TreeMaker.Core/Graph/GraphGeometry.cs (داخل کلاس ایستا)', src: dd(`
+public const double NodeWidth = 150, HeaderHeight = 28, RowHeight = 24, ColumnGap = 70, RowGap = 24;
+
+public static double NodeHeight(NodeType type) => HeaderHeight + RowHeight * Math.Max(type.Inputs.Count, type.Outputs.Count);`),
+          why: 'همه‌ی ابعاد یک‌جا. <code>Point2</code> یک <code>record struct</code> کوچک در همین فایل است.' },
+        { file: 'GraphGeometry.cs', place: 'ادامه', src: dd(`
+// The middle of a port row, on the left edge (inputs) or the right edge (outputs) of the node.
+public static Point2 InputAnchor(double x, double y, int index) => new(x, y + HeaderHeight + RowHeight * (index + 0.5));
+public static Point2 OutputAnchor(double x, double y, int index) => new(x + NodeWidth, y + HeaderHeight + RowHeight * (index + 0.5));`),
+          why: 'ورودی‌ها لبه‌ی چپ، خروجی‌ها لبه‌ی راست.' },
+        { file: 'GraphGeometry.cs', place: 'ادامه', src: dd(`
+// A Bezier curve in WPF's path mini-language. InvariantCulture: "1,5" in some locales would break the string.
+public static string Wire(Point2 a, Point2 b)
+{
+    double pull = Math.Max(40, Math.Abs(b.X - a.X) / 2); // the handles stick out sideways: the wire leaves and enters horizontally
+    return string.Create(CultureInfo.InvariantCulture, $"M {a.X},{a.Y} C {a.X + pull},{a.Y} {b.X - pull},{b.Y} {b.X},{b.Y}");
+}`),
+          why: '<code>pull</code>: دسته‌ها افقی بیرون می‌آیند؛ سیم افقی خارج و داخل می‌شود. <code>InvariantCulture</code> عمداً.' },
+        { file: 'GraphLayoutTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/GraphLayoutTests.cs', src: dd(`
+var comma = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+comma.NumberFormat.NumberDecimalSeparator = ","; // like de-DE or fa-IR, without needing ICU on the test machine
+var old = CultureInfo.CurrentCulture;
+try
+{
+    CultureInfo.CurrentCulture = comma;
+    var path = GraphGeometry.Wire(new Point2(1.5, 2.5), new Point2(100.25, 40));
+    Assert.StartsWith("M 1.5,2.5 C ", path);
+    Assert.EndsWith(" 100.25,40", path);
+}
+finally { CultureInfo.CurrentCulture = old; }`),
+          why: 'فرهنگ ساختگی با ممیز «,» (بدون نیاز به ICU روی ماشین تست) و بعد بازگرداندن.' }
+      ],
+      see: 'build سبز. <b>جهش:</b> <code>InvariantCulture</code> را به <code>CurrentCulture</code> بدل کردم ← فقط تست فرهنگ افتاد؛ بدون آن تست، این باگ روی لپ‌تاپ من هیچ‌وقت دیده نمی‌شد.',
+      errors: [
+        'سیم‌ها یک پیکسل از پورت فاصله دارند ← ارتفاع سرایند یا ردیف در XAML با ثابت‌ها فرق دارد؛ باید <code>{x:Static graph:GraphGeometry.RowHeight}</code> باشد، نه عدد ۲۴.',
+        'در ویندوز فارسی مسیر کار نمی‌کند ← <code>ToString()</code> بدون فرهنگ استفاده شده.'
+      ],
+      widgets: []
+    },
+    {
+      title: 'ViewModelهای نود، پورت و سیم', minutes: 6,
+      problem: 'View باید برای هر نود X، Y، عنوان و پورت‌ها را ببیند، و وقتی نود حرکت کرد سیم‌هایش تکان بخورند. چه کسی سیم را به‌روز کند؟',
+      options: [
+        '<b>View در رویداد حرکت، سیم‌ها را پیدا و دستی عوض کند:</b> منطق در code-behind است و تست‌ناپذیر.',
+        '<b>هر سیم <code>PathData</code> را از لنگرها محاسبه کند و <code>GraphViewModel</code> به تغییر <code>X</code>/<code>Y</code> گوش دهد:</b> View فقط بایند می‌کند.'
+      ],
+      choice: 'گزینه‌ی دوم. همان الگوی Push/Observer درس ۱۱: <code>NodeViewModel.X</code> تغییر می‌کند ← <code>GraphViewModel</code> سیم‌های چسبیده به آن نود (و فقط آن‌ها) را <code>Refresh</code> می‌کند. <code>PortViewModel</code> ساده است، چون پورت هیچ‌وقت عوض نمی‌شود؛ فقط جایش (از نود) عوض می‌شود.',
+      code: [
+        { file: 'GraphViewModels.cs', place: 'فایل تازه: app/TreeMaker.Core/ViewModels/GraphViewModels.cs', src: dd(`
+public sealed class PortViewModel(NodeViewModel node, PortDef def, int index, bool isInput)
+{
+    public NodeViewModel Node { get; } = node;
+    public string Name { get; } = def.Name;
+    public PortType Type { get; } = def.Type;
+    public int Index { get; } = index;
+    public bool IsInput { get; } = isInput;
+
+    public Point2 Anchor => IsInput ? GraphGeometry.InputAnchor(Node.X, Node.Y, Index) : GraphGeometry.OutputAnchor(Node.X, Node.Y, Index);
+}`),
+          why: 'سازنده‌ی اصلی (<code>primary constructor</code>) جای سه ویژگی را می‌گیرد. <code>Anchor</code> هر بار از X و Y نود محاسبه می‌شود: ذخیره‌ی دوباره = هم‌زمان‌نبودن.' },
+        { file: 'GraphViewModels.cs', place: 'داخل <code>EdgeViewModel</code> (<code>PathData</code> یک <code>[ObservableProperty]</code> رشته‌ای است)', src: dd(`
+public bool Touches(NodeViewModel node) => From.Node == node || To.Node == node;
+
+public void Refresh() => PathData = GraphGeometry.Wire(From.Anchor, To.Anchor);`),
+          why: 'سیم خودش می‌داند چه موقع باید دوباره بسازد.' },
+        { file: 'GraphViewModels.cs', place: 'داخل <code>GraphViewModel</code>', src: dd(`
+private void OnNodePropertyChanged(object? sender, PropertyChangedEventArgs e)
+{
+    if (e.PropertyName is not (nameof(NodeViewModel.X) or nameof(NodeViewModel.Y))) return;
+    foreach (var edge in Edges.Where(x => x.Touches((NodeViewModel)sender!))) edge.Refresh();
+}`),
+          why: 'فقط <code>X</code> و <code>Y</code> مهم‌اند. <code>nameof</code> یعنی اگر ویژگی را تغییر نام دهی، اینجا هم خطا می‌گیری.' }
+      ],
+      see: 'build سبز و <b>۱۵۷ تست</b> (۱۵۰ + ۷). تست‌ها: هر نود یک VM و هر سیم یک VM؛ سیم تا لنگر مقصد می‌رسد؛ حرکت یک نود فقط سیم‌های همان را عوض می‌کند. تست <code>BindingPathTests</code> حالا روی چند ViewModel می‌گردد (ضعف: یک مسیر اگر در <i>هر</i> ViewModel باشد قبول است).',
+      errors: [
+        'سیم‌ها حرکت نمی‌کنند ← <code>vm.PropertyChanged += …</code> را فراموش کرده‌ای (درس ۱۱: <code>-=</code> و <code>+=</code> عادت‌اند).',
+        '<code>partial property</code> خطا می‌دهد ← کلاس <code>partial</code> نیست.'
+      ],
+      widgets: []
+    },
+    {
+      title: 'XAML: <code>ItemsControl</code> با <code>Canvas</code>، یک پنجره و DI', minutes: 6,
+      problem: 'N نود و M سیم را چه‌طور در XAML بکشیم، وقتی N و M را فقط ViewModel می‌داند؟',
+      options: [
+        '<b>در code-behind عنصر بسازیم:</b> کار می‌کند؛ ولی View دوباره منطق می‌شود.',
+        '<b><code>ItemsControl</code> با <code>ItemsPanel = Canvas</code> و <code>DataTemplate</code>:</b> هر آیتم یک <code>ContentPresenter</code> می‌گیرد؛ <code>Canvas.Left/Top</code> را روی آن با Binding به X و Y می‌بندیم.'
+      ],
+      choice: 'گزینه‌ی دوم. لایه‌ی سیم‌ها <b>زیر</b> لایه‌ی نودها است (فرزند بعدی روی قبلی کشیده می‌شود)، و (احتیاطاً) <code>IsHitTestVisible="False"</code> دارد. ⚠ این‌که <code>Data="{Binding PathData}"</code> متن را خودکار به <code>Geometry</code> تبدیل می‌کند و ظاهر نهایی را روی ویندوز ندیدم؛ از الگوی رایج WPF است نه از آزمایش.',
+      code: [
+        { file: 'GraphView.xaml', place: 'فایل تازه: app/TreeMaker/Controls/GraphView.xaml (لایه‌ی سیم‌ها)', src: dd(`
+<ItemsControl ItemsSource="{Binding Edges}" IsHitTestVisible="False">
+    <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+        <DataTemplate>
+            <Path Data="{Binding PathData}" Stroke="{DynamicResource Brush.Wire}" StrokeThickness="2" />
+        </DataTemplate>
+    </ItemsControl.ItemTemplate>`),
+          why: 'هر سیم یک <code>Path</code> است؛ مختصاتش مطلق است، پس به <code>Left/Top</code> نیاز ندارد.' },
+        { file: 'GraphView.xaml', place: 'لایه‌ی نودها', src: dd(`
+<ItemsControl ItemsSource="{Binding Nodes}">
+    <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <!-- ItemsControl wraps every item in a ContentPresenter; Canvas.Left/Top on it place the node. -->
+    <ItemsControl.ItemContainerStyle>
+        <Style TargetType="ContentPresenter">
+            <Setter Property="Canvas.Left" Value="{Binding X}" />
+            <Setter Property="Canvas.Top" Value="{Binding Y}" />
+        </Style>
+    </ItemsControl.ItemContainerStyle>`),
+          why: 'قلب کار: <code>Canvas.Left</code> و <code>Canvas.Top</code> به X و Y بسته شده‌اند.' },
+        { file: 'CompositionRoot.cs', place: 'داخل <code>AddTreeMakerCore</code>', src: dd(`
+.AddSingleton(_ => GraphSamples.Tree()).AddSingleton<GraphViewModel>(); // the editor's graph and its ViewModel: one of each, they hold state`),
+          why: 'گراف و ViewModel آن <b>Singleton</b>اند چون حالت دارند (قاعده‌ی درس ۲۲: بی‌حالت = Transient).' },
+        { file: 'App.xaml.cs', place: 'داخل <code>OnStartup</code>', src: dd(`
+_services.GetRequiredService<GraphWindow>().Show(); // the node editor, in its own window (lesson 31)`),
+          why: 'پنجره‌ی ویرایشگر کنار پنجره‌ی اصلی باز می‌شود؛ <code>GraphWindow</code> فقط <code>DataContext</code> را می‌گذارد.' }
+      ],
+      see: 'build ۰ خطا/۰ هشدار (<code>-p:EnableWindowsTargeting=true</code>)، ۱۵۷ تست. <b>باید ببینی (🧪 روی ویندوز، دیده نشد ⚠):</b> پنجره‌ی دوم با ۵ نود در سه ستون، و سیم‌های منحنی از لبه‌ی راست خروجی‌ها به لبه‌ی چپ ورودی‌ها. در ابتدا نود ۴۵ زیر ۲ و ۳ و Output در ستون سوم است.',
+      errors: [
+        'پنجره خالی است ← <code>DataContext</code> نیامده یا <code>GraphViewModel</code> در DI نیست (<code>ValidateOnBuild</code> زودتر خبر می‌دهد).',
+        'همه‌ی نودها گوشه‌ی بالا-چپ‌اند ← <code>ItemContainerStyle</code> روی <code>ContentPresenter</code> نیست، یا <code>Canvas.Left</code> با <code>Left</code> ساده نوشته شده.',
+        'تست <code>EveryBindingInTheAppXaml…</code> می‌افتد ← یک <code>{Binding Name}</code> نامش در هیچ ViewModelی نیست.'
+      ],
+      widgets: [],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: سیم از لنگر «خروجی» شروع می‌شود',
+    task: 'تستی بنویس که برای <b>هر</b> سیم در <code>GraphViewModel</code> ثابت کند رشته‌ی <code>PathData</code> با <code>M x,y</code> لنگرِ پورت خروجیِ همان سیم شروع می‌شود.',
+    hints: [
+      '<code>new GraphViewModel(GraphSamples.Tree())</code> و حلقه روی <code>vm.Edges</code>.',
+      'لنگر مبدأ: <code>e.From.Anchor</code> (<code>X</code> و <code>Y</code>).',
+      '<code>Assert.StartsWith($"M {a.X},{a.Y} C ", e.PathData)</code>.'
+    ],
+    answerFile: 'GraphLayoutTests.cs',
+    answer: dd(`
+[Fact]
+public void EveryWire_StartsAtItsOutputAnchor()
+{
+    var vm = new GraphViewModel(GraphSamples.Tree());
+    foreach (var e in vm.Edges)
+    {
+        var a = e.From.Anchor;
+        Assert.StartsWith($"M {a.X},{a.Y} C ", e.PathData);
+    }
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود. (نکته: اعداد لنگر اینجا صحیح‌اند؛ <code>$"…"</code> با فرهنگ جاری می‌نویسد، پس اگر لنگرها اعشاری شوند این تست به فرهنگ وابسته می‌شود. تمرین بعدی: آن را با <code>InvariantCulture</code> محکم کن.)'
+  },
+  quiz: [
+    { q: 'چرا نودی که هم از b و هم مستقیم از a تغذیه می‌شود، راستِ <b>b</b> می‌نشیند؟', o: ['ستون = طولانی‌ترین مسیر؛ وگرنه سیم b→آن نود به عقب می‌رفت', 'چون b شناسه‌ی بزرگ‌تری دارد', 'چون <code>Min()</code> سریع‌تر است'], a: 0, e: 'طولانی‌ترین مسیر تضمین می‌کند هر سیم از چپ به راست برود.' },
+    { q: 'چرا مسیر سیم با <code>InvariantCulture</code> ساخته می‌شود؟', o: ['در بعضی فرهنگ‌ها ممیز «,» است و رشته‌ی مسیر خراب می‌شود', 'چون <code>double</code> بدون آن نمی‌چاپد', 'برای سرعت'], a: 0, e: 'زبان مسیر WPF همیشه نقطه می‌خواهد؛ رشته‌ی «برای ماشین» با فرهنگ ناوردا ساخته می‌شود، رشته‌ی «برای آدم» با فرهنگ جاری.' },
+    { q: 'چرا لایه‌ی سیم‌ها <b>پیش از</b> لایه‌ی نودها در <code>Grid</code> آمده؟', o: ['فرزند بعدی روی قبلی کشیده می‌شود: نودها روی سیم‌ها می‌افتند و کلیک را اول می‌گیرند', 'چون <code>Path</code> باید حتماً اول بیاید', 'برای سرعت کشیدن'], a: 0, e: 'ترتیب فرزندان در یک <code>Grid</code> = ترتیب کشیدن (Z). <code>IsHitTestVisible="False"</code> هم احتیاط اضافه است.' }
+  ],
+  summary: [
+    '<b>ستون = طولانی‌ترین مسیر:</b> سیم‌ها از چپ به راست؛ از همان <code>Sort</code>.',
+    '<b>هندسه‌ی ثابت = عدد در یک جا:</b> لنگرها با ریاضی، و XAML همان ثابت‌ها را با <code>x:Static</code> می‌خواند؛ تست‌پذیر.',
+    '<b>مسیر سیم برای ماشین است:</b> <code>InvariantCulture</code>، و تست با فرهنگ ممیزدار.',
+    '<b><code>ItemsControl</code> + <code>Canvas</code> + <code>DataTemplate</code>:</b> ViewModel می‌داند چند نود هست؛ View فقط می‌کشد.'
+  ],
+  next: 'درس ۳۲: ویرایشگر ۲. جابه‌جایی نودها با <code>Thumb</code>، کشیدن سیم از پورتی به پورت دیگر (<code>CaptureMouse</code> و <code>HitTest</code>) و پیام «چرا نشد».',
+  commit: 'lesson-31: node editor view (GraphLayout, GraphGeometry, graph ViewModels, GraphView on a Canvas, GraphWindow), 157 tests',
+  tag: 'lesson-31-done',
+  verify: [['ok', '✅ build ۰ خطا/۰ هشدار؛ ۱۵۷ تست سبز؛ جهش‌ها (Max→Min، فرهنگ) ← تست مربوط افتاد'], ['ok', '✅ «Path Markup Syntax» (دستورهای <code>M</code> و <code>C</code>) از Microsoft Learn خوانده شد'], ['warn', '⚠ اجرای WPF روی ویندوز دیده نشد: ظاهر نودها، تطبیق دقیق لنگر با دایره‌ی پورت، تبدیل متن به <code>Geometry</code> در Binding'], ['warn', '⚠ <code>ItemsControl</code> با <code>ItemsPanel=Canvas</code>: الگوی رایج WPF؛ صفحه‌ی رسمی جدا باز نشد']],
+  sources: [
+    ['Path Markup Syntax: <code>M</code> (move) و دستور Bezier مکعبی — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/graphics-multimedia/path-markup-syntax', 'ok'],
+    ['Topological sorting (پایه‌ی ستون‌بندی با <code>Sort</code>) — Wikipedia', 'https://en.wikipedia.org/wiki/Topological_sorting', 'ok'],
+    ['ItemsControl با Canvas به‌عنوان ItemsPanel: صفحه‌ی رسمی بررسی نشد', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.itemscontrol', 'warn']
+  ]
+},
+
+{
+  id: 32, title: 'ویرایشگر ۲: جابه‌جایی نودها و کشیدن سیم (<code>Thumb</code>، <code>CaptureMouse</code>، <code>HitTest</code>)', minutes: 24, safeAfter: 2,
+  hook: 'حالا گراف را می‌بینی؛ می‌خواهیم با موس عوضش کنیم: نود را بکشی و از یک پورت سیمی به پورت دیگر بکشی. سؤال طراحی: «قاعده‌ی ژست» (این ژست یعنی چه؟) کجا باشد؟ جواب: در ViewModel و تست‌پذیر؛ View فقط می‌گوید «موس اینجا بود». دمو را بکش.',
+  hookWidget: 'dragSim',
+  recap: 'درس ۳۱ را مرور کن: ۱) لنگر پورت با ریاضی حساب می‌شود و سیم یک Bezier است. ۲) <code>GraphViewModel</code> با شنیدن <code>X</code>/<code>Y</code>، سیم‌های همان نود را <code>Refresh</code> می‌کند. <details><summary>و از درس ۲۹</summary><code>Connect</code> یک enum با دلیل برمی‌گرداند؛ امروز آن دلیل به متن می‌رسد.</details>',
+  steps: [
+    {
+      title: 'جابه‌جایی: <code>Thumb</code> و <code>MoveBy</code>', minutes: 7,
+      problem: 'سرایند نود را می‌کشیم و نود باید حرکت کند. چه کسی فاصله‌ی موس را می‌شمارد؟',
+      options: [
+        '<b>خودمان:</b> <code>MouseDown</code> + <code>CaptureMouse</code> + <code>MouseMove</code> + حساب تفاضل + <code>MouseUp</code>. کنترل کامل، کد زیاد.',
+        '<b><code>Thumb</code>:</b> کنترل آماده که با فشردن دکمه موس را <i>خودش</i> می‌گیرد (capture) و <code>DragDelta</code> با <code>HorizontalChange</code> و <code>VerticalChange</code> می‌دهد (Microsoft Learn).'
+      ],
+      choice: 'گزینه‌ی دوم برای حرکت نود. فقط یک سؤال می‌ماند: «از لبه‌ی بوم بیرون نرود». این قاعده در <code>NodeViewModel.MoveBy</code> است، نه در رویداد؛ پس تست می‌شود. رویداد فقط می‌گوید «این‌قدر کشیده شد».',
+      code: [
+        { file: 'GraphView.xaml', place: 'جای سرایند نود (پیش‌تر یک <code>Border</code> بود)', src: dd(`
+<Thumb Height="{x:Static graph:GraphGeometry.HeaderHeight}" Cursor="SizeAll" DragDelta="OnNodeDragDelta">
+    <Thumb.Template>
+        <ControlTemplate TargetType="Thumb">
+            <Border CornerRadius="4,4,0,0" Background="{DynamicResource Brush.NodeHeader}">
+                <TextBlock Margin="8,0" FontWeight="SemiBold" Text="{Binding Caption}"
+                           Foreground="{DynamicResource Brush.Text}" />
+            </Border>
+        </ControlTemplate>
+    </Thumb.Template>
+</Thumb>`),
+          why: '<code>Thumb.Template</code> همان ظاهر قبلی را می‌دهد؛ ولی حالا کشیده می‌شود. (<code>{Binding Caption}</code> درون قالب هم <code>DataContext</code> نود را به ارث می‌برد.)' },
+        { file: 'GraphView.xaml.cs', place: 'داخل <code>GraphView</code>', src: dd(`
+private void OnNodeDragDelta(object sender, DragDeltaEventArgs e)
+{
+    if (((FrameworkElement)sender).DataContext is NodeViewModel node) node.MoveBy(e.HorizontalChange, e.VerticalChange);
+}`),
+          why: 'کل کار View: ViewModel را از <code>DataContext</code> پیدا کن و بگو.' },
+        { file: 'GraphViewModels.cs', place: 'داخل <code>NodeViewModel</code>', src: dd(`
+public void MoveBy(double dx, double dy) // never past the top-left corner of the canvas
+{
+    X = Math.Max(0, X + dx);
+    Y = Math.Max(0, Y + dy);
+}`),
+          why: 'قاعده‌ی «نه بیرون از بوم» اینجاست. <code>X</code> و <code>Y</code> که عوض شوند، <code>Canvas.Left/Top</code> و سیم‌ها خودکار دنبال می‌آیند (درس ۳۱).' }
+      ],
+      see: 'build سبز. تست <code>MoveBy_StopsAtTheCorner_AndBendsTheWires</code>. (🧪 روی ویندوز دیده نشد ⚠: کشیدن نرم، نشانگر <code>SizeAll</code>.)',
+      errors: [
+        'نود بعد از رها کردن می‌پرد ← به‌جای <code>+=</code> (تفاضل)، مختصات مطلق موس را در <code>X</code> گذاشته‌ای؛ <code>DragDelta</code> تفاضل است.',
+        '<code>Thumb</code> با قالب خالی دیده نمی‌شود ← بدون <code>Template</code> یا <code>Background</code>، چیزی برای کلیک نمی‌ماند.'
+      ],
+      widgets: []
+    },
+    {
+      title: 'قاعده‌ی ژست در ViewModel: <code>TryConnect</code> و پیام', minutes: 8,
+      problem: 'کاربر از پورتی به پورتی کشید؛ ممکن است از ورودی به خروجی کشیده باشد، یا از خروجی به خروجی. و وقتی <code>Connect</code> «نه» گفت، به کاربر چه بگوییم؟',
+      options: [
+        '<b>View مستقیم <code>graph.Connect</code> را صدا بزند:</b> View باید جهت را بداند و سیم را هم به <code>Edges</code> بیفزاید؛ دو جا باید هم‌سو بمانند.',
+        '<b><code>GraphViewModel.TryConnect(a, b)</code>:</b> جهت را درست می‌کند، از مدل می‌پرسد، متن را می‌نویسد و فقط در صورت <code>Ok</code> سیم می‌افزاید.'
+      ],
+      choice: 'گزینه‌ی دوم. متن‌ها در <code>ConnectMessages.Describe</code> و با <code>switch</code> بدون راه‌فرار هستند: مقدار تازه‌ی enum بدون پیام، فوراً در یک <b>تست قرارداد</b> می‌افتد (همان فکر درس ۲۷: هر مقدار تازه = یک شاخه + تست). سیاست «ورودی پر است» را مدل نمی‌گیرد؛ ما پیام می‌دهیم و با دوبار کلیک روی ورودی می‌شود سیم را پاک کرد.',
+      code: [
+        { file: 'ConnectMessages.cs', place: 'فایل تازه: app/TreeMaker.Core/Graph/ConnectMessages.cs', src: dd(`
+public static string Describe(ConnectResult result) => result switch
+{
+    ConnectResult.Ok => "Connected.",
+    ConnectResult.UnknownPort => "That port does not exist.",
+    ConnectResult.SameNode => "A node cannot feed itself.",
+    ConnectResult.TypeMismatch => "These ports carry different kinds of values.",
+    ConnectResult.InputTaken => "That input already has a wire. Double-click it to remove the wire.",
+    ConnectResult.WouldCreateCycle => "That wire would make a loop.",
+    _ => throw new ArgumentOutOfRangeException(nameof(result)), // a new ConnectResult without a message fails a test, not the user
+};`),
+          why: 'خط آخر (<code>_ =&gt; throw</code>) باعث می‌شود پیام فراموش‌شده یک <i>تست</i> بیندازد، نه کاربر را گیج کند.' },
+        { file: 'GraphViewModels.cs', place: 'داخل <code>GraphViewModel</code> (که حالا <code>partial</code> و <code>ObservableObject</code> است و <code>Status</code> دارد)', src: dd(`
+public bool TryConnect(PortViewModel a, PortViewModel b)
+{
+    if (a.IsInput == b.IsInput) { Status = ConnectMessages.SameSide; return false; }
+    var (from, to) = a.IsInput ? (b, a) : (a, b); // the user may drag in either direction
+    var result = _graph.Connect(from.Node.Id, from.Index, to.Node.Id, to.Index); // the model decides; we only report
+    Status = ConnectMessages.Describe(result);
+    if (result != ConnectResult.Ok) return false;
+    Edges.Add(new EdgeViewModel(from, to));
+    return true;
+}`),
+          why: '<code>(from, to) = a.IsInput ? (b, a) : (a, b)</code>: کاربر از هر طرف می‌کشد؛ مدل جهت را در امضا دارد.' },
+        { file: 'GraphViewModels.cs', place: 'همان کلاس', src: dd(`
+public bool Disconnect(PortViewModel input)
+{
+    var wire = Edges.FirstOrDefault(e => e.To == input);
+    if (wire is null || !_graph.Disconnect(new Edge(wire.From.Node.Id, wire.From.Index, input.Node.Id, input.Index))) return false;
+    Edges.Remove(wire);
+    Status = "Wire removed.";
+    return true;
+}`),
+          why: 'مدل را عوض کن، بعد نما را. اگر مدل «نه» گفت، نما را دست نزن.' }
+      ],
+      see: 'build سبز و <b>۱۶۴ تست</b> (۱۵۷ + ۷). <b>جهش‌ها:</b> جابه‌جایی جهت را برداشتم ← تست «هر دو جهت» افتاد؛ <code>Edges.Remove(wire)</code> را برداشتم ← تست <code>Disconnect</code> افتاد.',
+      errors: [
+        'سیم در نما هست ولی در مدل نه ← <code>Edges.Add</code> را قبل از بررسی <code>result</code> صدا زده‌ای.',
+        '<code>ArgumentOutOfRangeException</code> در <code>Describe</code> ← <code>ConnectResult</code> مقدار تازه گرفته و پیامش را ننوشته‌ای (تست قرارداد همین را می‌گیرد).'
+      ],
+      widgets: []
+    },
+    {
+      title: 'سیمِ در هوا: <code>BeginWire</code>، <code>CaptureMouse</code> و <code>HitTest</code>', minutes: 9,
+      problem: 'کاربر روی پورتی می‌فشارد، موس را می‌کشد و روی پورت دیگری رها می‌کند. ولی رویداد <code>MouseUp</code> به عنصری می‌رسد که <i>زیر موس</i> است، نه آن که فشرده شد. پورت مقصد را چه‌طور بشناسیم؟',
+      options: [
+        '<b>هر پورت <code>MouseUp</code> را بگیرد:</b> وقتی موس را «گرفته‌ایم» (capture)، رویدادها فقط به گیرنده می‌رسند و پورت مقصد هیچ نمی‌شنود.',
+        '<b>یک گیرنده (خود <code>GraphView</code>) موس را بگیرد و موقع رها کردن با <code>VisualTreeHelper.HitTest</code> بپرسد «زیر موس چیست؟»:</b> جواب یک <code>Visual</code> است؛ <code>DataContext</code>اش اگر <code>PortViewModel</code> باشد، همان مقصد است.'
+      ],
+      choice: 'گزینه‌ی دوم. (Microsoft Learn: <code>CaptureMouse</code> فقط برای عنصر فعال کار می‌کند؛ <code>HitTest(Visual, Point)</code> بالاترین <code>Visual</code> را برمی‌گرداند.) حالت ژست در ViewModel است: <code>BeginWire</code> / <code>MoveWire</code> / <code>EndWire</code> و <code>PendingPath</code> (سیم در هوا). View فقط سه رویداد را ترجمه می‌کند. <b>دام:</b> سیم در هوا زیر لایه‌ی نودهاست و <code>IsHitTestVisible="False"</code> دارد؛ اگر روزی آن را بالای نودها ببری و این را برداری، خودش «بالاترین» می‌شود و رها کردن روی پورت را می‌خورد.',
+      code: [
+        { file: 'GraphViewModels.cs', place: 'داخل <code>GraphViewModel</code>', src: dd(`
+public void BeginWire(PortViewModel start)
+{
+    _wireStart = start;
+    MoveWire(start.Anchor);
+}
+
+public void MoveWire(Point2 cursor)
+{
+    if (_wireStart is not { } s) return;
+    PendingPath = s.IsInput ? GraphGeometry.Wire(cursor, s.Anchor) : GraphGeometry.Wire(s.Anchor, cursor); // always drawn left-to-right in meaning
+}`),
+          why: 'اگر از ورودی شروع شد، منحنی را معکوس می‌کشد تا شکل همیشه «از خروجی به ورودی» باشد.' },
+        { file: 'GraphViewModels.cs', place: 'همان کلاس', src: dd(`
+public bool EndWire(PortViewModel? target)
+{
+    var start = _wireStart;
+    _wireStart = null;
+    PendingPath = GraphGeometry.NoWire;
+    if (start is null) return false;
+    if (target is null) { Status = ConnectMessages.Dropped; return false; }
+    return TryConnect(start, target);
+}`),
+          why: 'همیشه حالت را پاک می‌کند، حتی اگر رها کردن روی هیچ باشد.' },
+        { file: 'GraphView.xaml.cs', place: 'داخل <code>GraphView</code>', src: dd(`
+private void OnPortMouseDown(object sender, MouseButtonEventArgs e)
+{
+    if (((FrameworkElement)sender).DataContext is not PortViewModel port) return;
+    e.Handled = true;
+    if (e.ClickCount == 2) { if (port.IsInput) Vm.Disconnect(port); return; } // double-click an input: remove its wire
+    Vm.BeginWire(port);
+    CaptureMouse(); // every mouse event now comes to this control until we release
+}
+`),
+          why: 'فشردن روی پورت: شروع سیم، گرفتن موس. دوبار کلیک روی ورودی: سیمش پاک می‌شود.' },
+        { file: 'GraphView.xaml.cs', place: 'همان کلاس', src: dd(`
+protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+{
+    base.OnMouseLeftButtonUp(e);
+    if (!IsMouseCaptured) return;
+    var hit = VisualTreeHelper.HitTest(Surface, e.GetPosition(Surface))?.VisualHit as FrameworkElement; // what is under the pointer?
+    ReleaseMouseCapture();
+    Vm.EndWire(hit?.DataContext as PortViewModel); // a port row, or null = dropped on nothing
+}
+`),
+          why: 'اول بپرس زیر موس چیست، بعد رها کن، بعد به ViewModel بگو.' },
+        { file: 'GraphView.xaml', place: 'لایه‌ی سیم در هوا (بین سیم‌ها و نودها)', src: dd(`
+<Path Data="{Binding PendingPath}" IsHitTestVisible="False" StrokeDashArray="4 3"
+      Stroke="{DynamicResource Brush.Accent}" StrokeThickness="2" />
+`),
+          why: '<code>IsHitTestVisible="False"</code>: برای <code>HitTest</code> نامرئی (و زیر نودها، پس پورت همیشه بالاتر است).' }
+      ],
+      see: 'build ۰ خطا/۰ هشدار و ۱۶۴ تست. (🧪 <b>دیده نشد ⚠</b>: کشیدن واقعی. باید ببینی: خط‌چینِ آبی که به نشانگر می‌چسبد؛ رها کردن روی پورت ← «Connected.»؛ رها کردن روی دیگری ← پیام دلیل.)',
+      errors: [
+        'رها کردن روی پورت همیشه «dropped on nothing» می‌دهد ← سیم در هوا بالای نودهاست و <code>IsHitTestVisible="False"</code> ندارد، یا <code>HitTest</code> را روی عنصر اشتباه (نه <code>Surface</code>) زده‌ای.',
+        'بعد از رها کردن، موس هنوز گرفته است ← <code>ReleaseMouseCapture()</code> را صدا نزده‌ای.'
+      ],
+      widgets: ['order32', 'guess32a'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: پیام چرخه از راه ViewModel',
+    task: 'دو نود Add بساز، <code>a→b</code> را با <code>vm.TryConnect</code> وصل کن، و بعد <code>b→a</code> را: ثابت کن نتیجه <code>false</code> است، پیام همان <code>Describe(WouldCreateCycle)</code> است و فقط یک سیم هست.',
+    hints: [
+      'از الگوی <code>Fresh()</code> استفاده نکن (Number و Add)؛ این بار دو <code>Add</code> لازم داری: <code>new GraphViewModel(g)</code> بعد از ساختن نودها.',
+      '<code>vm.Nodes[0].Outputs[0]</code> و <code>vm.Nodes[1].Inputs[0]</code>؛ برای حلقه: <code>vm.Nodes[1].Outputs[0]</code> به <code>vm.Nodes[0].Inputs[0]</code>.',
+      '<code>Assert.Equal(ConnectMessages.Describe(ConnectResult.WouldCreateCycle), vm.Status)</code>.'
+    ],
+    answerFile: 'GraphEditingTests.cs',
+    answer: dd(`
+[Fact]
+public void ALoopThroughTheViewModel_IsRefusedWithItsMessage()
+{
+    var g = new NodeGraph();
+    g.AddNode(NodeTypes.Add);
+    g.AddNode(NodeTypes.Add);
+    var vm = new GraphViewModel(g);
+    Assert.True(vm.TryConnect(vm.Nodes[0].Outputs[0], vm.Nodes[1].Inputs[0]));
+    Assert.False(vm.TryConnect(vm.Nodes[1].Outputs[0], vm.Nodes[0].Inputs[0]));
+    Assert.Equal(ConnectMessages.Describe(ConnectResult.WouldCreateCycle), vm.Status);
+    Assert.Single(vm.Edges);
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.'
+  },
+  quiz: [
+    { q: 'چرا قاعده‌ی «از لبه‌ی بوم بیرون نرو» در <code>MoveBy</code> است و نه در رویداد <code>DragDelta</code>؟', o: ['تا بدون WPF و با تست واحد سنجیده شود', 'چون رویداد مختصات منفی نمی‌دهد', 'چون <code>Thumb</code> آن را ممنوع کرده'], a: 0, e: 'قاعده در ViewModel بماند؛ View فقط خبر بدهد. همان جداسازی نگرانی‌های درس ۶.' },
+    { q: 'وقتی <code>CaptureMouse</code> فعال است، چرا پورت مقصد <code>MouseUp</code> نمی‌شنود؟', o: ['رویدادها فقط به عنصر گیرنده می‌رسند؛ مقصد را با <code>HitTest</code> پیدا می‌کنیم', 'چون پورت <code>IsEnabled=False</code> است', 'چون <code>MouseUp</code> فقط روی دکمه‌ها است'], a: 0, e: 'Capture یعنی «همه‌ی رویدادهای موس را به من بده»؛ پس باید خودمان بپرسیم زیر موس چه بود.' },
+    { q: 'اگر یک مقدار تازه به <code>ConnectResult</code> اضافه شود و پیامش را ننویسیم، چه چیزی اول خبر می‌دهد؟', o: ['تست قرارداد <code>EveryConnectResult_HasItsOwnMessage</code>', 'کاربر، با پیام خالی', 'کامپایلر، همیشه با خطا'], a: 0, e: 'یک <code>switch</code> با <code>_ =&gt; throw</code> و تست روی همه‌ی مقدارهای enum: «فراموشی» را به تست می‌دهد، نه به کاربر.' }
+  ],
+  summary: [
+    '<b><code>Thumb</code></b> حرکت و capture را خودش انجام می‌دهد؛ ما فقط <code>MoveBy</code> را صدا می‌زنیم.',
+    '<b>قاعده‌ی ژست در ViewModel:</b> <code>TryConnect</code> جهت را درست می‌کند، از مدل می‌پرسد، پیام می‌نویسد.',
+    '<b>سیم در هوا حالت است:</b> <code>BeginWire</code>/<code>MoveWire</code>/<code>EndWire</code>؛ View فقط رویدادها را ترجمه می‌کند.',
+    '<b>Capture + HitTest:</b> گیرنده‌ی واحد، و موقع رها کردن می‌پرسیم زیر موس چیست؛ سیم در هوا نامرئی برای HitTest.'
+  ],
+  next: 'درس ۳۳: مقدار پورت‌ها. حالا که <code>Number</code> و <code>Vector3</code> داریم، «مقدار» چه باشد: کلاس پایه یا <b>union</b> جدید C# 15؟',
+  commit: 'lesson-32: node editor interaction (Thumb drag, TryConnect/Disconnect, ConnectMessages, wire in the air with CaptureMouse and HitTest), 164 tests',
+  tag: 'lesson-32-done',
+  verify: [['ok', '✅ build ۰ خطا/۰ هشدار؛ ۱۶۴ تست سبز؛ سه جهش (جهت، <code>Edges.Remove</code>، Clamp) ← تست مربوط افتاد'], ['ok', '✅ <code>Thumb.DragDelta</code>، <code>CaptureMouse</code> و <code>VisualTreeHelper.HitTest</code> از Microsoft Learn بررسی شد'], ['warn', '⚠ هیچ‌کدام از ژست‌ها روی ویندوز اجرا نشد (کشیدن، دوبار کلیک، رها کردن روی پورت)'], ['warn', '⚠ دوبار کلیک روی پورت ورودی: کلیک اول یک سیم کوتاه روی خودش می‌سازد و پیام «Connect an output…» می‌دهد؛ بعد دومی سیم را پاک می‌کند (از منطق کد؛ ندیده‌ام)']],
+  sources: [
+    ['Thumb.DragDelta؛ Thumb هنگام فشردن، capture می‌گیرد — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.primitives.thumb.dragdelta', 'ok'],
+    ['UIElement.CaptureMouse: فقط برای عنصر فعال — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.uielement.capturemouse', 'ok'],
+    ['VisualTreeHelper.HitTest(Visual, Point) و <code>VisualHit</code> — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.media.visualtreehelper.hittest', 'ok']
+  ]
+},
+
+{
+  id: 33, title: 'مقدار پورت: <code>union</code> در C# 15 یا کلاس پایه؟ (جدید)', minutes: 22, safeAfter: 2,
+  hook: 'تا حالا هر سیم یک <code>double</code> می‌برد. حالا نودی داریم که <b>بردار</b> می‌سازد (<code>Vector</code>) و نودی که طول بردار را می‌دهد (<code>Length</code>)؛ پس مقدارِ یک سیم یا عدد است یا بردار. «یا این یا آن» را در C# چگونه بنویسیم؟ در دمو ببین وقتی نوع سومی بیاید هر طراحی چه می‌گوید.',
+  hookWidget: 'caseSim',
+  recap: 'درس ۳۲ را مرور کن: ۱) قاعده‌ی ژست در ViewModel است و View فقط ترجمه می‌کند. ۲) <code>switch</code> با <code>_ =&gt; throw</code> و تست روی همه‌ی مقدارهای enum، فراموشی را به تست می‌دهد. <details><summary>و از درس ۲۷</summary>«حالت‌های ناسازگار = enum با switch» همین فکر است؛ امروز نسخه‌ی «مقدارِ داده‌دار» آن را می‌بینیم.</details>',
+  steps: [
+    {
+      title: 'مسئله: مقدارِ «یا این یا آن»', minutes: 7,
+      problem: '<code>Compute</code> الان <code>double</code> می‌دهد. نود <code>Vector</code> یک <code>Vector3</code> می‌دهد. مقدار سیم را چه نوعی بگیریم؟',
+      options: [
+        '<b><code>object</code>:</b> هر چیزی در آن می‌رود؛ ولی هر جا باید <code>is</code>/کست بنویسی و کسی نمی‌گوید «حالت سومی هم هست».',
+        '<b>کلاس پایه‌ی <code>PortValue</code> با <code>NumberValue</code> و <code>VectorValue</code>:</b> شناخته‌شده؛ ولی <code>double</code> و <code>Vector3</code> را باید در کلاس بپیچیم، و <i>هر</i> <code>switch</code> مجبور به <code>_ =&gt;</code> است (کلاس‌ها «باز»اند؛ هر کسی می‌تواند زیرکلاس بسازد) که حالت تازه را بی‌صدا می‌بلعد.',
+        '<b><code>union PortValue(double, Vector3)</code> (جدید، C# 15):</b> مجموعه‌ی بسته؛ <code>double</code> و <code>Vector3</code> همین‌طور که هستند؛ <code>switch</code> بدون <code>_</code> و با خطای «کدام حالت جا افتاد».'
+      ],
+      choice: 'گزینه‌ی سوم. <span class="muted">(برچسب «جدید»: C# 15 برای پروژه‌های <code>net11.0</code> پیش‌فرض است؛ نیازی به <code>LangVersion</code> نیست — Microsoft Learn.)</span> هزینه: اعلان <code>union</code> مقدار را در یک فیلد <code>object?</code> نگه می‌دارد؛ پس <code>double</code> <b>boxing</b> می‌شود (یک تخصیص). برای ارزیابی گراف‌های کوچک ناچیز است؛ برای مسیر داغ، Learn نسخه‌ی دستی بدون boxing دارد (⚠ نیازموده‌ام).',
+      code: [
+        { file: 'PortValue.cs', place: 'فایل تازه: app/TreeMaker.Core/Graph/PortValue.cs', src: dd(`
+public union PortValue(double, Vector3)`),
+          why: 'یک خط: دو حالت. تبدیل ضمنی از <code>double</code> و از <code>Vector3</code> خودکار ساخته می‌شود.' },
+        { file: 'PortValueTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/PortValueTests.cs (داخل تست)', src: dd(`
+PortValue a = 2.5;                    // a double converts implicitly
+PortValue b = new Vector3(1, 2, 3);   // so does a Vector3
+Assert.Equal("number", a switch { double => "number", Vector3 => "vector" });
+Assert.Equal("vector", b switch { double => "number", Vector3 => "vector" });`),
+          why: 'بدون <code>_</code>: اگر حالت سومی بیاید، این <code>switch</code> هشدار می‌دهد و می‌گوید کدام الگو جا افتاده.' }
+      ],
+      see: 'build سبز (هنوز کسی <code>PortValue</code> را به کار نمی‌برد). <b>آزمایش خودم:</b> با یک union سه‌حالته (<code>string</code> هم) و <code>switch</code> دوحالته ← هشدار <code>CS8509</code> که می‌گوید «الگوی <code>string</code> پوشش داده نشده». با کلاس پایه‌ی باز، همان <code>switch</code> فقط می‌گفت «<code>_</code>» (چیز مفیدی نمی‌گفت).',
+      errors: [
+        '<code>union</code> کلیدواژه نیست ← پروژه‌ات به <code>net11.0</code> اشاره نمی‌کند (یا SDK قدیمی است). <code>dotnet --version</code> را ببین.',
+        'هشدار <code>CS8509</code> فقط برای <code>string</code> و کلاس باز بود ← برای union با حالت‌های <code>double</code>/<code>Vector3</code> کاملاً ساکت است؛ همین خوب است.'
+      ],
+      widgets: []
+    },
+    {
+      title: 'قرارداد: <code>Number</code>، <code>Vector</code> و دامِ <code>default</code>', minutes: 8,
+      problem: 'نود <code>Add</code> عدد می‌خواهد. اگر یک بردار برسد چه شود؟ و یک <code>struct</code> همیشه یک مقدار <code>default</code> هم دارد…',
+      options: [
+        '<b>بی‌صدا صفر برگردان:</b> برنامه نمی‌افتد؛ ولی خطا (گرافِ نادرست) پنهان می‌شود.',
+        '<b>استثنای واضح:</b> <code>Connect</code> قبلاً نوع‌ها را سنجیده؛ پس رسیدن بردار به ورودی عددی یک <i>باگ</i> است و باید بلند بگوید.'
+      ],
+      choice: 'گزینه‌ی دوم: ویژگی‌های <code>Number</code> و <code>Vector</code>. <b>دام (در تست خودم دیدم):</b> union یک <code>struct</code> است؛ <code>default(PortValue)</code> هیچ حالتی ندارد (<code>Value</code> برابر <code>null</code>). <code>switch</code> بدون حالت <code>null</code> برای حالت‌های غیرتهی <b>هشدار نمی‌دهد</b>، ولی در اجرا <code>SwitchExpressionException</code> می‌دهد؛ و اگر پیام استثنای ما <code>{this}</code> را چاپ کند، همان <code>ToString</code> دوباره می‌افتد و تست‌ها ساکت می‌ماندند! راه‌حل: یک شاخه‌ی <code>null =&gt;</code> در <code>ToString</code>.',
+      code: [
+        { file: 'PortValue.cs', place: 'داخل بدنه‌ی <code>union</code>', src: dd(`
+// Connect already refused mismatched wires, so asking for the wrong case here is a bug: say so loudly.
+public double Number => this is double d ? d : throw new InvalidOperationException($"Expected a Number, but the value is {this}.");
+public Vector3 Vector => this is Vector3 v ? v : throw new InvalidOperationException($"Expected a Vector3, but the value is {this}.");`),
+          why: '<code>this is double d</code>: الگو روی <i>محتوای</i> union اعمال می‌شود. خطای واضح، نه صفر.' },
+        { file: 'PortValue.cs', place: 'همان‌جا', src: dd(`
+public override string ToString() => this switch
+{
+    double d => $"{d:G}",
+    Vector3 v => $"({v.X:G}, {v.Y:G}, {v.Z:G})",
+    null => "(empty)", // default(PortValue) holds nothing; without this arm ToString throws
+};`),
+          why: 'شاخه‌ی <code>null</code> فقط برای حالت <code>default</code>.' },
+        { file: 'PortValueTests.cs', place: 'همان فایل (داخل تست)', src: dd(`
+PortValue none = default;
+Assert.Null(none.Value);
+Assert.Equal("(empty)", none.ToString());
+Assert.Throws<InvalidOperationException>(() => none.Number);`),
+          why: 'اولین نسخه‌ی این تست در اجرا ناپدید می‌شد: <code>ToString</code> می‌انداخت، حتی پیام استثنا را هم نمی‌شد ساخت.' }
+      ],
+      see: 'build سبز. <b>اگر شاخه‌ی <code>null</code> را برداری:</b> <code>default(PortValue).ToString()</code> ← <code>SwitchExpressionException</code> و (با پیام <code>{this}</code>) استثنای دوم. 🧪 در برنامه‌ی کنسول جدا دیدم.',
+      errors: [
+        '<code>InvalidOperationException: Expected a Number…</code> ← یک بردار به ورودی عددی رسیده: ببین کدام <code>NodeType</code> نوع خروجی‌اش را اشتباه اعلام کرده (تست قرارداد قدم ۳ می‌گیرد).',
+        'تستی «پیدا» می‌شود ولی اجرا نمی‌شود ← همان دام <code>default</code>؛ <code>--output Detailed</code> یا اجرای مستقیم برنامه‌ی تست کمک می‌کند.'
+      ],
+      widgets: ['guess33a']
+    },
+    {
+      title: 'وصل‌کردن به گراف: <code>Compute</code>، <code>DefaultValue</code> و تست قرارداد', minutes: 7,
+      problem: '<code>Compute</code> باید <code>PortValue</code> بدهد، و ورودی‌های بی‌سیمِ برداری هم پیش‌فرض می‌خواهند. و چگونه مطمئن شویم هر نود همان نوعی را می‌دهد که روی پورتش ادعا کرده؟',
+      options: [
+        '<b>پیش‌فرض را از نوع پورت جدا تعریف کن و برای هر پورت برداری بنویس:</b> دقیق؛ ولی همه‌ی تعریف‌های قدیمی عوض می‌شوند.',
+        '<b>همان <code>Default</code> عددی، که پورت برداری آن را در x و y و z پخش می‌کند (مثل <code>vec3(x)</code> در GLSL):</b> تعریف‌های قبلی دست‌نخورده می‌مانند.'
+      ],
+      choice: 'گزینه‌ی دوم، به‌اضافه‌ی یک <b>تست قرارداد روی همه‌ی انواع نود</b>: <code>Compute</code> را با پیش‌فرض‌ها اجرا کن و ببین نوع خروجی با نوع پورت می‌خواند. تست‌های درس ۳۰ فقط یک تغییر کردند: <code>values[…]</code> ← <code>values[…].Number</code>. این چراغ سبز رفاکتور است.',
+      code: [
+        { file: 'NodeType.cs', place: 'در <code>PortDef</code> (نسخه‌ی پایان درس ۳۳)', src: dd(`
+public sealed record PortDef(string Name, PortType Type, double Default = 0) // Default: what an unplugged input reads (lesson 30)
+{
+    // One number is enough: a Vector3 port fills x, y and z with it (like GLSL's vec3(x)).
+    public PortValue DefaultValue => Type == PortType.Vector3 ? new PortValue(new Vector3((float)Default)) : new PortValue(Default);
+}`),
+          why: '<code>DefaultValue</code>: از نوع پورت، مقدار درست را می‌سازد.' },
+        { file: 'NodeType.cs', place: 'در <code>NodeTypes</code> (دو نود تازه؛ <code>All</code> هم فهرست شش‌تایی می‌شود)', src: dd(`
+public static readonly NodeType Vector = new("Vector", [new("X", PortType.Number), new("Y", PortType.Number), new("Z", PortType.Number)], [new("Vector", PortType.Vector3)],
+    Compute: (_, i) => new Vector3((float)i[0].Number, (float)i[1].Number, (float)i[2].Number));
+public static readonly NodeType Length = new("Length", [new("Vector", PortType.Vector3)], [new("Length", PortType.Number)], Compute: (_, i) => i[0].Vector.Length);
+`),
+          why: '<code>Vector</code>: سه عدد ← یک بردار. <code>Length</code>: یک بردار ← یک عدد. هیچ <code>switch</code>ی عوض نشد: <b>OCP</b>.' },
+        { file: 'PortValueTests.cs', place: 'همان فایل', src: dd(`
+foreach (var t in NodeTypes.All.Where(t => t.Compute is not null))
+{
+    var result = t.Compute!(0, t.Inputs.Select(p => p.DefaultValue).ToArray());
+    bool isNumber = result is double;
+    Assert.Equal(t.Outputs[0].Type == PortType.Number, isNumber);
+}`),
+          why: 'اگر کسی نوع خروجی را غلط اعلام کند یا <code>Compute</code> نوع دیگری بدهد، اینجا می‌افتد.' }
+      ],
+      see: 'build ۰ خطا/۰ هشدار و <b>۱۷۲ تست</b> (۱۶۴ + ۸). مثال: بردار (۱، ۲، ۲) ← <code>Length</code> = ۳. اتصال <code>Number→Length</code> ← <code>TypeMismatch</code>. (ویرایشگر WPF از <code>NodeTypes.All</code> هم‌اکنون نودهای تازه را دارد، ولی منوی افزودن نود نداریم؛ ⚠ دیده نشد.) <b>⚠ هنوز نیازموده:</b> ذخیره‌ی <code>PortValue</code> در JSON (درس ۳۶؛ .NET 11 برای union پشتیبانی دارد، طبق اعلام رسمی).',
+      errors: [
+        'خطای کامپایل در تست‌های درس ۳۰ ← <code>.Number</code> را در انتهای <code>values[…]</code> نگذاشته‌ای.',
+        'تست قرارداد می‌افتد برای <code>Length</code> ← <code>i[0].Vector.Length</code> یک <code>float</code> است؛ تبدیل ضمنی به union از <code>float</code> → <code>double</code> کار می‌کند، ولی ببین پورت خروجی <code>Number</code> باشد.'
+      ],
+      widgets: ['guess33b'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: بردار (۳، ۴، ۰) طولش ۵ است',
+    task: 'گرافی با سه <code>Number</code> (۳، ۴، ۰) به نود <code>Vector</code> و آن به <code>Length</code> بساز و ثابت کن خروجی <code>Length</code> برابر ۵ است.',
+    hints: [
+      'سه نود <code>Number</code> با <code>AddNode(NodeTypes.Number, مقدار)</code>.',
+      '<code>g.Connect(number.Id, 0, vector.Id, i)</code> برای i = ۰، ۱، ۲؛ و بعد <code>Vector → Length</code>.',
+      '<code>GraphEvaluator.Evaluate(g)[(length.Id, 0)].Number</code> را با <code>Assert.Equal(5, …, 1e-6)</code> بسنج (<code>float</code> در <code>Length</code> است).'
+    ],
+    answerFile: 'PortValueTests.cs',
+    answer: dd(`
+[Fact]
+public void ThreeFourZero_HasLengthFive()
+{
+    var g = new NodeGraph();
+    var v = g.AddNode(NodeTypes.Vector);
+    var len = g.AddNode(NodeTypes.Length);
+    double[] parts = [3, 4, 0];
+    for (int i = 0; i < 3; i++)
+        g.Connect(g.AddNode(NodeTypes.Number, parts[i]).Id, 0, v.Id, i);
+    g.Connect(v.Id, 0, len.Id, 0);
+    Assert.Equal(5, GraphEvaluator.Evaluate(g)[(len.Id, 0)].Number, 1e-6);
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.'
+  },
+  quiz: [
+    { q: 'چرا برای <code>PortValue</code> کلاس پایه‌ی معمولی را کنار گذاشتیم؟', o: ['<code>double</code> و <code>Vector3</code> را نمی‌شود از آن ارث داد و هر <code>switch</code> مجبور به <code>_ =&gt;</code> می‌شود که حالت تازه را بی‌صدا می‌بلعد', 'چون کلاس کندتر از union است', 'چون C# اجازه‌ی کلاس پایه نمی‌دهد'], a: 0, e: 'union مجموعه‌ی بسته‌ی «انواع بی‌ارتباط» را مدل می‌کند و <code>switch</code> بدون <code>_</code> می‌گوید چه چیزی جا افتاده.' },
+    { q: '<code>PortValue p = default; p.Number</code> در این طراحی چه می‌کند؟', o: ['<code>InvalidOperationException</code> (حالت خالی، ولی پیام می‌سازد چون <code>ToString</code> شاخه‌ی <code>null</code> دارد)', 'صفر برمی‌گرداند', 'خطای کامپایل می‌دهد'], a: 0, e: 'union یک struct است و <code>default</code> دارد؛ هیچ حالتی ندارد (<code>Value == null</code>). بدون شاخه‌ی <code>null</code> حتی ساخت پیام می‌افتاد.' },
+    { q: 'چرا تست قرارداد «هر نود همان نوعی را می‌دهد که پورتش ادعا می‌کند» لازم است؟', o: ['<code>Connect</code> فقط به <i>ادعای</i> پورت نگاه می‌کند؛ اگر <code>Compute</code> غیر از آن بدهد، خطا دیرتر و گیج‌کننده می‌رسد', 'چون کامپایلر نوع <code>Compute</code> را نمی‌شناسد', 'برای سرعت اجرا'], a: 0, e: 'اعتماد به اعلان‌ها را با تست تأیید کن؛ هر نوع نود تازه خودکار زیر این تست می‌آید.' }
+  ],
+  summary: [
+    '<b><code>union PortValue(double, Vector3)</code> (جدید، C# 15):</b> مجموعه‌ی بسته؛ <code>switch</code> بدون <code>_</code> و هشدار دقیق.',
+    '<b>خطای قرارداد بلند بگوید:</b> <code>Number</code>/<code>Vector</code> استثنا می‌دهند، نه صفر.',
+    '<b>union = struct:</b> <code>default</code> هم حالتی «خالی» است؛ <code>ToString</code> باید آن را بشناسد (شاخه‌ی <code>null</code>).',
+    '<b>رفاکتور زیر چتر تست:</b> تست‌های درس ۳۰ فقط <code>.Number</code> گرفتند؛ نوع تازه = یک خط داده + تست قرارداد.'
+  ],
+  next: 'درس ۳۴ (فاز H): Undo/Redo با الگوی Command. ویرایشگر حالا سیم می‌کشد و نود جابه‌جا می‌کند؛ هر کدام باید قابل‌برگشت باشد. ⚠ قبل از نوشتن: درس ۸ (<code>RelayCommand</code>) را به یاد بیاور؛ Command این‌جا معنای دیگری دارد (کار قابل‌برگشت).',
+  commit: 'lesson-33: PortValue as a C# 15 union (Number/Vector3), Vector and Length nodes, contract test over NodeTypes, 172 tests',
+  tag: 'lesson-33-done',
+  verify: [['ok', '✅ build ۰ خطا/۰ هشدار؛ ۱۷۲ تست سبز؛ SDK ‏11.0.101'], ['ok', '✅ «Union types» (مرجع زبان و آموزش) از Microsoft Learn خوانده شد؛ هشدار <code>CS8509</code> و رفتار <code>default</code> را خودم در کد آزمودم'], ['warn', '⚠ ذخیره‌ی union در JSON و نسخه‌ی بدون boxing آزموده نشد'], ['warn', '⚠ اجرای WPF روی ویندوز دیده نشد']],
+  sources: [
+    ['Union types — C# reference (Microsoft Learn)', 'https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/union', 'ok'],
+    ['Explore union types in C# — آموزش (boxing و نسخه‌ی دستی) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/tutorials/unions', 'ok'],
+    ['What\'s new in .NET 11: C# 15 پیش‌فرض برای net11.0 است؛ پشتیبانی <code>System.Text.Json</code> از union (بررسی نشده) — .NET Blog', 'https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/', 'warn']
+  ]
+}
+
 
 ];
 
@@ -6359,7 +7300,7 @@ const ROAD = [
   ['D — تولید تنه و شاخه', ['۱۵ تنه: استوانه و پرچم کثیف|15', '۱۶ شاخه‌ی بازگشتی|16', '۱۷ seed و تکرارپذیری|17', '۱۸ برگ: کارت و gl_FrontFacing|18', '۱۹ Strategy برای رشد|19']],
   ['E — کنترل‌ها', ['۲۰ UserControl و DataContext|20', '۲۱ CustomControl و DependencyProperty|21', '۲۲ DI و ریشه‌ی ترکیب|22', '۲۳ لاگ و TreeBuilder|23']],
   ['F — متریال و رندر', ['۲۴ UV و رأس هشت‌عددی|24', '۲۵ تکسچر: بارگذاری، wrap، mipmap|25', '۲۶ Cutout و discard|26', '۲۷ حالت‌های رندر (enum)|27', '۲۸ متریال به‌عنوان داده|28']],
-  ['G — گراف نود', ['۲۹ مدل گراف', '۳۰ ارزیابی گراف', '۳۱ ویرایشگر: نمایش', '۳۲ ویرایشگر: اتصال', '۳۳ مقدار پورت (union؟ جدید C# 15)']],
+  ['G — گراف نود', ['۲۹ مدل گراف|29', '۳۰ ارزیابی گراف|30', '۳۱ ویرایشگر: نمایش|31', '۳۲ ویرایشگر: اتصال|32', '۳۳ مقدار پورت: union (جدید C# 15)|33']],
   ['H — Undo، ذخیره، بارگذاری', ['۳۴ Undo/Redo', '۳۵ ادغام تغییرات', '۳۶ JSON', '۳۷ نسخه‌ی فایل', '۳۸ async و خطا']],
   ['I — باد', ['۳۹ فنر', '۴۰ باد']],
   ['J — لود مدل', ['۴۱ OBJ', '۴۲ glTF']],
@@ -7048,7 +7989,7 @@ W.obsSim = () => {
 W.diag11 = () => diagramWidget('نمودار پروژه‌ها (جهت فلش = «به آن وابسته است»)', [
   { name: 'TreeMaker.Core', kind: 'کتابخانه (net11.0، جدید)', file: 'app/TreeMaker.Core/', role: '<code>OrbitCamera</code>، <code>Transform</code>، <code>MeshData</code>، <code>Primitives</code>، <code>SceneViewModel</code>: ریاضی و ViewModel.', not: 'نه WPF را می‌شناسد و نه OpenGL و نه برنامه را.', uses: [] },
   { name: 'TreeMaker', kind: 'برنامه (net11.0-windows)', file: 'app/TreeMaker/', role: '<code>MainWindow</code>، <code>ShaderProgram</code>، مش‌های GL، <code>Converters</code>.', not: 'منطق ریاضی و ViewModel در آن نیست؛ از Core می‌گیرد.', uses: ['TreeMaker.Core'] },
-  { name: 'TreeMaker.Tests', kind: 'تست (net11.0)', file: 'app/TreeMaker.Tests/', role: '۲۸ تست xUnit روی Core.', not: 'نمی‌تواند <code>MainWindow</code> یا Converter را تست کند (WPF).', uses: ['TreeMaker.Core'] }
+  { name: 'TreeMaker.Tests', kind: 'تست (net11.0)', file: 'app/TreeMaker.Tests/', role: '۱۷۲ تست xUnit روی Core.', not: 'نمی‌تواند <code>MainWindow</code> یا Converter را تست کند (WPF).', uses: ['TreeMaker.Core'] }
 ]);
 W.order11 = () => orderWidget('مرتب کن: کشیدن اسلایدر ارتفاع ← مکعب بلندتر', 'اسلایدر از ۱ به ۲ می‌رود. هفت اتفاق را به ترتیب بچین.', [
   { id: 'dr', t: 'user drags the height Slider → Slider.Value = 2' }, { id: 'bd', t: 'Binding sets vm.CubeHeight = 2' }, { id: 'st', t: 'generated setter: field = 2' },
@@ -7753,6 +8694,105 @@ W.matSim = () => {
 W.guess28a = () => guessWidget('خروجی را حدس بزن', 'var wire = Materials.Leaf.ForMode(RenderMode.Wireframe);\nConsole.WriteLine(Materials.All[2].AlphaCutoff);   // All[2] is Materials.Leaf', 'چه چاپ می‌شود؟', ['۰٫۵ (<code>ForMode</code> یک کپی ساخت)', '۰ (همان نمونه عوض شد)', 'خطا: رکورد تغییرناپذیر است'], 0, '<code>with</code> یک رکورد تازه می‌سازد و اصل دست‌نخورده می‌ماند؛ برای همین می‌توانیم با خیال راحت متریال مشترک را به همه بدهیم. (تست <code>Wireframe_DropsTheCutoff…</code> همین را می‌سنجد.)');
 
 W.guess23b = () => guessWidget('کدام سطح؟', '// strategy.Grow(settings) returned an empty list.\n// The app can go on and draws nothing.', 'این رویداد را با کدام سطح لاگ کنیم؟', ['Warning', 'Critical', 'Trace'], 0, 'غیرعادی ولی غیرکشنده: Warning. Critical برای شکستی است که فوراً توجه می‌خواهد (از دست رفتن داده)؛ Trace برای جزئیات بسیار ریز است و در تولید خاموش می‌ماند. (یادآوری: <code>LogError</code> + <code>throw</code> هر دو یعنی دو بار گزارش یک خطا؛ یکی را انتخاب کن.)');
+
+/* ===== lessons 29-33 widgets ===== */
+const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); return e; };
+const WHY = { Ok: 'the wire is stored', UnknownPort: 'no such node or port', SameNode: 'a node cannot feed itself', TypeMismatch: 'Number and Vector3 do not mix', InputTaken: 'one wire per input (an OUTPUT may fan out)', WouldCreateCycle: 'Sort(nodes, edges + candidate) is null: no order exists' };
+function graphSim(title, intro, nodes, cycle) {
+  const box = h('div', { class: 'widget' }, h('h4', null, title), hint(intro));
+  const outs = [], ins = [], edges = [];
+  nodes.forEach(n => { n.o.forEach((p, i) => outs.push({ n, i, t: p[1], label: `#${n.id} ${n.name}.${p[0]}` })); n.i.forEach((p, i) => ins.push({ n, i, t: p[1], label: `#${n.id} ${n.name}.${p[0]}` })); });
+  let fi = 0, ti = 0; const log = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const reach = (a, b) => a === b || edges.some(e => e.from === a && reach(e.to, b));
+  const draw = msg => { log.textContent = (msg ? msg + '\n\n' : '') + 'edges:\n' + (edges.length ? edges.map(e => `  #${e.from} -> #${e.to}.in${e.ti}`).join('\n') : '  (none)'); };
+  const go = () => {
+    const f = outs[fi], t = ins[ti]; let r = 'Ok';
+    if (f.n.id === t.n.id) r = 'SameNode'; else if (f.t !== t.t) r = 'TypeMismatch';
+    else if (edges.some(e => e.to === t.n.id && e.ti === t.i)) r = 'InputTaken';
+    else if (cycle && reach(t.n.id, f.n.id)) r = 'WouldCreateCycle';
+    if (r === 'Ok') edges.push({ from: f.n.id, to: t.n.id, ti: t.i });
+    draw(`Connect(${f.label} -> ${t.label})  =  ConnectResult.${r}\n// ${WHY[r]}`);
+  };
+  box.append(selectRow('از خروجی', outs.map(o => o.label), v => { fi = v; }), selectRow('به ورودی', ins.map(o => o.label), v => { ti = v; }),
+    h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', onclick: go }, 'Connect'), h('button', { class: 'btn', type: 'button', onclick: () => { edges.length = 0; draw('از نو.'); } }, 'پاک کن')), log);
+  draw(''); return box;
+}
+const NUM = { id: 1, name: 'Number', i: [], o: [['Value', 'N']] };
+W.graphRules = () => graphSim('🔬 دمو: کدام سیم را <code>Connect</code> می‌پذیرد؟', 'چند سیم امتحان کن: یک خروجی به دو ورودی؛ دو خروجی به یک ورودی؛ نود به خودش؛ عدد به بردار.', [
+  NUM, { id: 2, name: 'Number', i: [], o: [['Value', 'N']] }, { id: 3, name: 'Add', i: [['A', 'N'], ['B', 'N']], o: [['Sum', 'N']] }, { id: 4, name: 'Vec (test only)', i: [], o: [['V', 'V']] }], false);
+W.cycleRules = () => graphSim('🔬 دمو: چرخه را <code>Connect</code> رد می‌کند', 'سه نود Add. اول #1→#2 و #2→#3 را وصل کن، بعد #3→#1 را امتحان کن. ترتیب را عوض کن و ببین چه‌چیز مجاز است.', [
+  { id: 1, name: 'Add', i: [['A', 'N'], ['B', 'N']], o: [['Sum', 'N']] }, { id: 2, name: 'Add', i: [['A', 'N'], ['B', 'N']], o: [['Sum', 'N']] }, { id: 3, name: 'Add', i: [['A', 'N'], ['B', 'N']], o: [['Sum', 'N']] }], true);
+W.guess29a = () => guessWidget('خروجی را حدس بزن', 'var a = g.AddNode(NodeTypes.Number);\\nvar b = g.AddNode(NodeTypes.Number);\\nvar add = g.AddNode(NodeTypes.Add);\\ng.Connect(a.Id, 0, add.Id, 0);\\nvar r = g.Connect(b.Id, 0, add.Id, 0);'.replace(/\\n/g, '\n'), 'مقدار <code>r</code> چیست؟', ['<code>InputTaken</code>', '<code>Ok</code> (سیم دوم جای اولی را می‌گیرد)', '<code>TypeMismatch</code>'], 0, 'هر ورودی یک سیم دارد. دو سیم از یک <i>خروجی</i> به دو ورودی مجاز است (fan-out)، ولی دو سیم در یک <i>ورودی</i> نه. جایگزین‌کردن سیاست UI است (درس ۳۲)، نه مدل.');
+W.kahnSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: Kahn گام‌به‌گام'), hint('نودهای <b>آماده</b> (بدون ورودیِ منتظر) را یکی‌یکی بردار. «سیم برگشتی» را روشن کن تا ببینی چرا چرخه نودها را گیر می‌اندازد.'));
+  const names = { 1: 'Number 2', 2: 'Number 3', 3: 'Add', 4: 'Multiply', 5: 'Output' };
+  const base = [[1, 3], [2, 3], [3, 4], [2, 4], [4, 5]]; let back = false, edges, waiting, ready, order;
+  const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const reset = () => { edges = base.concat(back ? [[4, 3]] : []); waiting = {}; Object.keys(names).forEach(k => { waiting[k] = edges.filter(e => e[1] == k).length; }); ready = Object.keys(names).filter(k => !waiting[k]).map(Number); order = []; show('start'); };
+  const show = msg => { out.textContent = `${msg}\nwaiting = ${JSON.stringify(waiting)}\nready   = [${ready.map(i => names[i]).join(', ')}]\norder   = [${order.map(i => names[i]).join(' , ')}]` + (!ready.length ? (order.length === 5 ? '\n\n✅ همه آمدند: ترتیب معتبر است.' : '\n\n❌ آماده‌ای نمانده ولی نودها مانده‌اند: چرخه! (Sort برمی‌گرداند null)') : ''); };
+  const step = () => { if (!ready.length) return; const n = ready.shift(); order.push(n); edges.filter(e => e[0] === n).forEach(e => { if (--waiting[e[1]] === 0) ready.push(e[1]); }); show('took ' + names[n]); };
+  const cb = h('input', { type: 'checkbox', onchange: () => { back = cb.checked; reset(); } });
+  box.append(h('label', { class: 'row' }, cb, h('span', null, 'سیم برگشتی: Multiply → Add')), h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', onclick: step }, 'گام بعد'), h('button', { class: 'btn', type: 'button', onclick: reset }, 'از نو')), out);
+  reset(); return box;
+};
+W.guess30a = () => guessWidget('خروجی را حدس بزن', 'var five = g.AddNode(NodeTypes.Number, 5);\\nvar mul = g.AddNode(NodeTypes.Multiply);\\ng.Connect(five.Id, 0, mul.Id, 0);   // input B is unplugged\\nGraphEvaluator.Evaluate(g)[(mul.Id, 0)]'.replace(/\\n/g, '\n'), 'خروجی <code>Multiply</code> چیست؟', ['۵ (ورودی B پیش‌فرض ۱ دارد)', '۰ (ورودیِ خالی صفر می‌خواند)', 'استثنا: ورودی B سیم ندارد'], 0, 'پیش‌فرض باید «بی‌اثر» باشد: ۱ برای ضرب، ۰ برای جمع. (تست <code>AnUnpluggedInput_ReadsItsDefault…</code> همین را می‌سنجد؛ با پیش‌فرض ۰ می‌افتد.)');
+W.guess31a = () => guessWidget('کدام ستون؟', 'a (Number) -> b (Add) -> c (Add)\\na -> c            // a second, direct wire into c'.replace(/\\n/g, '\n'), 'نود <code>c</code> در کدام ستون می‌نشیند؟', ['ستون ۲ (طولانی‌ترین مسیر: a→b→c)', 'ستون ۱ (کوتاه‌ترین مسیر: a→c)', 'ستون ۰'], 0, 'اگر ستون ۱ بود، سیم b→c از ستون ۱ به ستون ۱ می‌رفت (بدون گام به راست). طولانی‌ترین مسیر تضمین می‌کند هر سیم از چپ به راست برود.');
+W.anchorSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: لنگر پورت و رشته‌ی مسیر'), hint('نود Number را جابه‌جا کن و ورودی Add را عوض کن. رشته‌ی زیر همان است که <code>Path.Data</code> می‌خورد. «فرهنگ ممیزدار» را روشن کن!'));
+  const NW = 150, HH = 28, RH = 24; const S = { ax: 20, ay: 30, bx: 280, by: 40, port: 0, comma: false };
+  const svg = svgEl('svg', { viewBox: '0 0 460 200', style: 'width:100%;max-width:520px;background:rgba(127,127,127,.08);border-radius:8px;direction:ltr' });
+  const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-all', 'aria-live': 'polite' });
+  const fmt = v => S.comma ? String(v).replace('.', ',') : String(v);
+  const draw = () => {
+    const a = { x: S.ax + NW, y: S.ay + HH + RH * .5 }, b = { x: S.bx, y: S.by + HH + RH * (S.port + .5) }, pull = Math.max(40, Math.abs(b.x - a.x) / 2);
+    svg.replaceChildren(svgEl('rect', { x: S.ax, y: S.ay, width: NW, height: HH + RH, rx: 4, fill: '#3a404b' }), svgEl('rect', { x: S.bx, y: S.by, width: NW, height: HH + RH * 2, rx: 4, fill: '#3a404b' }),
+      svgEl('path', { d: `M ${a.x},${a.y} C ${a.x + pull},${a.y} ${b.x - pull},${b.y} ${b.x},${b.y}`, stroke: '#7fb6ff', 'stroke-width': 2, fill: 'none' }),
+      svgEl('circle', { cx: a.x, cy: a.y, r: 5, fill: '#e0a458' }), svgEl('circle', { cx: b.x, cy: b.y, r: 5, fill: '#e0a458' }));
+    const d = `M ${fmt(a.x)},${fmt(a.y)} C ${fmt(a.x + pull)},${fmt(a.y)} ${fmt(b.x - pull)},${fmt(b.y)} ${fmt(b.x)},${fmt(b.y)}`;
+    out.textContent = `anchor(out) = (x + NodeWidth, y + Header + Row*(0+0.5)) = (${a.x}, ${a.y})\nanchor(in ${S.port}) = (x, y + Header + Row*(${S.port}+0.5)) = (${b.x}, ${b.y})\npull = max(40, |dx|/2) = ${pull}\n\n${d}` + (S.comma ? '\n\n❌ ممیز «,» با جداکننده‌ی اعداد قاطی شد؛ WPF این مسیر را نمی‌خواند. راه‌حل: InvariantCulture.' : '');
+  };
+  box.append(svg, sliderRow('Number: x', 0, 100, 0.5, S.ax, v => { S.ax = v; draw(); }), sliderRow('Number: y', 0, 120, 1, S.ay, v => { S.ay = v; draw(); }), sliderRow('Add: x', 200, 300, 0.5, S.bx, v => { S.bx = v; draw(); }),
+    selectRow('ورودی Add', ['0 (A)', '1 (B)'], v => { S.port = v; draw(); }), h('label', { class: 'row' }, h('input', { type: 'checkbox', onchange: e => { S.comma = e.target.checked; draw(); } }), h('span', null, 'فرهنگ ممیزدار (مثل de-DE)')), out);
+  draw(); return box;
+};
+W.dragSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: <code>DragDelta</code> و <code>MoveBy</code>'), hint('سرایند نود آبی را بکش (یا با اسلایدرها). «قفل گوشه» را خاموش کن و نود را به چپ ببر: مختصات منفی می‌شود.'));
+  const S = { x: 160, y: 50, clamp: true, dx: 0, dy: 0 };
+  const svg = svgEl('svg', { viewBox: '0 0 420 180', style: 'width:100%;max-width:480px;background:rgba(127,127,127,.08);border-radius:8px;touch-action:none;direction:ltr' });
+  const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const move = (dx, dy) => { S.dx = dx; S.dy = dy; S.x = S.clamp ? Math.max(0, S.x + dx) : S.x + dx; S.y = S.clamp ? Math.max(0, S.y + dy) : S.y + dy; draw(); };
+  const draw = () => {
+    const a = { x: 100, y: 40 }, b = { x: S.x, y: S.y + 28 + 12 }, pull = Math.max(40, Math.abs(b.x - a.x) / 2);
+    const head = svgEl('rect', { x: S.x, y: S.y, width: 100, height: 28, rx: 4, fill: '#5aa9ff', style: 'cursor:move' });
+    let last = null;
+    head.addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; try { head.setPointerCapture(e.pointerId); } catch (x) { /* jsdom */ } });
+    head.addEventListener('pointermove', e => { if (!last) return; const r = svg.getBoundingClientRect(), k = r.width ? 420 / r.width : 1; move((e.clientX - last[0]) * k, (e.clientY - last[1]) * k); last = [e.clientX, e.clientY]; });
+    head.addEventListener('pointerup', () => { last = null; });
+    svg.replaceChildren(svgEl('rect', { x: 10, y: 20, width: 90, height: 48, rx: 4, fill: '#3a404b' }), svgEl('path', { d: `M ${a.x},${a.y} C ${a.x + pull},${a.y} ${b.x - pull},${b.y} ${b.x},${b.y}`, stroke: '#7fb6ff', 'stroke-width': 2, fill: 'none' }),
+      svgEl('rect', { x: S.x, y: S.y, width: 100, height: 52, rx: 4, fill: '#3a404b' }), head);
+    out.textContent = `DragDelta: HorizontalChange = ${S.dx.toFixed(1)}, VerticalChange = ${S.dy.toFixed(1)}\nMoveBy:   X = ${S.clamp ? 'Math.Max(0, X + dx)' : 'X + dx'} = ${S.x.toFixed(1)},   Y = ${S.y.toFixed(1)}\n` + (S.x < 0 || S.y < 0 ? '❌ نود از بوم بیرون رفت (دیگر با اسکرول پیدا نمی‌شود).' : '✅ سیم هم دنبال می‌آید: PropertyChanged ← Refresh.');
+  };
+  box.append(svg, h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => move(-40, 0) }, '◀ ۴۰'), h('button', { class: 'btn', type: 'button', onclick: () => move(40, 0) }, '۴۰ ▶')),
+    h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: true, onchange: e => { S.clamp = e.target.checked; } }), h('span', null, 'قفل گوشه (MoveBy)')), out);
+  draw(); return box;
+};
+W.order32 = () => orderWidget('مرتب کن: رها کردن سیم روی پورت', 'کاربر روی یک پورت می‌فشارد، می‌کشد و رها می‌کند. شش کار را به ترتیب بچین (چند ترتیب معتبر است).', [
+  { id: 'bw', t: 'Vm.BeginWire(port);' }, { id: 'cap', t: 'CaptureMouse();' }, { id: 'mv', t: 'Vm.MoveWire(ToPoint2(e.GetPosition(Surface)));' },
+  { id: 'ht', t: 'var hit = VisualTreeHelper.HitTest(Surface, pos)?.VisualHit;' }, { id: 'rel', t: 'ReleaseMouseCapture();' }, { id: 'ew', t: 'Vm.EndWire(hit?.DataContext as PortViewModel);' }],
+  [['bw', 'mv', 'سیم باید شروع شده باشد تا حرکت دهد.'], ['cap', 'mv', 'اول موس را بگیر تا حرکت‌ها به تو برسند.'], ['mv', 'ht', 'اول کشیده می‌شود، بعد رها.'], ['mv', 'rel', 'رها کردن بعد از حرکت.'], ['ht', 'ew', 'مقصد را پیدا کن، بعد به ViewModel بگو.'], ['rel', 'ew', 'موس را پیش از پایان ژست رها کن.']]);
+W.guess32a = () => guessWidget('خروجی را حدس بزن', '<!-- the wire in the air, moved ABOVE the nodes layer, WITHOUT IsHitTestVisible=\"False\" -->\\n<Path Data=\"{Binding PendingPath}\" Stroke=\"Blue\" />\\n// the user drops the wire exactly on an input port.'.replace(/\\n/g, '\n'), 'پیام وضعیت چه می‌شود؟', ['«dropped on nothing»: HitTest خودِ سیم را برمی‌گرداند، نه پورت', '«Connected.»', 'برنامه استثنا می‌دهد'], 0, 'انتهای سیم در هوا زیر نشانگر است و اگر بالای نودها باشد، <b>بالاترین</b> عنصر در آن نقطه می‌شود. <code>DataContext</code>اش <code>GraphViewModel</code> است، نه <code>PortViewModel</code>؛ پس مقصد <code>null</code> است. (در برنامه‌ی ما سیم زیر نودهاست و <code>IsHitTestVisible="False"</code> دارد؛ این از منطق HitTest است، روی ویندوز دیده نشد ⚠.)');
+W.caseSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: نوع سومی از راه می‌رسد (<code>string</code>)'), hint('سه طراحی برای «عدد یا بردار». دکمه را بزن و ببین هر طراحی در <code>switch</code>های قدیمی چه می‌گوید. (دو هشدار اول را خودم با کامپایلر دیدم.)'));
+  const D = [
+    ['کلاس پایه‌ی باز', 'switch (b) { NumberValue => …, VectorValue => …, _ => throw … }', 'همه‌ی switchها یک <code>_</code> دارند (وگرنه CS8509 درباره‌ی «_»)؛ <code>StringValue</code> تازه بی‌صدا به <code>_</code> می‌رود: خطا در اجرا.'],
+    ['union', 'v switch { double => …, Vector3 => … }', 'هشدار <b>CS8509</b> در هر switch: «الگوی <code>string</code> پوشش داده نشده». فهرست جاهای لازم در زمان کامپایل.'],
+    ['object', 'o switch { double => …, Vector3 => …, _ => … }', 'کامپایلر هیچ نمی‌داند. هر نوع دیگری می‌تواند وارد شود؛ خطا در اجرا (یا هرگز).']];
+  const out = h('div', { class: 'fb', 'aria-live': 'polite' }, 'یک طراحی را انتخاب کن و دکمه را بزن.'); let k = 0;
+  box.append(selectRow('طراحی', D.map(d => d[0]), v => { k = v; out.innerHTML = ''; }), h('button', { class: 'btn pri', type: 'button', onclick: () => { out.innerHTML = `<pre class="log" style="direction:ltr;text-align:left">${D[k][1]}</pre><p>${D[k][2]}</p>`; } }, 'نوع <string> را اضافه کن'), out);
+  return box;
+};
+W.guess33a = () => guessWidget('خروجی را حدس بزن', 'PortValue p = new Vector3(1, 2, 3);\\nConsole.WriteLine(p.Number);'.replace(/\\n/g, '\n'), 'چه می‌شود؟', ['<code>InvalidOperationException</code> («Expected a Number…»)', 'چاپ می‌شود ۰', 'خطای کامپایل: <code>p</code> نوع <code>double</code> نیست'], 0, '<code>Number</code> در همه‌ی حالت‌ها کامپایل می‌شود (ویژگی روی union است) و در اجرا حالت را می‌سنجد. چون <code>Connect</code> قبلاً نوع‌ها را سنجیده، رسیدن بردار به ورودی عددی باگ است و باید بلند بگوید.');
+W.guess33b = () => guessWidget('خروجی را حدس بزن', 'PortValue none = default;\\nstring s = none switch { double d => \"n\", Vector3 v => \"v\" };   // no null arm'.replace(/\\n/g, '\n'), 'چه می‌شود؟', ['<code>SwitchExpressionException</code> در اجرا، بدون هشدار کامپایل (آزموده‌ام)', 'هشدار CS8509 هنگام کامپایل', '<code>s</code> برابر «n» می‌شود'], 0, 'union یک struct است: <code>default</code> هیچ حالتی ندارد. برای حالت‌های غیرتهی کامپایلر شاخه‌ی <code>null</code> نمی‌خواهد، ولی اجرا می‌افتد. برای همین <code>ToString</code> ما <code>null =&gt; "(empty)"</code> دارد.');
 
 /* quiz */
 function quizView(L) {

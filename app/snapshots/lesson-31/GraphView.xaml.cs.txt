@@ -1,0 +1,8 @@
+using System.Windows.Controls;
+
+namespace TreeMaker.Controls;
+
+public partial class GraphView : UserControl
+{
+    public GraphView() => InitializeComponent(); // no DataContext line: the window hands the GraphViewModel down
+}

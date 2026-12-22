@@ -1,0 +1,88 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using TreeMaker.Graph;
+
+namespace TreeMaker.ViewModels;
+
+/// <summary>One socket on a node. Plain: it never changes, only its position does (and that comes from the node). Added in lesson 31.</summary>
+public sealed class PortViewModel(NodeViewModel node, PortDef def, int index, bool isInput)
+{
+    public NodeViewModel Node { get; } = node;
+    public string Name { get; } = def.Name;
+    public PortType Type { get; } = def.Type;
+    public int Index { get; } = index;
+    public bool IsInput { get; } = isInput;
+
+    public Point2 Anchor => IsInput ? GraphGeometry.InputAnchor(Node.X, Node.Y, Index) : GraphGeometry.OutputAnchor(Node.X, Node.Y, Index);
+}
+
+public partial class NodeViewModel : ObservableObject
+{
+    public NodeViewModel(Node node, Point2 position)
+    {
+        Id = node.Id;
+        Caption = node.Type == NodeTypes.Number ? $"Number = {node.Value:G}" : node.Type.Name;
+        X = position.X;
+        Y = position.Y;
+        Inputs = node.Type.Inputs.Select((p, i) => new PortViewModel(this, p, i, isInput: true)).ToList();
+        Outputs = node.Type.Outputs.Select((p, i) => new PortViewModel(this, p, i, isInput: false)).ToList();
+    }
+
+    public int Id { get; }
+    public string Caption { get; }
+    public IReadOnlyList<PortViewModel> Inputs { get; }
+    public IReadOnlyList<PortViewModel> Outputs { get; }
+
+    [ObservableProperty]
+    public partial double X { get; set; } // canvas position; the View moves the node when it changes
+
+    [ObservableProperty]
+    public partial double Y { get; set; }
+}
+
+public partial class EdgeViewModel : ObservableObject
+{
+    public EdgeViewModel(PortViewModel from, PortViewModel to)
+    {
+        From = from;
+        To = to;
+        Refresh();
+    }
+
+    public PortViewModel From { get; }
+    public PortViewModel To { get; }
+
+    [ObservableProperty]
+    public partial string PathData { get; set; } = ""; // the curve, as text; Path.Data converts it
+
+    public bool Touches(NodeViewModel node) => From.Node == node || To.Node == node;
+
+    public void Refresh() => PathData = GraphGeometry.Wire(From.Anchor, To.Anchor);
+}
+
+/// <summary>The editor's state. Reads a NodeGraph once; the next lesson makes it change the graph.</summary>
+public sealed class GraphViewModel
+{
+    public ObservableCollection<NodeViewModel> Nodes { get; } = [];
+    public ObservableCollection<EdgeViewModel> Edges { get; } = [];
+
+    public GraphViewModel(NodeGraph graph)
+    {
+        var places = GraphLayout.Place(graph);
+        foreach (var node in graph.Nodes)
+        {
+            var vm = new NodeViewModel(node, places[node.Id]);
+            vm.PropertyChanged += OnNodePropertyChanged; // a moving node must drag its wires along
+            Nodes.Add(vm);
+        }
+        foreach (var e in graph.Edges)
+            Edges.Add(new EdgeViewModel(Nodes.Single(n => n.Id == e.FromNode).Outputs[e.FromPort], Nodes.Single(n => n.Id == e.ToNode).Inputs[e.ToPort]));
+    }
+
+    private void OnNodePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(NodeViewModel.X) or nameof(NodeViewModel.Y))) return;
+        foreach (var edge in Edges.Where(x => x.Touches((NodeViewModel)sender!))) edge.Refresh();
+    }
+}

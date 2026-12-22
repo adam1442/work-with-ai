@@ -258,3 +258,30 @@
 - ✅ GitHub Pages: از شاخه‌ی `main` و پوشه‌ی ریشه با API رسمی GitHub فعال شد (`build_type: legacy`)؛ نشانی: https://adam1442.github.io/work-with-ai/ . 🧪 باز شدن صفحه پس از ساخت باید دستی دیده شود (ساخت چند دقیقه طول می‌کشد).
 - SDK: `11.0.101` با `dotnet-install.sh --channel 11.0`.
 
+
+## درس ۲۹ (مدل گراف)
+- ✅ Microsoft Learn «Records» (`builtin-types/record`): رکورد، مقایسه‌ی مقداری، `with` (در درس ۲۸ خوانده شده بود؛ این‌جا فقط به کار رفت).
+- ⚠ صفحه‌ی «Collection expressions» جدا باز نشد؛ `[..]` برای `IReadOnlyList<T>` در همین SDK (11.0.101) کامپایل شد.
+- ✅ اجرای واقعی: ۱۴۲ تست؛ جهش (حذف `InputTaken`) دو تست را شکست.
+
+## درس ۳۰ (ارزیابی گراف)
+- ✅ Wikipedia «Topological sorting» (https://en.wikipedia.org/wiki/Topological_sorting): الگوریتم Kahn، زمان *O(V+E)*، «ترتیب وجود دارد اگر و تنها اگر گراف جهت‌دار بدون چرخه باشد».
+- ✅ اجرای واقعی: ۱۵۰ تست؛ چهار جهش (Sort، پیش‌فرض ضرب، چرخه، Clamp) هرکدام تست مربوط را شکست.
+- ⚠ هزینه‌ی `Sort` در هر `Connect` برای گراف‌های بزرگ اندازه‌گیری نشد.
+
+## درس ۳۱ (ویرایشگر ۱)
+- ✅ Microsoft Learn «Path Markup Syntax» (https://learn.microsoft.com/en-us/dotnet/desktop/wpf/graphics-multimedia/path-markup-syntax): `M` (حرف بزرگ = مطلق) و دستور Bezier مکعبی.
+- ⚠ `ItemsControl` با `ItemsPanel=Canvas` و `ItemContainerStyle` روی `ContentPresenter` و تبدیل خودکار متن به `Geometry` در Binding: الگوی رایج WPF؛ صفحه‌ی رسمی جدا بررسی نشد. WPF اجرا نشد.
+- ✅ اجرای واقعی (Core): ۱۵۷ تست؛ جهش‌ها (`Max→Min`، `InvariantCulture`) تست مربوط را شکستند. `dotnet build` برنامه‌ی WPF روی لینوکس با `EnableWindowsTargeting` ۰ خطا/۰ هشدار.
+
+## درس ۳۲ (ویرایشگر ۲)
+- ✅ Microsoft Learn `Thumb.DragDelta` (https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.primitives.thumb.dragdelta): Thumb با فشردن دکمه focus و capture می‌گیرد؛ `HorizontalChange`/`VerticalChange`.
+- ✅ Microsoft Learn `UIElement.CaptureMouse` (https://learn.microsoft.com/en-us/dotnet/api/system.windows.uielement.capturemouse): عنصر باید فعال باشد.
+- ✅ Microsoft Learn `VisualTreeHelper.HitTest` (https://learn.microsoft.com/en-us/dotnet/api/system.windows.media.visualtreehelper.hittest): `HitTest(Visual, Point)`، ویژگی `VisualHit`.
+- ✅ اجرای واقعی (Core): ۱۶۴ تست؛ سه جهش (جهت، `Edges.Remove`، Clamp) تست مربوط را شکستند. 🧪 ژست‌های موس روی ویندوز دیده نشد.
+
+## درس ۳۳ (union)
+- ✅ Microsoft Learn «Union types» (https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/union) و آموزش «Explore union types in C#» (https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/tutorials/unions): `union`، تبدیل ضمنی، `switch` فراگیر، ذخیره در `object?` (boxing)، C# 15 پیش‌فرض `net11.0`.
+- ✅ .NET Blog «Announcing .NET 11»: C# 15 و unionها؛ ⚠ ادعای پشتیبانی `System.Text.Json` از union آزموده نشد.
+- ✅ آزمایش خودم (SDK 11.0.101): `switch` دوحالته روی union سه‌حالته ← `CS8509` با «الگوی string پوشش داده نشده»؛ همان روی کلاس پایه‌ی باز ← `CS8509` با «_»؛ `default(PortValue)` ← `Value == null` و `ToString` بدون شاخه‌ی `null` ← `SwitchExpressionException` بدون هشدار کامپایل.
+- ✅ اجرای واقعی: ۱۷۲ تست؛ هر پنج پاسخ تمرین‌های ۲۹ تا ۳۳ روی کپی موقت سبز شد.

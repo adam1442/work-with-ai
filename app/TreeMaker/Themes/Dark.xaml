@@ -6,4 +6,8 @@
     <SolidColorBrush x:Key="Brush.Text" Color="#E6E6E6" />
     <SolidColorBrush x:Key="Brush.Accent" Color="#5AA9FF" />
     <SolidColorBrush x:Key="Brush.Muted" Color="#9AA0A6" />
+    <SolidColorBrush x:Key="Brush.Node" Color="#2B2F37" />
+    <SolidColorBrush x:Key="Brush.NodeHeader" Color="#3A404B" />
+    <SolidColorBrush x:Key="Brush.Wire" Color="#7FB6FF" />
+    <SolidColorBrush x:Key="Brush.Port" Color="#E0A458" />
 </ResourceDictionary>

@@ -13,7 +13,8 @@ public class BindingPathTests
     [Fact]
     public void EveryBindingInTheAppXaml_NamesARealViewModelProperty()
     {
-        var known = typeof(SceneViewModel).GetProperties().Select(p => p.Name).ToHashSet();
+        var known = new[] { typeof(SceneViewModel), typeof(GraphViewModel), typeof(NodeViewModel), typeof(EdgeViewModel), typeof(PortViewModel) }
+            .SelectMany(t => t.GetProperties()).Select(p => p.Name).ToHashSet(); // a path is checked against ANY ViewModel (lesson 31)
         var missing = XamlResourceTests.AppXaml().SelectMany(FirstPaths).Distinct().Where(p => !known.Contains(p));
         Assert.Empty(missing);
     }

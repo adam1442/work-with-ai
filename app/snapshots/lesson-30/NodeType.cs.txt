@@ -1,0 +1,20 @@
+namespace TreeMaker.Graph;
+
+public enum PortType { Number, Vector3 }
+
+public sealed record PortDef(string Name, PortType Type, double Default = 0); // Default: what an unplugged input reads (lesson 30)
+
+/// <summary>What a kind of node looks like: its name, its ports and (lesson 30) how it computes. Added in lesson 29.</summary>
+public sealed record NodeType(string Name, IReadOnlyList<PortDef> Inputs, IReadOnlyList<PortDef> Outputs, Func<double, double[], double>? Compute = null);
+
+public static class NodeTypes
+{
+    private static readonly PortDef[] NoPorts = [];
+
+    public static readonly NodeType Number = new("Number", NoPorts, [new("Value", PortType.Number)], Compute: (value, _) => value);
+    public static readonly NodeType Add = new("Add", [new("A", PortType.Number), new("B", PortType.Number)], [new("Sum", PortType.Number)], Compute: (_, i) => i[0] + i[1]);
+    public static readonly NodeType Multiply = new("Multiply", [new("A", PortType.Number, 1), new("B", PortType.Number, 1)], [new("Product", PortType.Number)], Compute: (_, i) => i[0] * i[1]); // unplugged = 1, so it does not zero the result
+    public static readonly NodeType Output = new("Output", [new("Depth", PortType.Number, 4), new("Spread", PortType.Number, 30)], NoPorts); // defaults = GrowthSettings
+
+    public static readonly IReadOnlyList<NodeType> All = [Number, Add, Multiply, Output];
+}

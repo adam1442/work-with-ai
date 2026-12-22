@@ -1,0 +1,20 @@
+namespace TreeMaker.Graph;
+
+public enum PortType { Number, Vector3 }
+
+public sealed record PortDef(string Name, PortType Type);
+
+/// <summary>What a kind of node looks like: its name and its ports. Data only, like Material. Added in lesson 29.</summary>
+public sealed record NodeType(string Name, IReadOnlyList<PortDef> Inputs, IReadOnlyList<PortDef> Outputs);
+
+public static class NodeTypes
+{
+    private static readonly PortDef[] NoPorts = [];
+
+    public static readonly NodeType Number = new("Number", NoPorts, [new("Value", PortType.Number)]);
+    public static readonly NodeType Add = new("Add", [new("A", PortType.Number), new("B", PortType.Number)], [new("Sum", PortType.Number)]);
+    public static readonly NodeType Multiply = new("Multiply", [new("A", PortType.Number), new("B", PortType.Number)], [new("Product", PortType.Number)]);
+    public static readonly NodeType Output = new("Output", [new("Depth", PortType.Number), new("Spread", PortType.Number)], NoPorts);
+
+    public static readonly IReadOnlyList<NodeType> All = [Number, Add, Multiply, Output];
+}
