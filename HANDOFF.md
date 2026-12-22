@@ -40,7 +40,7 @@
 1. **اجرای WPF + OpenGL روی ویندوز:** ساخت context 3.3، مثلث‌های درس ۳، مکعب و **کامپایل شیدر نور** (`LitVertex/LitFragment`) و جهت‌های واقعی نور. ممکن است نیاز به قرینه‌کردن علامت `uToLight` باشد (در درس خطای رایج آمده).
 2. سایت فقط در **jsdom** (بدون WebGL/Canvas واقعی) اجرا شد: بدون خطای JS، همه‌ی درس‌ها رندر می‌شوند، ویجت‌ها و کوییز جواب می‌دهند، متن خروجی ویجت‌ها با ریاضی دستی چک شد. **ظاهر واقعی، Canvas دوبعدی ویجت `modelOrder`، RTL، تم روشن و اندازه‌ی موبایل در مرورگر واقعی دیده نشد.** (F12 ← Console روی `file://`.)
 3. فونت‌ها هنوز داخل مخزن نیستند (`assets/fonts/README.md`).
-4. لینک zip بعد از push: `https://github.com/adam1442/work-with-ai/archive/refs/heads/main.zip`.
+4. ✅ (بعد از push بررسی شد) لینک zip `https://github.com/adam1442/work-with-ai/archive/refs/heads/main.zip` کد HTTP 200 داد؛ محتوای zip باز نشد.
 5. صفحه‌ی Khronos (403) و Microsoft Learn برای `global.json` باز نشد (⚠ در SOURCES).
 6. `dotnet build` بدون `-p:EnableWindowsTargeting=true` روی ویندوز؛ روی لینوکس فقط با آن.
 
