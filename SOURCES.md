@@ -1,0 +1,54 @@
+# SOURCES.md — منابع و وضعیت تأیید
+
+برچسب‌ها: ✅ در همین اجرا باز و خوانده شد · ⚠ از حافظه یا منبع دست‌دوم، تأیید نشده · 🧪 فقط با ساخت/اجرای واقعی قابل تأیید است.
+
+## نسخه‌ی پکیج‌ها (pin‌شده در `app/TreeMaker/TreeMaker.csproj`)
+| پکیج | نسخه | وضعیت | منبع |
+|---|---|---|---|
+| OpenTK.GLWpfControl | 4.3.6 | ✅ آخرین نسخه‌ی پایدار در صفحه‌ی NuGet (۲۰۲۶/۰۲/۲۸). نسخه‌های 4.3.5 و 4.3.0 با برچسب «critical bugs» deprecated هستند؛ 5.0.0-pre.1 پیش‌انتشار است و استفاده نشد. | https://www.nuget.org/packages/OpenTK.GLWpfControl |
+| OpenTK | 4.9.4 | ✅ وابستگی GLWpfControl 4.3.6 بازه‌ی `>= 4.9.4 && < 5.0.0` است. | همان صفحه |
+| CommunityToolkit.Mvvm | 8.4.2 | ✅ آخرین نسخه‌ی پایدار در NuGet (۲۰۲۶/۰۳/۲۵). ✅ restore و build روی `net11.0-windows` با SDK 11.0.101 بدون خطا و هشدار انجام شد (اجرا نشد؛ هنوز در کد استفاده نمی‌شود). | https://www.nuget.org/packages/CommunityToolkit.Mvvm |
+| OpenTK.Mathematics (پروژه‌ی تست) | 4.9.4 | ✅ در API رسمی NuGet هست؛ همان نسخه‌ی OpenTK. restore و تست روی لینوکس کار کرد. | https://www.nuget.org/packages/OpenTK.Mathematics |
+| xunit.v3.mtp-v2 | 4.0.4 | ✅ آخرین نسخه‌ی پایدار xunit.v3 در API رسمی NuGet (`v3-flatcontainer/xunit.v3/index.json`)؛ قالب رسمی `xunit.v3.templates@4.0.4` همین پکیج را در csproj گذاشت. | https://www.nuget.org/packages/xunit.v3 |
+
+## .NET 11 و C# 15
+- ✅ C# 15 پیش‌فرض پروژه‌هایی است که `net11.0` را هدف می‌گیرند؛ ویژگی‌ها: extension indexers، labeled break/continue، closed hierarchies، collection expression arguments، union types؛ «memory safety» نیاز به `LangVersion=preview` دارد. https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15 (فقط خلاصه‌ی نتیجه‌ی جست‌وجو خوانده شد، نه کل صفحه.)
+- ✅ (اجرای ۲) `releases-index.json` رسمی مایکروسافت کانال 11.0 را «active / sts» با آخرین SDK برابر **11.0.101** نشان می‌دهد؛ SDK با `dotnet-install.sh --version 11.0.101` نصب و `dotnet build` واقعی اجرا شد.
+- ⚠ تاریخ انتشار .NET 11 (۱۰ نوامبر ۲۰۲۶) و پشتیبانی STS از **منابع دست‌دوم** (devopen.io، techtimes.com) آمده؛ قبل از اتکا به آن https://dotnet.microsoft.com/download/dotnet/11.0 را ببین.
+- ✅ (اجرای ۲) با SDK 11.0.101 روی لینوکس: `dotnet build app/TreeMaker/TreeMaker.csproj -p:EnableWindowsTargeting=true` ← ۰ خطا، ۰ هشدار.
+
+## درس ۱
+- ✅ GLWpfControl: `Start(GLWpfControlSettings)`، رویداد `Render` از نوع `Action<TimeSpan>`، «Bind to Render only after Start»، و ویژگی‌های `FrameBufferWidth/Height` (پیکسل واقعی فریم‌بافر؛ برای `glViewport`)، همچنین `RenderContinuously`. https://github.com/opentk/GLWpfControl (README، `GLWpfControl.cs`، RELEASE_NOTES.md)
+- ✅ فضای نام XAML `clr-namespace:OpenTK.Wpf;assembly=GLWpfControl`: از مثال رسمی/ایشو در مخزن GLWpfControl.
+- ✅ OpenTK: `GL.ClearColor`، `GL.Clear`، ساخت، کامپایل و لینک شیدر، `GL.GetShader/GetProgram`، `GetShaderInfoLog/GetProgramInfoLog`، VBO/VAO، `GL.VertexAttribPointer`، `GL.DrawArrays`، `GL.Viewport`. https://opentk.net/learn/chapter1/2-hello-triangle.html
+- ⚠ «ساخت شیدر در OpenGL به context فعال نیاز دارد» و «در core profile بدون VAO چیزی رسم نمی‌شود» (مورد دوم در صفحه‌ی بالا هم آمده ✅). مرجع تکمیلی پیشنهادی: https://www.khronos.org/opengl/wiki/Shader_Compilation و https://www.khronos.org/opengl/wiki/Vertex_Specification — این دو صفحه در این اجرا باز نشدند.
+- 🧪 اینکه `MajorVersion=3, MinorVersion=3` در GLWpfControlSettings یک context با GLSL 330 می‌سازد روی GPU شما: اجرا نشد.
+
+## درس ۲
+- ✅ OpenTK ماتریس‌ها را **سطری (row-major)** نگه می‌دارد؛ ضرب ترکیبی از چپ به راست `model * view * projection`؛ `GL.UniformMatrix4(location, true, ref m)` و `gl_Position = vec4(aPos,1.0) * uMatrix`; `MathHelper.DegreesToRadians`. https://opentk.net/learn/chapter1/7-transformations.html
+- ✅ (اجرای ۲) `Matrix4.CreatePerspectiveFieldOfView(fovy, aspect, near, far)` در صفحه‌ی coordinate-systems آموزش OpenTK آمده است؛ `Matrix4.LookAt(Vector3, Vector3, Vector3)` با build واقعی کامپایل شد و تست `View_PutsTargetStraightAheadAtDistance` ثابت کرد هدف در فضای View در `(0,0,-Distance)` است. (صفحه‌ی camera آموزش، که LookAt را توضیح می‌دهد، باز نشد.)
+- ✅/⚠ (اجرای ۲) «LookAt وقتی جهت نگاه با up موازی است»: با `Pitch = MathF.PI/2` اجرا شد و ماتریس **NaN نشد** (مقدار float دقیقاً موازی نیست؛ ماتریس متناهی ولی از نظر عددی ناپایدار است و جهت «راست» دوربین به خطای گرد‌کردن بستگی دارد). پس عبارت درس ۲ و کوییزش («خراب می‌شود») درست ولی سخت‌گیرانه است؛ دلیل محدودکردن Pitch همچنان معتبر است. در درس‌ها بازنویسی نشد.
+- دموی WebGL در سایت ماتریس‌های **ستونی** (قرارداد gl-matrix/WebGL) دارد، نه سطری مثل OpenTK. سایت همین تفاوت را صریح می‌گوید.
+
+## ابزارهای سایت
+- WebGL 1: https://registry.khronos.org/webgl/specs/latest/1.0/ ⚠ (از حافظه؛ API استفاده‌شده ساده و پایدار است: `createShader`، `shaderSource`، `compileShader`، `getShaderParameter`، `createProgram`، `linkProgram`، `drawArrays`).
+
+## درس ۳
+- ✅ OpenTK Transformations (بازخوانی کامل): `Matrix4.CreateTranslation/CreateScale/CreateRotationZ`، `vec *= trans`، ماتریس سطری، `w=1` نقطه و `w=0` جهت، `MathHelper.DegreesToRadians`، گیمبال‌لاک. https://opentk.net/learn/chapter1/7-transformations.html
+- ⚠→✅ **ناهماهنگی خود آموزش OpenTK:** متن می‌گوید ماتریس‌ها را «از راست به چپ» بخوان، ولی کد آن (`vec *= trans`، `rotation * scale`) بردار **سطری** است. در درس با تست اجراشده حل شد: `p * s * t` ← ۳ و `p * t * s` ← ۴؛ یعنی ماتریس چپ‌تر اول اعمال می‌شود.
+- ✅ `Matrix4.CreateRotationY` با زاویه‌ی ۹۰° نقطه‌ی (1,0,0) را به (0,0,-1) می‌برد (تست `Yaw90_TurnsPlusXIntoMinusZ`، اجراشده).
+- ✅ OpenTK Coordinate Systems: model/view/projection، دستگاه راست‌دست، دوربین به سمت -Z، `CreatePerspectiveFieldOfView`، `vec4 * model * view * projection`. https://opentk.net/learn/chapter1/8-coordinate-systems.html
+- ✅ xUnit.net v3 Getting Started: پروژه‌ی `OutputType=Exe`، `dotnet run`، `[Fact]/[Theory]`، `dotnet test` با Microsoft Testing Platform. https://xunit.net/docs/getting-started/v3/getting-started
+- ✅ اجرای واقعی: `dotnet test --project app/TreeMaker.Tests` و `dotnet run --project app/TreeMaker.Tests`، هر دو روی لینوکس سبز.
+- ⚠ مستند Microsoft Learn درباره‌ی `global.json` (`"test": {"runner": "Microsoft.Testing.Platform"}`) باز نشد؛ فایل را قالب رسمی `xunit3` ساخت و کار کرد.
+- ⚠ «ProjectReference از پروژه‌ی net11.0 به net11.0-windows روی لینوکس نمی‌شود»: استدلال بر پایه‌ی اینکه WPF روی لینوکس نیست؛ پیام خطای دقیق آزموده نشد.
+- ⚠ نام `Transform` ممکن است با `System.Windows.Media.Transform` در فایل‌های دارای آن using ابهام بسازد؛ در پروژه رخ نداد (از حافظه).
+
+## درس ۴
+- ✅ OpenTK Element Buffer Objects: `GL.DrawElements(PrimitiveType.Triangles, indices.Length, DrawElementsType.UnsignedInt, 0)`؛ «اتصال element array buffer فقط وقتی VAO فعال است؛ VAO مالک آن شکاف است». https://opentk.net/learn/chapter1/3-element-buffer-objects.html
+- ✅ OpenTK Basic Lighting: ambient + diffuse، `max(dot(norm, lightDir), 0.0)`، ماتریس نرمال = ترانهاده‌ی وارون بخش بالا-چپ ماتریس مدل (برای مقیاس غیریکنواخت). https://opentk.net/learn/chapter2/2-basic-lighting.html
+- ✅ اجرای واقعی: ۱۵ تست روی `Primitives.Cube` و دوربین و Transform سبز؛ شامل «۲۴ رأس و ۳۶ ایندکس»، «نرمال‌ها واحد»، «جهت مثلث با نرمال ذخیره‌شده یکی است».
+- ✅ `GL.Uniform3(int, Vector3)` در OpenTK 4.9.4 کامپایل شد (فراخوانی اجرا نشد).
+- ⚠ Khronos Vertex Specification: خطای HTTP 403؛ ادعای «VAO وضعیت element array buffer را نگه می‌دارد» از آموزش OpenTK آمده نه Khronos.
+- ⚠ «وجه جلو در OpenGL به‌صورت پیش‌فرض پادساعت‌گرد است»: از حافظه. culling روشن نشد؛ تست فقط هم‌جهتی با نرمال ذخیره‌شده را می‌سنجد.
+- 🧪 شیدرهای `LitVertex/LitFragment` روی GPU کامپایل/اجرا نشدند (لینوکس بدون WPF/GL)؛ GLSL از روی آموزش OpenTK نوشته و هماهنگ با ضرب سطری ماتریس شد.

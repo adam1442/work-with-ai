@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+# Never commit secrets: tokens, keys, .env files
+.env
+*.pem
+*.token
+TestResults/
