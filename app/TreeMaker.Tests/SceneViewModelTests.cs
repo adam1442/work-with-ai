@@ -140,4 +140,17 @@ public class SceneViewModelTests
 
         Assert.Equal(new[] { "CubeHeight" }, names);
     }
+
+    [Fact]
+    public void DarkTheme_IsTheDefault_AndChangingItIsAnnounced()
+    {
+        var vm = new SceneViewModel();
+        var names = new List<string?>();
+        vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
+
+        vm.IsDarkTheme = false;
+
+        Assert.Equal(new[] { "IsDarkTheme" }, names);
+        Assert.True(new SceneViewModel().IsDarkTheme);
+    }
 }

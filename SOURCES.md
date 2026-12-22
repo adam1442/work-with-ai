@@ -126,3 +126,32 @@
 ## ابزارهای سایت (اجرای ۵)
 - ✅ `node tools/check-site.mjs`: درس‌های ۹ تا ۱۱ هم هر خط کدشان را در `/app` یا snapshot پیدا می‌کنند (شامل `SceneViewModel.g.cs.txt`).
 - ✅ jsdom (۵۹ بررسی تعاملی، خارج از مخزن): درس‌های ۱ تا ۱۱ بدون خطای JS باز می‌شوند؛ `convSim`، `genSim`، `obsSim` و همه‌ی حدس‌ها؛ سه ویجت مرتب‌کردن ترتیب درست را می‌پذیرند و ترتیب معکوس را رد می‌کنند. WebGL/canvas و ظاهر واقعی در jsdom نیست.
+
+## درس ۱۲ (Style، Trigger، DataTrigger، MultiTrigger)
+- ✅ Styles and templates — Microsoft Learn (متن خام صفحه از مخزن `dotnet/docs-desktop`، `ms.date 03/20/2026`): Style ضمنی و کلیددار، Trigger، `DataTrigger`، `MultiTrigger`. https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/styles-templates-overview
+- ✅ Create a style for a control — Microsoft Learn: بدون `x:Key` ضمنی است؛ با `x:Key` خودکار اعمال نمی‌شود؛ `BasedOn="{StaticResource {x:Type TextBlock}}"`. https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/how-to-create-apply-style
+- ✅ Dependency property value precedence — Microsoft Learn: مقدار محلی (حتی از Binding/منبع) > Style Trigger > Style Setter؛ همان صفحه مثال Background قرمز محلی با hover زرد را دارد. https://learn.microsoft.com/en-us/dotnet/desktop/wpf/properties/dependency-property-value-precedence
+- ✅ مستندات API در `Microsoft.WindowsDesktop.App.Ref 11.0.1` (فایل‌های `PresentationFramework.xml`): `MultiTrigger.Conditions`، `DataTrigger.Binding`، `Style.BasedOn`، `ResourceDictionary.Source`/`MergedDictionaries`.
+- ✅ اجرای واقعی (لینوکس): build WPF با XAML تازه ۰ خطا/۰ هشدار. **آزمایش‌شده:** `Paddingg` ← `MC4005`؛ `Buttonn` ← `MC3066`؛ ولی `Value="DodgerBluee"` و `{StaticResource PanelRoww}` ← ۰ خطا (خطا فقط هنگام اجرا).
+- ⚠ از حافظه و تأییدنشده: `IsMouseOver` روی کنترل غیرفعال هم true می‌شود؛ قالب پیش‌فرض Button برای hover پس‌زمینه‌ی خودش را می‌کشد (برای همین `Foreground` را انتخاب کردیم)؛ قالب پیش‌فرض Button غیرفعال را با Trigger خاکستری می‌کند (در شبیه‌ساز درس)؛ Style ضمنی `TextBlock` به متن داخل Button/ComboBox هم می‌رسد؛ Binding با مسیر غلط فقط در خروجی اشکال‌زدا پیام می‌دهد.
+- 🧪 hover، MultiTrigger، DataTrigger و کم‌رنگ‌شدن هنگام توقف روی ویندوز دیده نشد.
+
+## درس ۱۳ (ResourceDictionary، MergedDictionaries، تست کلید منبع)
+- ✅ Merged resource dictionaries — Microsoft Learn: نحو، «آخرین دیکشنری برنده»، جای آن‌ها در جست‌وجو (درست بعد از دیکشنری اصلی)، مسیر نسبی برای منابع کامپایل‌شده، Embedded Resource ممنوع. https://learn.microsoft.com/en-us/dotnet/desktop/wpf/systems/xaml-resources-merged-dictionaries
+- ✅ XAML resources overview — Microsoft Learn: ترتیب جست‌وجو (عنصر ← والدها ← Application)، ایستا در برابر پویا، ارجاع به رو ممنوع. https://learn.microsoft.com/en-us/dotnet/desktop/wpf/systems/xaml-resources-overview
+- ✅ StaticResource و DynamicResource markup extension — Microsoft Learn (متن خام).
+- ✅ اجرای واقعی (لینوکس): فایل‌های `Palette.xaml` و `Controls.xaml` بدون تغییر csproj کامپایل شدند (`.baml` در `obj`). `XamlResourceTests`: ۳ تست؛ **آزمون جهش:** `Brush.Mutted` در `Controls.xaml` ← build ۰ خطا ولی تست شکست خورد (`Collection: ["Brush.Mutted"]`). تمرین (`Brush.Danger` + `ErrorText`) روی کپی موقت build و تست شد.
+- ⚠ `StaticResource` از یک دیکشنری ادغام‌شده به دیکشنری هم‌ردیفش روی ویندوز امتحان نشد؛ برای همین رنگ‌های Palette با `DynamicResource` خوانده می‌شوند. نام دقیق استثنای `Source` اشتباه از حافظه است.
+- 🧪 بارگذاری واقعی فایل‌های ادغام‌شده هنگام اجرا روی ویندوز دیده نشد.
+
+## درس ۱۴ (تم روشن/تیره، DynamicResource، ScenePalette)
+- ✅ DynamicResource markup extension و XAML resources overview: «تم‌های سطح برنامه که می‌توانند عوض شوند» جای پویا هستند؛ ایستا دوباره ارزیابی نمی‌شود. How to: use an application-scope resource dictionary: «swapping entire resource dictionaries ... application-scope themes». https://learn.microsoft.com/en-us/dotnet/desktop/wpf/app-development/how-to-use-an-application-scope-resource-dictionary
+- ✅ WCAG 2.1 (W3C، خوانده شد): نسبت کنتراست `(L1+0.05)/(L2+0.05)`، روشنایی نسبی `0.2126R+0.7152G+0.0722B`، حداقل ۴٫۵:۱ (AA)، ثابت `0.04045` (پیش از مه ۲۰۲۱ `0.03928` بود). https://www.w3.org/TR/WCAG21/
+- ✅ اجرای واقعی (لینوکس): build ۰ خطا/۰ هشدار، ۳۵ تست سبز (۲۸ + ۳ + ۴ جدید). آزمون جهش: حذف `Brush.Muted` از `Light.xaml` ← `LightAndDarkThemes_DefineExactlyTheSameKeys` شکست خورد. تمرین کنتراست جداگانه اجرا شد (۳۷ تست)؛ نسبت‌ها در پاسخ تمرین آمده است (کمترین: Muted روشن ۴٫۵۸).
+- ⚠ `Application.Current.Resources.MergedDictionaries[0] = ...` همه‌ی `DynamicResource`ها را به‌روز می‌کند؟ مستندات فقط عوض‌کردن دیکشنری‌های سطح برنامه را برای تم می‌گوید؛ عوض‌کردن یک عضو را ندیدم. `Uri` نسبی در کد برای `ResourceDictionary.Source` از دانش عمومی است (جایگزین: آدرس pack). صفحه‌ی Freezable Objects خوانده نشد.
+- ⚠ مستندات: Style پیش‌فرض `CheckBox` (در مثال کپی‌شده‌ی Learn) `Foreground` را صریح می‌گذارد؛ نتیجه‌ی بصری «متن تیره روی زمینه‌ی تیره» را ندیدم.
+- 🧪 عوض‌شدن واقعی تم، رنگ صحنه‌ی OpenGL، گرید روی زمینه‌ی روشن و ظاهر کنترل‌های سیستمی در تم تیره روی ویندوز دیده نشد.
+
+## ابزارهای سایت (اجرای ۶)
+- ✅ `node tools/check-site.mjs`: درس‌های ۱۲ تا ۱۴ سبز (هر خط کد در `/app` یا snapshot هست).
+- ✅ `tools/smoke-site.cjs` (jsdom): ۱۴ درس بدون خطای JS رندر می‌شوند (جز `scrollTo` که در jsdom نیست و در اسکریپت بی‌اثر شد)، ویجت‌های ۱۲ تا ۱۴ کلیک شدند؛ سه ویجت مرتب‌کردن ترتیب درست را (و ترتیب معکوس را رد) می‌پذیرند؛ `precSim`، `lookupSim`، `themeSim`، `decide12` منطقشان با ورودی‌های ساختگی بررسی شد. ظاهر واقعی، RTL، تم روشن و موبایل دیده نشد.

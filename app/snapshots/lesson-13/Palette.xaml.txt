@@ -1,0 +1,7 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Colours get a name by meaning (Accent), not by value (Blue). Styles refer to the name. -->
+    <SolidColorBrush x:Key="Brush.Accent" Color="DodgerBlue" />
+    <SolidColorBrush x:Key="Brush.Muted" Color="Gray" />
+</ResourceDictionary>

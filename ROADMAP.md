@@ -26,14 +26,14 @@
 ## فاز C — Style، ResourceDictionary و تم
 | # | درس | وضعیت |
 |---|---|---|
-| 12 | Style و Trigger | 🔜 |
-| 13 | ResourceDictionary و Merge | ⬜ |
-| 14 | تم روشن/تیره با DynamicResource | ⬜ |
+| 12 | Style و Trigger (ضمنی/کلیددار، MultiTrigger، DataTrigger، اولویت مقدار محلی) | ✅ |
+| 13 | ResourceDictionary و Merge (+ تست متنی کلید منابع) | ✅ |
+| 14 | تم روشن/تیره با DynamicResource (+ `ScenePalette` در Core) | ✅ |
 
 ## فاز D — تولید تنه و شاخه
 | # | درس | مفهوم‌های جانبی | وضعیت |
 |---|---|---|---|
-| 15 | تنه: استوانه‌ی پارامتری (حلقه‌ها و ایندکس‌ها) | — | ⬜ |
+| 15 | تنه: استوانه‌ی پارامتری (حلقه‌ها و ایندکس‌ها) | Push + بازسازی مش فقط داخل `OnRender` | 🔜 |
 | 16 | شاخه‌ی بازگشتی | بازگشت و عمق؛ `break label`/`continue label` (جدید، C# 15) فقط اگر در حلقه‌ی تو در تو لازم شد ⚠ | ⬜ |
 | 17 | تصادفی قابل‌تکرار با seed | تست واحد | ⬜ |
 | 18 | برگ‌ها به‌صورت کارت‌های صفحه‌ای | — | ⬜ |
@@ -127,6 +127,14 @@
 - `MainWindow` حالا دو راه را نشان می‌دهد: Pull (`ShowGrid` هر فریم) و Push/Observer (`CubeHeight` با `PropertyChanged`). **وقتی از درس ۱۵ به بعد تغییر پارامتر یعنی ساختن دوباره‌ی مش، از Push استفاده کن** (و شاید تأخیر/debounce، ⚠ هنوز بررسی نشده). `ApplyXxx()` اولیه در سازنده و `-=` در `Closed` عادت‌های همین الگو هستند.
 - Converter (درس ۹) تست واحد ندارد، چون به WPF وابسته است. اگر قاعده‌ی تبدیل پیچیده شد: تصمیم را در کلاس خالص در Core بنویس و Converter را چسب نازک نگه دار.
 - درس ۱۲ (Style و Trigger): پنل پایین `MainWindow.xaml` الان دو `StackPanel` با `Margin`/`VerticalAlignment` تکراری است (جای طبیعی Style). یک Trigger کوچک برای «ماوس روی دکمه» یا جایگزین کردن `Visibility` درس ۹ با `DataTrigger` را با هم مقایسه کن؛ قبل از نوشتن Microsoft Learn «Styling and Templating» و «Triggers» را بخوان. نکته‌ی ۱۱ (Core) را در ResourceDictionary درس ۱۳ به یاد داشته باش: فایل XAML منابع باید در پروژه‌ی WPF بماند، نه Core.
+
+## یادداشت‌های مسیر (اضافه‌شده در اجرای ۶)
+- درس‌های ۱۲ تا ۱۴ نوشته شدند (فاز C تمام شد). `/app` حالا دارد: `Styles/Controls.xaml` (Styleها و `SpeedToBrush`)، `Themes/Dark.xaml` و `Themes/Light.xaml` (چهار کلید یکسان: `Brush.Window/Text/Accent/Muted`)، `Themes/ThemeManager.cs` (فقط WPF)، `TreeMaker.Core/Rendering/ScenePalette.cs`، و `SceneViewModel.IsDarkTheme`. `MainWindow.xaml` هیچ `Window.Resources` ندارد. `Palette.xaml` (درس ۱۳) در درس ۱۴ جایش را به دو تم داد؛ نسخه‌اش در `app/snapshots/lesson-13`.
+- **قاعده‌ی تازه برای XAML:** رنگ هرگز مستقیم در Style یا View نوشته نشود؛ نام معنایی در هر دو تم تعریف شود و با `DynamicResource` خوانده شود. دکمه، TextBox و Slider عمداً تم نگرفتند (قالب‌شان رنگ خودش را می‌کشد؛ جایش درس ۲۱ است). **هر کلید تازه‌ی تم باید در هر دو فایل بیاید** (تست `LightAndDarkThemes_DefineExactlyTheSameKeys` می‌گیرد).
+- **تست متنی روی XAML** (`XamlResourceTests`): build فقط نام ویژگی و نوع را می‌سنجد (`MC4005`، `MC3066`)؛ کلید منبع و مقدار رنگ غلط را نه. از این به بعد هر فایل XAML تازه خودکار زیر تست می‌رود (همه‌ی `*.xaml`ها جز `obj`). دامنه‌ی منبع را نمی‌سنجد.
+- OpenGL از XAML خبر ندارد: هر چیزی که هم WPF و هم GL باید بدانند (مثل تم) به‌صورت «تصمیم در ViewModel + تابع خالص در Core» بیاید. گرید (`MeshFactory.Grid`) هنوز رنگ ثابت دارد؛ روی زمینه‌ی روشن دیده نشد (⚠).
+- درس ۱۵: همه‌ی کار هندسه در Core (`Primitives.Cylinder`) و تست روی لینوکس. تغییر پارامتر = ساختن دوباره‌ی `IndexedMesh`؛ این کار **GL** است و فقط وقتی context فعال است (داخل `OnRender`) درست است. پس Observer فقط یک پرچم `_meshDirty` بگذارد و `OnRender` بسازد (درس ۱ و ۱۱). مش قدیمی باید `Dispose` شود (IDisposable، درس ۱).
+- `tools/smoke-site.cjs` تازه است: همه‌ی درس‌ها را در jsdom رندر می‌کند و ویجت‌های درس‌های ۱۲ به بعد را کلیک می‌کند (jsdom در مخزن نیست).
 
 ## قاعده‌ی تغییر مسیر
 اگر یک درس از ۲۵ دقیقه بیشتر شد، دو درس شود (مثل «داکینگ خودمان ۱/۲») و شماره‌ها در این جدول به‌روز شوند.

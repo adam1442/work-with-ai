@@ -22,6 +22,9 @@ public partial class SceneViewModel : ObservableObject
     [ObservableProperty]
     public partial bool ShowGrid { get; set; } = true; // the View reads it every frame
 
+    [ObservableProperty]
+    public partial bool IsDarkTheme { get; set; } = true; // the View swaps the theme dictionary and the GL clear colour
+
     public string PauseLabel => IsPaused ? "Resume cube" : "Pause cube";
 
     // Read-only and computed: no field, no setter, so [NotifyPropertyChangedFor] announces it.

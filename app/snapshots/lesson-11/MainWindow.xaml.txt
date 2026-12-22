@@ -1,0 +1,48 @@
+<Window x:Class="TreeMaker.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:gl="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
+        xmlns:conv="clr-namespace:TreeMaker.Converters"
+        Title="TreeMaker" Width="1000" Height="650">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <conv:SpeedToBrushConverter x:Key="SpeedToBrush" />
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Scene parameters. DockPanel docks in order: this one is first, so it sits at the very bottom. -->
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="8,0,8,0">
+            <TextBlock Text="Cube height" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <Slider Width="200" Minimum="0.5" Maximum="3" Value="{Binding CubeHeight}" />
+            <CheckBox Content="Show grid" Margin="16,0,0,0" VerticalAlignment="Center"
+                      IsChecked="{Binding ShowGrid}" />
+        </StackPanel>
+
+        <!-- Outside Viewport: dragging the slider must not orbit the camera. -->
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="8">
+            <TextBlock Text="Cube speed" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <Slider Width="200" Minimum="0" Maximum="180"
+                    Value="{Binding CubeSpeed, Mode=TwoWay}" />
+            <TextBox Width="60" Margin="8,0,0,0"
+                     Text="{Binding CubeSpeed, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center"
+                       Foreground="{Binding CubeSpeed, Converter={StaticResource SpeedToBrush}}"
+                       Text="{Binding RevolutionsPerMinute, Mode=OneWay, StringFormat='{}{0:F1} rev/min'}" />
+            <Button Margin="16,0,0,0" Padding="8,0"
+                    Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" />
+            <Button Margin="8,0,0,0" Padding="8,0"
+                    Content="Reset speed" Command="{Binding ResetCommand}" />
+            <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="Paused"
+                       Visibility="{Binding IsPaused, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+
+        <!-- Background="Transparent" makes the Grid hit-testable, so it receives mouse events. -->
+        <Grid x:Name="Viewport" Background="Transparent"
+              MouseDown="OnMouseDown"
+              MouseMove="OnMouseMove"
+              MouseWheel="OnMouseWheel">
+            <gl:GLWpfControl x:Name="GlView" />
+        </Grid>
+    </DockPanel>
+</Window>

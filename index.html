@@ -152,6 +152,9 @@ body.focus .hero-extra{display:none}
       <a href="#/lesson/9" data-r="lesson/9">درس ۹</a>
       <a href="#/lesson/10" data-r="lesson/10">درس ۱۰</a>
       <a href="#/lesson/11" data-r="lesson/11">درس ۱۱</a>
+      <a href="#/lesson/12" data-r="lesson/12">درس ۱۲</a>
+      <a href="#/lesson/13" data-r="lesson/13">درس ۱۳</a>
+      <a href="#/lesson/14" data-r="lesson/14">درس ۱۴</a>
     </nav>
     <span class="spacer"></span>
     <button class="btn pri" id="btnContinue" title="برو به آخرین جایی که بودی">▶ از اینجا ادامه بده</button>
@@ -2892,6 +2895,647 @@ private void UpdateTitle()
     ['How to subscribe to and unsubscribe from events (C#) — Microsoft Learn؛ صفحه فقط عنوان و ساختارش دیده شد، ادعای «نشت حافظه» از دانش عمومی است', 'https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/events/how-to-subscribe-to-and-unsubscribe-from-events', 'warn'],
     ['DockPanel و پیش‌فرض Binding برای Slider.Value/CheckBox.IsChecked (دانش عمومی؛ صفحه‌ها باز نشدند)', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/dockpanel-overview', 'warn']
   ]
+},
+
+{
+  id: 12, title: 'Style و Trigger: تکرار را جمع کن، ظاهر را به وضعیت وصل کن', minutes: 22, safeAfter: 1,
+  hook: 'پنل پایین پنجره پر از <code>VerticalAlignment="Center"</code> و <code>Padding="8,0"</code> تکراری است، و برچسب «Paused» برای دیده‌شدن به یک Converter جدا نیاز دارد. امروز تکرار را در <b>Style</b> جمع می‌کنیم و ظاهر را با <b>Trigger</b> به وضعیت وصل می‌کنیم، بدون یک خط C#. در شبیه‌ساز ببین وقتی یک ویژگی از چند جا مقدار می‌گیرد، کدام مقدار برنده می‌شود.',
+  hookWidget: 'precSim',
+  recap: 'درس ۱۱ را مرور کن: ۱) <code>TreeMaker.Core</code> هرچه WPF و GL ندارد. ۲) Pull یعنی رندر هر فریم می‌خواند، Push یعنی گوش‌دادن به <code>PropertyChanged</code>. ۳) مقدار اولیه هرگز «تغییر» نمی‌کند. <details><summary>یادآوری کوتاه</summary>امروز فقط <code>MainWindow.xaml</code> عوض می‌شود. <code>SceneViewModel</code> و تست‌ها دست نمی‌خورند: Style و Trigger کار «ظاهر» هستند، نه «وضعیت».</details>',
+  steps: [
+    {
+      title: 'Style ضمنی و Style کلیددار: تکرار را جمع کن', minutes: 6,
+      problem: 'در پنل پایین، چهار <code>TextBlock</code> یک <code>VerticalAlignment="Center"</code> دارند، دو دکمه یک <code>Padding="8,0"</code>، و دو <code>StackPanel</code> یک <code>Orientation="Horizontal"</code>. اگر فردا بخواهیم ارتفاع تراز را عوض کنیم، هشت جا باید دست بزنیم.',
+      options: [
+        '<b>ادامه‌ی تکرار:</b> ساده است تا روزی که یکی را یادمان برود.',
+        '<b>Style ضمنی</b> (<code>TargetType</code> بدون <code>x:Key</code>): روی همه‌ی عنصرهای آن نوع در دامنه اثر می‌گذارد.',
+        '<b>Style کلیددار</b> (<code>x:Key</code> دارد): فقط عنصری که <code>Style="{StaticResource ...}"</code> بنویسد می‌گیرد.'
+      ],
+      choice: 'ترکیب دو و سه. <code>TextBlock</code> و <code>Button</code> را ضمنی می‌کنیم، چون می‌خواهیم همه‌شان یک‌شکل باشند. <code>PanelRow</code> را کلیددار می‌کنیم، چون یک <code>StackPanel</code> دیگر شاید قرار باشد عمودی باشد. قاعده‌ی کار: <b>چیزی که تکرار می‌شود در Style؛ چیزی که فرق دارد (مثل <code>Margin</code>) روی خود عنصر می‌ماند.</b> طبق مستندات، Style با <code>x:Key</code> دیگر خودکار روی همه‌ی عنصرها نمی‌نشیند. ⚠ یادم هست Style ضمنیِ <code>TextBlock</code> به متنِ داخل دکمه‌ها و ComboBox هم می‌رسد؛ در مستندات پیدا نکردم و روی ویندوز ندیدم. برای همین این Style را عمداً با یک Setter بی‌خطر نگه داشتیم.',
+      code: [
+        { file: 'MainWindow.xaml', place: 'داخل Window.Resources، زیر Converter', src: dd(`
+        <!-- No x:Key: this is an implicit style, it applies to every TextBlock in this window. -->
+        <Style TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>`),
+          why: 'بدون <code>x:Key</code>: کلید پنهانش «نوع TextBlock» است. حالا هر <code>TextBlock</code> این پنجره وسط‌چین عمودی است و <code>VerticalAlignment="Center"</code> را از چهار TextBlock پاک می‌کنیم.' },
+        { file: 'MainWindow.xaml', place: 'زیر Style قبلی؛ Padding از هر دو دکمه پاک می‌شود', src: dd(`
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="8,0" />
+        </Style>`),
+          why: 'همان کار برای دکمه‌ها. در قدم بعد داخل همین Style یک Trigger هم می‌گذاریم.' },
+        { file: 'MainWindow.xaml', place: 'زیر Style دکمه', src: dd(`
+        <Style x:Key="PanelRow" TargetType="StackPanel">
+            <Setter Property="Orientation" Value="Horizontal" />
+        </Style>`),
+          why: 'کلیددار: تا وقتی عنصری آن را صدا نزند اثری ندارد.' },
+        { file: 'MainWindow.xaml', place: 'جایگزین سرتگ هر دو StackPanel پایین (مثال: ردیف دوم)', src: dd(`
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8">`),
+          why: '<code>Orientation</code> رفت، <code>Margin</code> ماند (دو ردیف حاشیه‌ی متفاوت دارند). <code>DockPanel.Dock</code> هم روی عنصر ماند؛ نمی‌دانم Setter برای ویژگی پیوست در این‌جا لازم است یا نه، پس دست نزدم.' }
+      ],
+      see: 'build سبز و ظاهر پنجره دقیقاً مثل قبل (وسط‌چین‌ها، فاصله‌ی دکمه‌ها، دو ردیف افقی). این یک <b>refactor</b> است: رفتار عوض نشده، فقط تکرار کم شده. این <b>نقطه‌ی توقف امن</b> است. (🧪 روی ویندوز دیده نشد.)',
+      errors: [
+        'اسم ویژگی را اشتباه نوشتی (<code>Paddingg</code>) ← build خطای <code>MC4005: Cannot find the Style Property</code> می‌دهد؛ این را موقع نوشتن درس واقعاً امتحان کردم. اشتباه در <i>مقدار</i> (مثلاً <code>DodgerBluee</code>) یا کلید منبع را build <b>نمی‌گیرد</b> (۰ خطا؛ امتحان کردم)؛ خطا هنگام اجرا می‌آید. درس بعد برایش تست می‌گذارد.',
+        '<code>x:Key</code> گذاشتی ولی در عنصر <code>Style="{StaticResource ...}"</code> ننوشتی ← هیچ اتفاقی نمی‌افتد و خطایی هم نیست.',
+        'Padding را از دکمه‌ها پاک نکردی ← کار می‌کند (مقدار محلی برنده است)، ولی تکرار هنوز هست.'
+      ],
+      widgets: ['guess12a'],
+      safe: true
+    },
+    {
+      title: 'Trigger: ظاهر بر اساس وضعیت، بدون C#', minutes: 5,
+      problem: 'می‌خواهیم وقتی ماوس روی یک دکمه‌ی <i>فعال</i> است، رنگ متنش آبی شود. دکمه‌ی «Reset speed» وقتی سرعت ۲۰ است غیرفعال است (درس ۸) و نباید آبی شود.',
+      options: [
+        '<b>رویدادهای <code>MouseEnter</code>/<code>MouseLeave</code> در code-behind:</b> کار می‌کند، ولی View را با کد پر می‌کند و برای هر دکمه باید تکرار شود.',
+        '<b>Trigger در Style:</b> «وقتی ویژگی X برابر Y بود، این Setterها اعمال شوند؛ وقتی نبود، خودشان برمی‌گردند».',
+        '<b>ControlTemplate و VisualState:</b> کنترل کامل، ولی بزرگ؛ جایش درس ۲۱ است.'
+      ],
+      choice: 'گزینه‌ی دوم. یک <code>Trigger</code> ساده (<code>Property="IsMouseOver"</code>) کافی به نظر می‌رسد، ولی ما دو شرط می‌خواهیم؛ پس از <code>MultiTrigger</code> استفاده می‌کنیم که طبق مستندات «بر اساس چند شرط» ویژگی را عوض می‌کند. ⚠ فکر می‌کنم <code>IsMouseOver</code> روی دکمه‌ی غیرفعال هم <code>true</code> می‌شود؛ تأیید نکردم. شرط دوم یک خط خرج دارد و در هر دو حالت درست است. چرا <code>Foreground</code> و نه <code>Background</code>؟ ⚠ از حافظه: قالب پیش‌فرض دکمه برای hover پس‌زمینه‌ی خودش را می‌کشد و <code>Background</code> شما را پنهان می‌کند. متن رنگی همه‌جا دیده می‌شود.',
+      code: [
+        { file: 'MainWindow.xaml', place: 'Style دکمه (جایگزین نسخه‌ی قدم ۱)', src: dd(`
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="8,0" />
+            <Style.Triggers>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsMouseOver" Value="True" />
+                        <Condition Property="IsEnabled" Value="True" />
+                    </MultiTrigger.Conditions>
+                    <Setter Property="Foreground" Value="DodgerBlue" />
+                </MultiTrigger>
+            </Style.Triggers>
+        </Style>`),
+          why: 'هر دو <code>Condition</code> باید هم‌زمان درست باشند. وقتی یکی نادرست شد، Trigger خاموش می‌شود و <code>Foreground</code> خودش به مقدار قبلی برمی‌گردد؛ برگرداندن را ما ننوشتیم.' }
+      ],
+      see: 'ماوس را روی «Pause cube» ببر: متن آبی می‌شود، با رفتن ماوس برمی‌گردد. «Reset speed» را غیرفعال کن (سرعت ۲۰) و ماوس را رویش ببر: آبی نمی‌شود. (🧪 روی ویندوز دیده نشد؛ build سبز است.)',
+      errors: [
+        'متن دکمه تغییر نمی‌کند ← جای دیگری <code>Foreground</code> را محلی (روی خود دکمه) نوشته‌ای؛ مقدار محلی از Trigger قوی‌تر است (قدم ۴).',
+        '<code>Property="IsMouseOver"</code> را داخل <code>Condition</code> نوشته‌ای ولی <code>Setter</code> بیرون از <code>MultiTrigger</code> است ← Setter باید داخل خود Trigger باشد، وگرنه همیشه اعمال می‌شود.'
+      ],
+      widgets: ['order12'],
+      safe: false
+    },
+    {
+      title: 'DataTrigger: Converter درس ۹ بازنشسته می‌شود', minutes: 6,
+      problem: 'برچسب «Paused» الان با <code>BooleanToVisibilityConverter</code> دیده یا پنهان می‌شود. ولی «دیده شود یا نه» فقط یک تصمیم ظاهری است و Trigger هم می‌تواند آن را بگیرد. کدام بهتر است؟',
+      options: [
+        '<b>ماندن با Converter:</b> کار می‌کند و تست‌شده است (درس ۹).',
+        '<b>DataTrigger در Style:</b> به یک داده‌ی Binding نگاه می‌کند (<code>IsPaused</code>) و ظاهر را عوض می‌کند؛ یک منبع (Converter) کمتر.',
+        '<b>ویژگی <code>PausedVisibility</code> در ViewModel:</b> <code>Visibility</code> نوع WPF است و به Core نمی‌رسد (درس ۱۱: Core بدون WPF).'
+      ],
+      choice: 'گزینه‌ی دوم. <code>Trigger</code> به ویژگی خود عنصر نگاه می‌کند؛ <code>DataTrigger</code> به داده‌ی Binding (مستندات: وقتی ویژگی شرط Binding دارد). دو نکته‌ی مهم: ۱) این Style کلیددار است و <b>جای Style ضمنی را می‌گیرد</b>، پس <code>BasedOn</code> می‌خواهد تا وسط‌چینی از دست نرود. ۲) <code>Visibility="Collapsed"</code> را داخل Style می‌گذاریم (مقدار پیش‌فرض)، و Trigger آن را <code>Visible</code> می‌کند؛ اگر <code>Visibility</code> محلی روی عنصر بماند، Trigger هیچ‌وقت برنده نمی‌شود.',
+      code: [
+        { file: 'MainWindow.xaml', place: 'Window.Resources، زیر PanelRow', src: dd(`
+        <Style x:Key="PausedBadge" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>`),
+          why: '<code>BasedOn</code> یعنی «همه‌ی Setterهای Style ضمنی TextBlock را هم داشته باش». <code>DataTrigger</code> هر بار <code>IsPaused</code> عوض شود دوباره ارزیابی می‌شود (Binding همان <code>PropertyChanged</code> درس ۶ را می‌شنود).' },
+        { file: 'MainWindow.xaml', place: 'جایگزین TextBlock «Paused» (Visibility و Converter پاک شد)', src: dd(`
+            <TextBlock Margin="12,0,0,0" Text="Paused" Style="{StaticResource PausedBadge}" />`),
+          why: 'خط <code>&lt;BooleanToVisibilityConverter x:Key="BoolToVisibility" /&gt;</code> هم از <code>Window.Resources</code> حذف می‌شود: منبع بی‌مصرف نگه نداریم. <code>SpeedToBrushConverter</code> می‌ماند (قدم ۴ می‌گوید چرا).' }
+      ],
+      see: 'برنامه را اجرا کن: «Paused» دیده نمی‌شود. «Pause cube» را بزن: ظاهر می‌شود؛ «Resume cube»: ناپدید می‌شود. همان رفتار درس ۹ با یک Converter کمتر. (🧪 روی ویندوز دیده نشد.)',
+      errors: [
+        'برچسب همیشه دیده می‌شود ← <code>Visibility="..."</code> محلی روی TextBlock مانده است. حذفش کن.',
+        'وسط‌چین عمودی «Paused» از دست رفت ← <code>BasedOn</code> را ننوشته‌ای؛ Style کلیددار جای Style ضمنی را می‌گیرد، روی آن اضافه نمی‌شود.',
+        'برچسب هیچ‌وقت دیده نمی‌شود ← نام مسیر Binding را اشتباه نوشته‌ای (<code>IsPausedd</code>). Binding نادرست معمولاً فقط در خروجی اشکال‌زدا پیام می‌دهد و صفحه خالی می‌ماند (⚠ این بخش را در مستندات نخواندم).'
+      ],
+      widgets: ['guess12b'],
+      safe: true
+    },
+    {
+      title: 'Style/Trigger یا Converter؟ و چرا مقدار محلی برنده است', minutes: 5,
+      problem: 'متن «rev/min» دو چیز دارد: رنگی که از سرعت می‌آید (سبز، نارنجی، قرمز) و کم‌رنگ‌شدن هنگام توقف. هر کدام با کدام ابزار؟',
+      options: [
+        '<b>همه با Converter:</b> یک Converter که سرعت و توقف را با هم می‌گیرد (<code>IMultiValueConverter</code>) پیچیده می‌شود.',
+        '<b>همه با Trigger:</b> رنگ به <i>عدد پیوسته</i> بسته است؛ برای هر آستانه یک DataTrigger باید بنویسیم و آستانه‌ها در XAML پراکنده می‌شوند.',
+        '<b>تقسیم بر اساس نوع:</b> مقدار محاسبه‌شده از عدد ← Converter. چند حالت ثابت (روشن/خاموش) ← Trigger.'
+      ],
+      choice: 'گزینه‌ی سوم. رنگ‌ها همان <code>SpeedToBrushConverter</code> می‌مانند. کم‌رنگ‌شدن دو حالت دارد، پس <code>DataTrigger</code> روی <code>Opacity</code>. یک نکته‌ی مهم: <code>Foreground</code> این TextBlock یک Binding <i>محلی</i> است. طبق جدول اولویت مستندات، مقدار محلی (حتی از Binding یا منبع) از Style Trigger قوی‌تر است؛ پس اگر <code>Foreground</code> را هم در Trigger می‌گذاشتیم، هیچ‌وقت دیده نمی‌شد. ما <code>Opacity</code> را انتخاب کردیم چون محلی نیست.',
+      code: [
+        { file: 'MainWindow.xaml', place: 'Window.Resources، زیر PausedBadge', src: dd(`
+        <Style x:Key="RevText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                    <Setter Property="Opacity" Value="0.5" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>`),
+          why: 'Style فقط یک Trigger دارد و هیچ Setter ثابتی. همین کافی است: وقتی <code>IsPaused</code> درست شد، نیمه‌شفاف می‌شود.' },
+        { file: 'MainWindow.xaml', place: 'جایگزین TextBlock «rev/min»', src: dd(`
+            <TextBlock Margin="8,0,0,0" Style="{StaticResource RevText}"
+                       Foreground="{Binding CubeSpeed, Converter={StaticResource SpeedToBrush}}"
+                       Text="{Binding RevolutionsPerMinute, Mode=OneWay, StringFormat='{}{0:F1} rev/min'}" />`),
+          why: 'دو منبع مقدار برای دو ویژگی جدا: <code>Foreground</code> از Converter (محلی)، <code>Opacity</code> از Style. هیچ‌کدام دیگری را خنثی نمی‌کند، چون ویژگی‌هایشان فرق دارد.' }
+      ],
+      see: 'سرعت را عوض کن: رنگ متن مثل درس ۹ تغییر می‌کند. «Pause cube» را بزن: متن rev/min کم‌رنگ می‌شود و با «Resume» برمی‌گردد. (🧪 روی ویندوز دیده نشد.)',
+      errors: [
+        'کم‌رنگ نمی‌شود ← <code>Opacity="1"</code> (یا هر مقداری) را محلی روی TextBlock نوشته‌ای. مقدار محلی همیشه برنده است.',
+        'رنگ متن همیشه یک رنگ است ← <code>Foreground</code> را در Style گذاشته‌ای و Binding محلی را پاک کرده‌ای، و Converter دیگر صدا نمی‌خورد.',
+        '<b>تقسیم‌بندی در زندگی واقعی:</b> اگر شرط «دو حالت ثابت» به شش حالت رسید، دوباره به Converter یا یک ویژگی در ViewModel فکر کن. این یک قاعده‌ی سرانگشتی است، نه قانون مستندات.'
+      ],
+      widgets: ['decide12'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: لغزنده‌ی سرعت هنگام توقف کم‌رنگ شود',
+    task: 'وقتی <code>IsPaused</code> درست است، اسلایدر «Cube speed» نیمه‌شفاف شود (<code>Opacity</code> برابر <code>0.5</code>). یک Style کلیددار بنویس و روی اسلایدر بگذار. فکر کن: آیا اینجا <code>BasedOn</code> لازم داری؟ اگر <code>Opacity="1"</code> هم روی خود اسلایدر بنویسی چه می‌شود؟',
+    hints: [
+      'شکلش مثل <code>RevText</code> است: <code>TargetType="Slider"</code> و یک <code>DataTrigger</code> روی <code>IsPaused</code>.',
+      'برای <code>BasedOn</code> بپرس: آیا Style ضمنی برای <code>Slider</code> داریم؟ (ما فقط برای TextBlock، Button و StackPanel نوشتیم.)',
+      'مقدار محلی از Trigger قوی‌تر است؛ پس <code>Opacity="1"</code> روی خود اسلایدر Trigger را بی‌اثر می‌کند.'
+    ],
+    answerFile: 'MainWindow.xaml',
+    answer: dd(`
+<!-- in Window.Resources -->
+<Style x:Key="SpeedSlider" TargetType="Slider">
+    <Style.Triggers>
+        <DataTrigger Binding="{Binding IsPaused}" Value="True">
+            <Setter Property="Opacity" Value="0.5" />
+        </DataTrigger>
+    </Style.Triggers>
+</Style>
+
+<!-- on the speed Slider: no BasedOn needed (no implicit Slider style) -->
+<Slider Style="{StaticResource SpeedSlider}" Width="200" Minimum="0" Maximum="180"
+        Value="{Binding CubeSpeed, Mode=TwoWay}" />`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ موقتاً در پروژه گذاشته و build شد (🧪 اجرا روی ویندوز نه).'
+  },
+  quiz: [
+    { q: 'تفاوت <code>&lt;Style TargetType="Button"&gt;</code> با <code>&lt;Style x:Key="Primary" TargetType="Button"&gt;</code> چیست؟', o: ['اولی خودکار روی همه‌ی دکمه‌های دامنه می‌نشیند؛ دومی فقط روی دکمه‌ای که <code>Style="{StaticResource Primary}"</code> بنویسد', 'اولی فقط در code-behind کار می‌کند', 'دومی روی همه‌ی دکمه‌ها می‌نشیند ولی کندتر است'], a: 0, e: 'مستندات: با <code>TargetType</code> و بدون <code>x:Key</code>، کلید خودکار <code>{x:Type Button}</code> است و Style «ضمنی» می‌شود. با <code>x:Key</code> دیگر خودکار اعمال نمی‌شود.' },
+    { q: 'روی یک دکمه <code>Foreground="Red"</code> نوشته‌ایم و Style یک Trigger دارد که هنگام hover رنگ را آبی می‌کند. هنگام hover چه رنگی می‌بینیم؟', o: ['قرمز: مقدار محلی از Style Trigger قوی‌تر است', 'آبی: Trigger همیشه آخرین حرف را می‌زند', 'پیش‌فرض سیستم'], a: 0, e: 'جدول اولویت در مستندات: مقدار محلی بالاتر از Style Trigger و Style Setter است. (خود مستندات همین مثال را با <code>Background</code> قرمز و hover زرد می‌آورد.)' },
+    { q: 'کدام مورد بهتر با Converter حل می‌شود تا DataTrigger؟', o: ['رنگ متن از روی یک عدد پیوسته با چند آستانه', 'پنهان‌کردن برچسب وقتی یک bool درست است', 'تغییر رنگ هنگام ماوس‌روی'], a: 0, e: 'دو حالت ثابت (bool) یا وضعیت خود عنصر (ماوس) با Trigger ساده‌تر است. وقتی مقدار از یک عدد محاسبه می‌شود، Converter منطق را یک‌جا نگه می‌دارد.' }
+  ],
+  summary: [
+    '<b>Style ضمنی</b> (بدون <code>x:Key</code>) روی همه‌ی عنصرهای آن نوع می‌نشیند؛ <b>Style کلیددار</b> فقط وقتی صدایش بزنی. چیزی که تکرار می‌شود در Style، چیزی که فرق دارد روی عنصر.',
+    '<b>Trigger</b> ظاهر را به وضعیت خود عنصر وصل می‌کند؛ <b>DataTrigger</b> به داده‌ی Binding؛ <b>MultiTrigger</b> به چند شرط هم‌زمان. وقتی شرط تمام شد، مقدار خودش برمی‌گردد.',
+    '<b>Style کلیددار جای ضمنی را می‌گیرد</b>؛ برای اضافه‌شدن روی آن، <code>BasedOn</code>.',
+    '<b>مقدار محلی از Style Trigger و Setter قوی‌تر است.</b> مقدار محاسبه‌شده از عدد پیوسته ← Converter؛ چند حالت ثابت ← Trigger.'
+  ],
+  next: 'درس ۱۳: ResourceDictionary و Merge. Style‌ها الان همه داخل <code>Window.Resources</code> هستند و فقط همین پنجره می‌بیندشان. به فایل‌های جدا می‌بریمشان، به <code>App.xaml</code> وصل می‌کنیم و برای رنگ‌ها نام می‌گذاریم. درس خوبی برای فهمیدن این است که build کلید اشتباه را نمی‌گیرد؛ پس تستش را هم می‌نویسیم. (فاز C، ادامه.)',
+  commit: 'lesson-12: implicit and keyed styles, MultiTrigger, DataTrigger replaces the visibility converter',
+  tag: 'lesson-12-done',
+  verify: [['ok', '✅ مفهوم‌ها با مستندات رسمی (Styles and templates، Create a style، Dependency property value precedence) و XML مستندات بسته‌ی مرجع 11.0.1 بررسی شد'], ['ok', '✅ build WPF بدون خطا و هشدار؛ خطای نام ویژگی/نوع را build می‌گیرد (امتحان شد)، خطای مقدار رنگ و کلید منبع را نمی‌گیرد (امتحان شد)'], ['warn', '🧪 اجرای WPF روی ویندوز انجام نشد: hover، MultiTrigger و DataTrigger دیده نشد. ادعای IsMouseOver روی دکمه‌ی غیرفعال، قالب پیش‌فرض دکمه و Style ضمنی TextBlock ⚠ از حافظه است']],
+  sources: [
+    ['Styles and templates (WPF): Style، Trigger، DataTrigger، MultiTrigger — Microsoft Learn (متن خام صفحه از مخزن dotnet/docs-desktop، ms.date 03/20/2026)', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/styles-templates-overview', 'ok'],
+    ['Create a style for a control: ضمنی، x:Key، BasedOn — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/how-to-create-apply-style', 'ok'],
+    ['Dependency property value precedence: مقدار محلی، Style Trigger، Style Setter — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/properties/dependency-property-value-precedence', 'ok'],
+    ['مستندات API در بسته‌ی مرجع Microsoft.WindowsDesktop.App.Ref 11.0.1: MultiTrigger.Conditions، DataTrigger.Binding، Style.BasedOn', 'https://www.nuget.org/packages/Microsoft.WindowsDesktop.App.Ref/11.0.1', 'ok'],
+    ['رفتار IsMouseOver روی عنصر غیرفعال، قالب پیش‌فرض Button (پس‌زمینه‌ی hover) و رسیدن Style ضمنی TextBlock به متن داخل کنترل‌ها: از حافظه، تأییدنشده', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/button', 'warn']
+  ]
+},
+
+{
+  id: 13, title: 'ResourceDictionary و Merge: Styleها به فایل خودشان می‌روند', minutes: 22, safeAfter: 1,
+  hook: 'پنجره حالا پنج Style دارد و همه داخل <code>Window.Resources</code> نشسته‌اند: فایل XAML بلند شده و پنجره‌ی دومی که بسازیم این Styleها را نمی‌بیند. امروز آن‌ها را به فایل‌های جدا می‌بریم، در <code>App.xaml</code> ادغام می‌کنیم و برای رنگ‌ها اسم «معنایی» می‌گذاریم. یک نکته‌ی غافلگیرکننده هم هست: build اشتباه در <i>کلید منبع</i> را نمی‌گیرد؛ برای همین یک تست می‌نویسیم. در شبیه‌ساز ببین یک کلید از کجا پیدا می‌شود.',
+  hookWidget: 'lookupSim',
+  recap: 'درس ۱۲ را مرور کن: ۱) Style ضمنی بدون <code>x:Key</code> روی همه‌ی عنصرهای آن نوع می‌نشیند. ۲) Trigger ظاهر را به وضعیت وصل می‌کند و خودش برمی‌گرداند. ۳) مقدار محلی از Trigger و Setter قوی‌تر است. <details><summary>یادآوری کوتاه</summary>همه‌ی Styleهای درس ۱۲ داخل <code>Window.Resources</code> هستند: <code>TextBlock</code>، <code>Button</code> (با MultiTrigger)، <code>PanelRow</code>، <code>PausedBadge</code>، <code>RevText</code>، و Converter سرعت.</details>',
+  steps: [
+    {
+      title: 'کجا بگذاریم؟ Window، App یا فایل جدا', minutes: 7,
+      problem: 'منابع (Style، Brush، Converter) باید جایی بنشینند که هم خوانا باشد و هم بیش از یک پنجره بتواند ببیندشان. در درس ۱۱ یاد گرفتیم که فایل‌ها را بر اساس «چه کسی به آن‌ها وابسته است» جدا کنیم؛ همین فکر برای XAML هم هست.',
+      options: [
+        '<b>ماندن در <code>Window.Resources</code>:</b> نزدیک مصرف‌کننده، ولی فقط همین پنجره (و فرزندانش) می‌بینند.',
+        '<b>همه در <code>Application.Resources</code> همان‌جا:</b> همه‌جا دیده می‌شود، ولی <code>App.xaml</code> بلند و شلوغ می‌شود.',
+        '<b>فایل‌های جدا و <code>MergedDictionaries</code>:</b> هر فایل یک مسئولیت؛ <code>App.xaml</code> فقط فهرست آن‌ها را دارد.'
+      ],
+      choice: 'گزینه‌ی سوم، با دو فایل: <code>Palette.xaml</code> (فقط <i>مقدارها</i>: رنگ‌ها) و <code>Controls.xaml</code> (<i>Styleها</i> و Converter که از آن مقدارها استفاده می‌کنند). این همان SRP است: «مقدار» با «کاربرد» جدا. مستندات: منابع یک فایل ادغام‌شده در محلی از جست‌وجو قرار می‌گیرند که «درست بعد از دیکشنری اصلی» است، و اگر یک کلید در چند دیکشنری ادغام‌شده تکرار شود، <b>آخرین</b> دیکشنری برنده است. فایل XAML منبع باید در پروژه‌ی WPF بماند، نه Core (Core بدون WPF است). ⚠ پروژه‌ی SDK-style برای فایل‌های XAML خودش Build Action مناسب (Page) می‌گذارد؛ در build این درس چیزی در csproj عوض نشد و فایل‌ها کامپایل شدند (<code>Controls.baml</code> در <code>obj</code> دیده شد).',
+      code: [
+        { file: 'App.xaml', place: 'جایگزین <Application.Resources />', src: dd(`
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Order matters: for a repeated key, the LAST dictionary wins. -->
+                <ResourceDictionary Source="Styles/Palette.xaml" />
+                <ResourceDictionary Source="Styles/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>`),
+          why: 'دیکشنری بیرونی هیچ منبعی ندارد؛ فقط دو فایل را ادغام می‌کند. <code>Source</code> نسبی است و در زمان کامپایل حل می‌شود (مستندات: برای منابع کامپایل‌شده در پروژه، مسیر نسبی).' },
+        { file: 'Palette.xaml', place: 'فایل جدید app/TreeMaker/Styles/Palette.xaml', src: dd(`
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Colours get a name by meaning (Accent), not by value (Blue). Styles refer to the name. -->
+    <SolidColorBrush x:Key="Brush.Accent" Color="DodgerBlue" />
+    <SolidColorBrush x:Key="Brush.Muted" Color="Gray" />
+</ResourceDictionary>`),
+          why: 'اسم بر اساس <i>معنا</i>: «Accent»، نه «Blue». روزی که رنگ تأکید عوض شد، یک خط عوض می‌شود. (در درس ۱۴ همین اسم‌ها به تم تبدیل می‌شوند.)' }
+      ],
+      see: 'فعلاً فقط دو فایل و یک ادغام داریم، ولی <code>Controls.xaml</code> هنوز نیست؛ build در این لحظه خطا می‌دهد. قدم بعد را همین‌جا ادامه بده؛ نقطه‌ی توقف امن بعد از قدم ۲ است.',
+      errors: [
+        'برنامه هنگام اجرا با <code>XamlParseException</code> می‌افتد ← <code>Source</code> به فایلی اشاره می‌کند که نیست یا مسیرش غلط است (مثلاً <code>Style/</code> به‌جای <code>Styles/</code>). (⚠ نام دقیق استثنا از حافظه.)',
+        'به‌جای <code>ResourceDictionary.MergedDictionaries</code> مستقیم <code>Application.Resources</code> را پر کرده‌ای ← مستندات: <code>MergedDictionaries</code> زیر یک <code>ResourceDictionary</code> می‌نشیند؛ آن بیرونی نباید <code>x:Key</code> داشته باشد.'
+      ],
+      widgets: ['guess13a'],
+      safe: false
+    },
+    {
+      title: 'ببر و بچسبان: Controls.xaml و یک تصمیم درباره‌ی کلیدها', minutes: 7,
+      problem: 'Styleها را از <code>Window.Resources</code> به <code>Controls.xaml</code> می‌بریم. ولی یک سؤال هست: Styleها حالا رنگ‌ها را از <i>فایل دیگری</i> می‌خوانند. <code>StaticResource</code> یا <code>DynamicResource</code>؟',
+      options: [
+        '<b><code>StaticResource</code>:</b> هنگام بارگذاری حل می‌شود و ارزان است؛ ولی مستندات می‌گوید ارجاع به رو (forward reference) پشتیبانی نمی‌شود.',
+        '<b><code>DynamicResource</code>:</b> تا لحظه‌ی نیاز حل نمی‌شود، پس ترتیب فایل‌ها مهم نیست و اگر بعداً دیکشنری عوض شود، به‌روز می‌شود (تم در درس ۱۴).'
+      ],
+      choice: 'گزینه‌ی دوم برای رنگ‌های Palette. دلیل صادقانه: مستندات می‌گوید <code>DynamicResource</code> برای «Style که مقدار Setterش از چیزهای تحت‌تأثیر تم می‌آید» و «ساختار پیچیده با وابستگی» مناسب است، و ما در درس بعد به همین نیاز داریم. ⚠ نمی‌دانم <code>StaticResource</code> از یک فایل ادغام‌شده به فایل هم‌ردیفش روی ویندوز کار می‌کند یا نه؛ امتحان نکردم، چون به آن نیاز نداریم. <code>BasedOn</code> و Converter در همان فایل هستند و <code>StaticResource</code> می‌مانند (تعریف‌شان بالاتر است). از طرف دیگر <code>MainWindow</code> هنوز <code>{StaticResource SpeedToBrush}</code> می‌نویسد: کلید در دامنه‌ی برنامه است و پنجره آن را از طریق <code>App.Resources</code> می‌یابد.',
+      code: [
+        { file: 'Controls.xaml', place: 'فایل جدید app/TreeMaker/Styles/Controls.xaml، سرِ فایل', src: dd(`
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:conv="clr-namespace:TreeMaker.Converters">
+
+    <conv:SpeedToBrushConverter x:Key="SpeedToBrush" />`),
+          why: 'ریشه <code>ResourceDictionary</code> است، نه <code>Window</code>. <code>xmlns:conv</code> و Converter از <code>Window.Resources</code> به این‌جا آمدند. بقیه‌ی فایل همان Styleهای درس ۱۲ است (بدون یک سطح تورفتگی).' },
+        { file: 'Controls.xaml', place: 'داخل Style دکمه، جایگزین مقدار DodgerBlue', src: dd(`
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />`),
+          why: 'رنگ حالا نام دارد. <code>DodgerBlue</code> فقط در <code>Palette.xaml</code> می‌ماند.' },
+        { file: 'Controls.xaml', place: 'داخل PausedBadge، زیر Visibility', src: dd(`
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Muted}" />`),
+          why: 'برچسب «Paused» حالا کم‌رنگ هم هست. یک Setter تازه با نام معنایی، بدون عدد و رنگ ثابت.' },
+        { file: 'MainWindow.xaml', place: 'سر فایل: <Window.Resources> حذف می‌شود، xmlns:conv هم', src: dd(`
+        xmlns:gl="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
+        Title="TreeMaker" Width="1000" Height="650">
+
+    <DockPanel>`),
+          why: '<code>MainWindow.xaml</code> کوتاه شد و هیچ Styleی در آن نیست؛ فقط از آن‌ها استفاده می‌کند.' }
+      ],
+      see: '<code>dotnet build app/TreeMaker/TreeMaker.csproj -p:EnableWindowsTargeting=true</code> ← سبز با ۰ هشدار. ظاهر باید مثل درس ۱۲ باشد؛ فقط برچسب «Paused» حالا خاکستری است. <code>app/TreeMaker/obj/.../Styles/</code> دو فایل <code>.baml</code> دارد. این <b>نقطه‌ی توقف امن</b> است. (🧪 روی ویندوز دیده نشد.)',
+      errors: [
+        '<code>InvalidCastException</code> یا خطای نوع هنگام اجرا ← روی ریشه‌ی <code>Controls.xaml</code> <code>&lt;Window&gt;</code> مانده است. (⚠ نام دقیق استثنا از حافظه.)',
+        'Style پیدا نمی‌شود ← یک Style ضمنی را داخل <code>Window.Resources</code> جا گذاشته‌ای و نسخه‌ی تکراری هم در <code>Controls.xaml</code> هست؛ نزدیک‌ترین دامنه برنده است و دیگری بی‌اثر می‌ماند.',
+        'برچسب Paused خاکستری نیست ← <code>Foreground</code> محلی روی TextBlock مانده است (درس ۱۲، قدم ۴).'
+      ],
+      widgets: ['diag13'],
+      safe: true
+    },
+    {
+      title: 'build کلید را نمی‌گیرد، پس تست بگیرد', minutes: 8,
+      problem: 'موقع نوشتن درس ۱۲ دیدم: <code>{StaticResource PanelRoww}</code> و <code>DodgerBluee</code> هر دو «۰ خطا» می‌دهند. کامپایلر XAML نام ویژگی‌ها و نوع‌ها را می‌سنجد، ولی کلید منبع را هنگام اجرا پیدا می‌کند. با چند فایل، یک غلط املایی در کلید فقط روی ویندوز و هنگام بالا آمدن پنجره معلوم می‌شود.',
+      options: [
+        '<b>فقط اجرا کنیم:</b> روی لینوکس نمی‌شود؛ و غلط املایی دیر معلوم می‌شود.',
+        '<b>XAML را به‌صورت متن بخوانیم:</b> هر <code>{StaticResource X}</code> و <code>{DynamicResource X}</code> باید یک <code>x:Key="X"</code> در یکی از فایل‌ها داشته باشد. WPF لازم نیست؛ روی لینوکس هم اجرا می‌شود.',
+        '<b>XAML را با WPF بارگذاری کنیم (<code>XamlReader</code>):</b> دقیق‌تر است ولی فقط روی ویندوز.'
+      ],
+      choice: 'گزینه‌ی دوم. محدودیتش را صادقانه بگوییم: این تست «دامنه» را نمی‌سنجد (کلید همه‌ی فایل‌ها را یک مجموعه می‌گیرد) و کلیدهای نوع (<code>{x:Type TextBlock}</code>) را نادیده می‌گیرد. ولی همان خطای رایج را می‌گیرد و ارزان است. دو جزئیات مهم: ۱) توضیح‌های <code>&lt;!-- ... --&gt;</code> را پیش از جست‌وجو حذف می‌کنیم، چون خودمان در توضیح‌ها نمونه‌ی <code>{StaticResource ...}</code> نوشته‌ایم. ۲) خود تست باید بتواند شکست بخورد؛ برای همین یک تست «غلط املایی را گزارش می‌دهد» هم می‌گذاریم.',
+      code: [
+        { file: 'XamlResourceTests.cs', place: 'فایل جدید app/TreeMaker.Tests/XamlResourceTests.cs، متد اصلی', src: dd(`
+    internal static IReadOnlyList<string> MissingKeys(IEnumerable<string> xaml)
+    {
+        var texts = xaml.Select(t => Regex.Replace(t, "<!--.*?-->", "", RegexOptions.Singleline)).ToList();
+        var defined = texts.SelectMany(t => Regex.Matches(t, "x:Key=\\"([^\\"]+)\\"").Select(m => m.Groups[1].Value));
+        var used = texts.SelectMany(t => Regex.Matches(t, @"\\{(?:Static|Dynamic)Resource\\s+([^\\s{}]+)\\}").Select(m => m.Groups[1].Value));
+        return used.Except(defined).Distinct().ToList();
+    }`),
+          why: 'خالص: رشته می‌گیرد، فهرست کلیدهای گم‌شده برمی‌گرداند. به همین دلیل می‌شود با رشته‌ی ساختگی آن را تست کرد.' },
+        { file: 'XamlResourceTests.cs', place: 'همان کلاس، متد کمکی', src: dd(`
+    internal static IEnumerable<string> AppXaml()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(dir.FullName, "TreeMaker", "App.xaml"))) dir = dir.Parent!;
+        var root = Path.Combine(dir.FullName, "TreeMaker");
+        return Directory.EnumerateFiles(root, "*.xaml", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .Select(File.ReadAllText);
+    }`),
+          why: 'از پوشه‌ی خروجی تست بالا می‌رود تا پوشه‌ای که <code>TreeMaker/App.xaml</code> دارد را پیدا کند و همه‌ی <code>.xaml</code>ها را بخواند (غیر از <code>obj</code>). فایل XAML تازه خودکار زیر پوشش می‌رود.' },
+        { file: 'XamlResourceTests.cs', place: 'دو تست', src: dd(`
+    [Fact]
+    public void EveryResourceReference_HasADefinition() => Assert.Empty(MissingKeys(AppXaml()));
+
+    [Fact]
+    public void ATypoInAKey_IsReported()
+    {
+        const string xaml = "<R><Brush x:Key=\\"Brush.Accent\\"/><B Foreground=\\"{StaticResource Brush.Acent}\\"/></R>";
+
+        Assert.Equal(new[] { "Brush.Acent" }, MissingKeys(new[] { xaml }));
+    }`),
+          why: 'اولی برنامه‌ی واقعی را می‌سنجد؛ دومی ثابت می‌کند که تست اولی می‌تواند ایراد را ببیند.' }
+      ],
+      see: '<code>dotnet test --project app/TreeMaker.Tests</code> ← <code>succeeded: 31</code> (۲۸ قبلی + ۳ جدید). امتحان واقعی: در <code>Controls.xaml</code> <code>Brush.Muted</code> را <code>Brush.Mutted</code> کردم؛ build همچنان «۰ خطا» داد ولی تست با <code>Collection: ["Brush.Mutted"]</code> شکست خورد. بعد برش گرداندم.',
+      errors: [
+        'تست «همه‌چیز پیدا شد» می‌دهد ولی برنامه می‌افتد ← تست دامنه را نمی‌سنجد: کلیدی که فقط در <code>Window.Resources</code> یک پنجره‌ی دیگر هست و از جای دیگر صدا زده شده، دیده نمی‌شود.',
+        'تست یک کلید «ناموجود» نشان می‌دهد که در توضیح XML نوشته‌ای ← باید داخل <code>&lt;!-- --&gt;</code> باشد تا حذف شود؛ بیرون از آن، خود متن هم ارجاع حساب می‌شود.',
+        '<code>NullReferenceException</code> در تست هنگام یافتن پوشه ← ساختار پوشه‌ها را عوض کرده‌ای و <code>TreeMaker/App.xaml</code> دیگر بالاتر از خروجی تست نیست.'
+      ],
+      widgets: ['guess13b'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: رنگ «خطر» و یک Style برای متن خطا',
+    task: 'یک رنگ <code>Brush.Danger</code> (مثلاً <code>Crimson</code>) به <code>Palette.xaml</code> اضافه کن و در <code>Controls.xaml</code> یک Style کلیددار به نام <code>ErrorText</code> برای <code>TextBlock</code> بنویس که <code>Foreground</code> را از آن رنگ بگیرد. تست‌ها را اجرا کن؛ بعد عمداً اسم کلید را در Style غلط بنویس و دوباره اجرا کن.',
+    hints: [
+      'رنگ در <code>Palette.xaml</code> و Style در <code>Controls.xaml</code>؛ مثل <code>PausedBadge</code>.',
+      'Style ضمنی <code>TextBlock</code> داریم، پس <code>BasedOn="{StaticResource {x:Type TextBlock}}"</code> را فراموش نکن.',
+      'اگر تست شکست نخورد، یعنی غلطت را درست در جایی نوشته‌ای که کلید دارد؛ یک حرف را عوض کن.'
+    ],
+    answerFile: 'Controls.xaml',
+    answer: dd(`
+<!-- Palette.xaml: a new value, named by meaning -->
+<SolidColorBrush x:Key="Brush.Danger" Color="Crimson" />
+
+<!-- Controls.xaml: a keyed style that uses it -->
+<Style x:Key="ErrorText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+</Style>
+
+<!-- misspelling it (Brush.Dangr) keeps the build green;
+     EveryResourceReference_HasADefinition fails with ["Brush.Dangr"] -->`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ موقتاً در پروژه گذاشته، build و تست شد، و غلط املایی عمدی واقعاً تست را شکست داد (🧪 اجرا روی ویندوز نه).'
+  },
+  quiz: [
+    { q: 'دو دیکشنری ادغام‌شده هر دو <code>Brush.Accent</code> دارند: اولی <code>DodgerBlue</code>، دومی <code>Crimson</code> (به این ترتیب در <code>MergedDictionaries</code>). کدام اعمال می‌شود؟', o: ['<code>Crimson</code>: آخرین دیکشنری برنده است', '<code>DodgerBlue</code>: اولین یافت‌شده', 'خطا: کلید تکراری'], a: 0, e: 'مستندات: یک کلید می‌تواند در چند دیکشنری ادغام‌شده باشد و منبع از آخرین دیکشنری در مجموعه می‌آید. پس ترتیب خط‌ها در <code>App.xaml</code> معنا دارد.' },
+    { q: 'چرا build با <code>{StaticResource Brush.Acent}</code> (غلط املایی) خطا نمی‌دهد؟', o: ['کامپایلر XAML نام ویژگی‌ها و نوع‌ها را می‌سنجد؛ کلید منبع هنگام اجرا حل می‌شود', 'چون <code>StaticResource</code> هیچ‌وقت خطا نمی‌دهد', 'چون فایل‌های XAML اصلاً کامپایل نمی‌شوند'], a: 0, e: 'امتحان کردیم: <code>Paddingg</code> ← <code>MC4005</code>؛ <code>Buttonn</code> ← <code>MC3066</code>؛ ولی کلید و رنگ غلط ← ۰ خطا. برای همین تست متنی اضافه شد.' },
+    { q: 'چرا فایل‌های XAML منابع را در <code>TreeMaker.Core</code> نمی‌گذاریم؟', o: ['چون Core بدون WPF است و ResourceDictionary/Style نوع‌های WPF هستند', 'چون Core فقط برای تست است', 'چون XAML در کتابخانه‌ها ممنوع است'], a: 0, e: 'مرز درس ۱۱: Core = هرچه WPF و GL را نمی‌شناسد. منابع ظاهری در پروژه‌ی WPF می‌مانند؛ فقط <i>تصمیم‌ها</i> (مثل رنگ پس‌زمینه‌ی صحنه در درس ۱۴) به Core می‌روند.' }
+  ],
+  summary: [
+    '<b>ResourceDictionary</b> یک فایل XAML با ریشه‌ی <code>ResourceDictionary</code> است؛ <b>MergedDictionaries</b> آن را به <code>App.Resources</code> وصل می‌کند. برای کلید تکراری، آخرین دیکشنری برنده است.',
+    '<b>جست‌وجوی منبع:</b> خود عنصر ← والدها ← <code>Application</code>. نزدیک‌ترین تعریف برنده است.',
+    '<b>اسم رنگ بر اساس معنا</b> (<code>Brush.Accent</code>)؛ Style با <code>DynamicResource</code> به آن وصل می‌شود تا در درس ۱۴ تم‌پذیر باشد.',
+    '<b>build کلید را نمی‌گیرد.</b> تست متنی ما (کل: ۳۱ تست) این خطا را روی هر سیستمی می‌گیرد؛ دامنه را نمی‌سنجد.'
+  ],
+  next: 'درس ۱۴: تم روشن و تیره با <code>DynamicResource</code>. <code>Palette.xaml</code> به دو فایل با کلیدهای یکسان تبدیل می‌شود (<code>Light.xaml</code> و <code>Dark.xaml</code>)، با یک چک‌باکس در زمان اجرا عوض می‌شوند، و رنگ پس‌زمینه‌ی OpenGL هم باید همراهشان بشود. (OpenGL از XAML خبر ندارد!)',
+  commit: 'lesson-13: ResourceDictionary files merged in App.xaml, named palette, XAML resource-key test',
+  tag: 'lesson-13-done',
+  verify: [['ok', '✅ API ها با مستندات رسمی (Merged resource dictionaries، XAML resources overview، StaticResource/DynamicResource) بررسی شد'], ['ok', '✅ build بدون خطا و هشدار؛ ۳۱ تست (شامل آزمون جهش: کلید غلط تست را شکست داد) روی لینوکس سبز شد'], ['warn', '🧪 اجرای WPF روی ویندوز انجام نشد: بارگذاری فایل‌های ادغام‌شده هنگام اجرا و حل‌شدن <code>DynamicResource</code> از فایل هم‌ردیف دیده نشد. رفتار StaticResource بین فایل‌های هم‌ردیف ⚠ بررسی نشد']],
+  sources: [
+    ['Merged resource dictionaries: نحو، ترتیب (آخرین برنده)، مسیر نسبی — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/systems/xaml-resources-merged-dictionaries', 'ok'],
+    ['XAML resources overview: دامنه و ترتیب جست‌وجو، ایستا یا پویا — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/systems/xaml-resources-overview', 'ok'],
+    ['StaticResource markup extension: بدون ارجاع به رو — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/staticresource-markup-extension', 'ok'],
+    ['DynamicResource markup extension — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/dynamicresource-markup-extension', 'ok'],
+    ['How to: use an application-scope resource dictionary — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/app-development/how-to-use-an-application-scope-resource-dictionary', 'ok'],
+    ['Build Action پیش‌فرض (Page) برای XAML در پروژه‌ی SDK-style: از مشاهده‌ی build (فایل‌های baml)، نه از مستندات', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/app-development/wpf-application-resource-content-and-data-files', 'warn']
+  ]
+},
+
+{
+  id: 14, title: 'تم روشن و تیره: DynamicResource و عوض‌کردن دیکشنری در زمان اجرا', minutes: 24, safeAfter: 2,
+  hook: 'امروز کنار «Show grid» یک چک‌باکس «Dark theme» می‌آید: با یک کلیک پس‌زمینه، متن‌ها و حتی رنگ صحنه‌ی OpenGL عوض می‌شوند. سه چیز را یاد می‌گیری: دو دیکشنری با <i>کلیدهای یکسان</i>، فرق <code>StaticResource</code> و <code>DynamicResource</code>، و اینکه OpenGL از XAML خبر ندارد. در شبیه‌ساز ببین چرا یک تم با <code>StaticResource</code> «گیر» می‌کند.',
+  hookWidget: 'themeSim',
+  recap: 'درس ۱۳ را مرور کن: ۱) <code>MergedDictionaries</code> در <code>App.xaml</code>؛ برای کلید تکراری آخری برنده است. ۲) <code>Palette.xaml</code> رنگ‌ها را با نام معنایی دارد و Styleها با <code>DynamicResource</code> می‌خوانندشان. ۳) build کلید غلط را نمی‌گیرد؛ تست متنی می‌گیرد. <details><summary>یادآوری کوتاه</summary>امروز <code>Palette.xaml</code> می‌رود و دو فایل <code>Themes/Dark.xaml</code> و <code>Themes/Light.xaml</code> جایش می‌آیند. <code>App.xaml</code> همیشه یکی از آن‌ها را در «جایگاه صفر» ادغام می‌کند.</details>',
+  steps: [
+    {
+      title: 'یک پالت ثابت ← دو پالت با کلیدهای یکسان', minutes: 5,
+      problem: 'می‌خواهیم رنگ‌ها هنگام اجرا عوض شوند. چهار رنگ داریم: پس‌زمینه‌ی پنجره، متن، تأکید (hover) و کم‌رنگ (Paused). هر کدام در تیره و روشن مقدار متفاوت دارد.',
+      options: [
+        '<b>یک دیکشنری و تغییر <code>Color</code> برس‌ها در کد:</b> ساده به نظر می‌رسد، ولی برس‌ها اشیای مشترک‌اند و قفل‌شدن/Freeze آن‌ها پیچیدگی می‌آورد (⚠ صفحه‌ی Freezable خوانده نشد).',
+        '<b>دو دیکشنری با <b>همان کلیدها</b> و عوض‌کردن کل دیکشنری:</b> مستندات: «swapping entire resource dictionaries ... allows you to support application-scope themes, where each theme is encapsulated by a single resource dictionary».',
+        '<b>رنگ‌های سیستم (<code>SystemColors</code>):</b> به تم ویندوز وصل می‌شود؛ جالب است ولی «تم خود برنامه» نیست.'
+      ],
+      choice: 'گزینه‌ی دوم. قرارداد ساده است: <b>هر دو فایل دقیقاً همان کلیدها را دارند؛ فقط مقدارها فرق می‌کند.</b> اگر یکی از کلیدها در یکی از آن‌ها بیفتد، Style آن کلید را هنگام اجرا پیدا نمی‌کند و build هم نمی‌فهمد. تست‌های درس ۱۳ اتحاد کلیدها را (در مجموع فایل‌ها) می‌سنجند و این مورد را نمی‌بینند؛ پس یک تست «دو تم کلیدهای یکسان دارند» می‌نویسیم.',
+      code: [
+        { file: 'Dark.xaml', place: 'app/TreeMaker/Themes/Dark.xaml (جای Palette.xaml؛ آن را پاک کن)', src: dd(`
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Light.xaml must define exactly the same keys (a test checks it). Only the values differ. -->
+    <SolidColorBrush x:Key="Brush.Window" Color="#1E2127" />
+    <SolidColorBrush x:Key="Brush.Text" Color="#E6E6E6" />
+    <SolidColorBrush x:Key="Brush.Accent" Color="#5AA9FF" />
+    <SolidColorBrush x:Key="Brush.Muted" Color="#9AA0A6" />
+</ResourceDictionary>`),
+          why: 'چهار کلید. <code>Brush.Window</code> و <code>Brush.Text</code> تازه‌اند؛ <code>Accent</code> و <code>Muted</code> از درس ۱۳ آمده‌اند (با مقدارهای روشن‌تر برای زمینه‌ی تیره).' },
+        { file: 'Light.xaml', place: 'app/TreeMaker/Themes/Light.xaml (فقط چهار رنگ؛ بقیه‌ی فایل مثل Dark.xaml)', src: dd(`
+    <SolidColorBrush x:Key="Brush.Window" Color="#F4F5F7" />
+    <SolidColorBrush x:Key="Brush.Text" Color="#1B1B1B" />
+    <SolidColorBrush x:Key="Brush.Accent" Color="#0B63C5" />
+    <SolidColorBrush x:Key="Brush.Muted" Color="#6B7075" />`),
+          why: 'همان کلیدها، مقدارهای روشن. این‌ها را با ابزار کنتراست سنجیدم (تمرین پایین درس).' },
+        { file: 'App.xaml', place: 'MergedDictionaries، جایگزین خط Palette', src: dd(`
+                <!-- Slot 0 is the theme: ThemeManager replaces exactly this item. Dark is the start theme. -->
+                <ResourceDictionary Source="Themes/Dark.xaml" />`),
+          why: 'تم همیشه «جایگاه صفر» است و Controls.xaml بعد از آن می‌آید. تم تیره پیش‌فرض است.' },
+        { file: 'XamlResourceTests.cs', place: 'همان کلاس: دو متد کمکی (AppDir از AppXaml بیرون کشیده شد)', src: dd(`
+    internal static string AppDir()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(dir.FullName, "TreeMaker", "App.xaml"))) dir = dir.Parent!;
+        return Path.Combine(dir.FullName, "TreeMaker");
+    }
+
+    internal static IEnumerable<string> DefinedKeys(string xaml)
+        => Regex.Matches(xaml, "x:Key=\\"([^\\"]+)\\"").Select(m => m.Groups[1].Value);`),
+          why: 'رفتار قبلی <code>AppXaml()</code> همان ماند؛ فقط پیدا کردن پوشه جدا شد تا تست تازه هم بتواند از آن استفاده کند.' },
+        { file: 'XamlResourceTests.cs', place: 'تست تازه', src: dd(`
+    [Fact]
+    public void LightAndDarkThemes_DefineExactlyTheSameKeys()
+    {
+        var light = DefinedKeys(File.ReadAllText(Path.Combine(AppDir(), "Themes", "Light.xaml"))).Order().ToList();
+        var dark = DefinedKeys(File.ReadAllText(Path.Combine(AppDir(), "Themes", "Dark.xaml"))).Order().ToList();
+
+        Assert.NotEmpty(light);
+        Assert.Equal(light, dark);
+    }`),
+          why: '<code>NotEmpty</code> مانع می‌شود که با دو فایل خالی «سبز» بشویم. روی واقعیت امتحان کردم: خط <code>Brush.Muted</code> را از Light پاک کردم، تست با <code>Actual: "Brush.Muted"</code> شکست خورد.' }
+      ],
+      see: '<code>dotnet test --project app/TreeMaker.Tests</code> سبز؛ build سبز. هنوز چیزی روی صفحه عوض نشده (پنجره از تم تیره هیچ رنگی نمی‌خواند). این <b>نقطه‌ی توقف امن</b> است. (🧪 روی ویندوز دیده نشد.)',
+      errors: [
+        '<code>Palette.xaml</code> را پاک نکرده‌ای ولی از <code>App.xaml</code> برداشته‌ای ← خطایی نمی‌آید؛ فایل بی‌مصرف می‌ماند (و کلیدهایش همچنان در تست «تعریف‌شده» حساب می‌شوند!). پاکش کن.',
+        'تست اتحاد کلیدها شکست می‌خورد ← یکی از دو فایل کلیدی کم یا اضافه دارد؛ پیام <code>Expected/Actual</code> فهرست مرتب‌شده را نشان می‌دهد.'
+      ],
+      widgets: ['guess14a'],
+      safe: true
+    },
+    {
+      title: 'DynamicResource، و کنترل‌هایی که رنگ خودشان را دارند', minutes: 5,
+      problem: 'حالا Window باید پس‌زمینه و رنگ متن را از تم بگیرد. دو سؤال: ۱) <code>StaticResource</code> یا <code>DynamicResource</code>؟ ۲) آیا همه‌ی کنترل‌ها خودبه‌خود از رنگ متن پنجره پیروی می‌کنند؟',
+      options: [
+        '<b><code>StaticResource</code>:</b> یک‌بار هنگام بارگذاری حل می‌شود. مستندات: دوباره ارزیابی نمی‌شود؛ پس بعد از عوض‌شدن تم همان رنگ قدیمی می‌ماند.',
+        '<b><code>DynamicResource</code>:</b> به‌صورت یک عبارت می‌ماند و هر بار دیکشنری عوض شود دوباره حل می‌شود. مستندات: مناسب «تم‌های برنامه که می‌توانند عوض شوند».'
+      ],
+      choice: 'گزینه‌ی دوم برای هر چیزی که به تم وابسته است. سؤال دوم: <b>نه.</b> <code>Foreground</code> پنجره به <code>TextBlock</code>ها ارث می‌رسد، ولی مستندات خودش در یک مثال نشان می‌دهد که Style پیش‌فرض <code>CheckBox</code> یک Setter صریح برای <code>Foreground</code> دارد (از <code>SystemColors</code>)؛ پس متن CheckBox پیرو پنجره نیست و باید یک Style ضمنی بگیرد. دکمه، TextBox و Slider را عمداً دست نمی‌زنیم: قالب‌شان رنگ خودش را می‌کشد و تم‌دارکردن درست‌شان کار ControlTemplate (درس ۲۱) است. (⚠ ظاهر واقعی روی ویندوز را ندیدم.)',
+      code: [
+        { file: 'MainWindow.xaml', place: 'سر Window، بعد از Height', src: dd(`
+        Title="TreeMaker" Width="1000" Height="650"
+        Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.Text}">`),
+          why: 'دو ویژگی با <code>DynamicResource</code>. <code>Foreground</code> به همه‌ی <code>TextBlock</code>های داخل ارث می‌رسد.' },
+        { file: 'Controls.xaml', place: 'زیر Style دکمه', src: dd(`
+    <!-- CheckBox keeps its own Foreground from the default style, so it needs one explicit setter to follow the theme. -->
+    <Style TargetType="CheckBox">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    </Style>`),
+          why: 'هم متن را تم‌پذیر می‌کند و هم <code>VerticalAlignment="Center"</code> را از «Show grid» برمی‌دارد (همان تکرارزدایی درس ۱۲).' },
+        { file: 'MainWindow.xaml', place: 'ردیف اول، جایگزین CheckBox «Show grid»', src: dd(`
+            <CheckBox Content="Show grid" Margin="16,0,0,0" IsChecked="{Binding ShowGrid}" />
+            <CheckBox Content="Dark theme" Margin="16,0,0,0" IsChecked="{Binding IsDarkTheme}" />`),
+          why: 'چک‌باکس تازه به <code>IsDarkTheme</code> بسته است؛ این ویژگی را در قدم ۴ می‌سازیم. (تا آن‌جا build نمی‌شود.)' }
+      ],
+      see: 'تا قدم ۴ ویژگی <code>IsDarkTheme</code> وجود ندارد و Binding بی‌صدا شکست می‌خورد (برنامه بالا می‌آید ولی چک‌باکس کاری نمی‌کند؛ ⚠ رفتار دقیق Binding ناموفق خوانده نشد). این را در قدم‌های بعد کامل می‌کنیم؛ نقطه‌ی توقف امن بعد از قدم ۳ است.',
+      errors: [
+        'متن چک‌باکس روی پس‌زمینه‌ی تیره سیاه می‌ماند ← Style ضمنی <code>CheckBox</code> ننوشته‌ای.',
+        'تم عوض می‌شود ولی بعضی رنگ‌ها نه ← جایی هنوز <code>StaticResource</code> یا رنگ ثابت می‌خوانی؛ همه‌ی <code>Brush.*</code> باید <code>DynamicResource</code> باشند.',
+        'رنگ درخشان «Paused» روی روشن خوانا نیست ← کنتراست را بسنج (تمرین).'
+      ],
+      widgets: ['guess14b'],
+      safe: false
+    },
+    {
+      title: 'دو دنیا: OpenGL از XAML خبر ندارد', minutes: 5,
+      problem: 'پنجره تم عوض می‌کند، ولی ناحیه‌ی سه‌بعدی را OpenGL می‌کشد و رنگ پس‌زمینه‌اش را <code>GL.ClearColor(0.12f, ...)</code> داده‌ایم. هیچ برس XAML به آن نمی‌رسد؛ در حالت روشن یک مستطیل تیره‌ی عجیب می‌ماند.',
+      options: [
+        '<b>خواندن رنگ از <code>Application.Current.Resources</code> داخل <code>OnRender</code>:</b> رندر به WPF وابسته می‌شود و هر فریم دنبال منبع می‌گردد.',
+        '<b>تصمیم در Core، به‌صورت عدد:</b> یک تابع خالص <code>Background(bool dark)</code> رنگ را برمی‌گرداند؛ پنجره آن را یک‌بار موقع تغییر تم نگه می‌دارد (Push، درس ۱۱) و رندر فقط می‌خواند.'
+      ],
+      choice: 'گزینه‌ی دوم. هر دو دنیا یک «تصمیم» را می‌گیرند (تیره یا روشن) ولی با زبان خودشان: WPF با دیکشنری، OpenGL با عدد. تصمیم از <code>ViewModel</code> می‌آید و رنگ OpenGL یک تابع خالص در Core است، پس تست‌پذیر. مقدار تیره همان رنگی است که از درس ۱ داشتیم، پس برنامه در حالت پیش‌فرض عوض نشده. یک ضعف: رنگ خطوط گرید ثابت است؛ روی زمینه‌ی روشن کم‌رنگ‌تر دیده می‌شود (⚠ ندیده‌ام).',
+      code: [
+        { file: 'ScenePalette.cs', place: 'فایل جدید app/TreeMaker.Core/Rendering/ScenePalette.cs', src: dd(`
+using OpenTK.Mathematics;
+
+namespace TreeMaker.Rendering;
+
+// The viewport is drawn by OpenGL, so it cannot use XAML brushes. The same
+// light/dark decision lives here as plain numbers, which also makes it testable.
+public static class ScenePalette
+{
+    public static Vector3 Background(bool dark)
+        => dark ? new Vector3(0.12f, 0.13f, 0.16f) : new Vector3(0.93f, 0.94f, 0.96f);
+}`),
+          why: 'بدون WPF و GL: در Core می‌نشیند. <code>Vector3</code> از <code>OpenTK.Mathematics</code> است که Core از قبل دارد.' },
+        { file: 'MainWindow.xaml.cs', place: 'فیلد جدید و OnRender', src: dd(`
+    private Vector3 _background; // GL clear colour: OpenGL cannot read XAML resources
+        GL.ClearColor(_background.X, _background.Y, _background.Z, 1f);`),
+          why: 'فیلد جایگزین سه عدد ثابت. رندر فقط می‌خواند و هرگز عوضش نمی‌کند (مثل ارتفاع مکعب در درس ۱۱).' },
+        { file: 'ScenePaletteTests.cs', place: 'فایل جدید app/TreeMaker.Tests/ScenePaletteTests.cs (دو تست)', src: dd(`
+    [Fact]
+    public void DarkBackground_IsDarkerThanLight()
+        => Assert.True(Brightness(ScenePalette.Background(true)) < Brightness(ScenePalette.Background(false)));
+
+    [Fact]
+    public void DarkBackground_IsTheColourTheSceneAlwaysHad()
+        => Assert.Equal(new Vector3(0.12f, 0.13f, 0.16f), ScenePalette.Background(true));
+
+    private static float Brightness(Vector3 c) => (c.X + c.Y + c.Z) / 3f;`),
+          why: 'تست دوم «رفتار قدیمی را قفل می‌کند»: تا کسی عمداً رنگ تیره را عوض نکند، شکست می‌خورد.' }
+      ],
+      see: 'build و تست سبز (فیلد هنوز با ViewModel وصل نیست و <code>_background</code> صفر است: صحنه تا قدم ۴ سیاه می‌شود). این را در قدم بعد جبران می‌کنیم؛ برای همین بین قدم ۳ و ۴ برنامه را اجرا نکن.',
+      errors: [
+        'صحنه سیاه است ← <code>_background</code> مقدار نگرفته: <code>ApplyTheme()</code> را در سازنده صدا نزده‌ای (قدم ۴).',
+        'تست رنگ پیش‌فرض می‌افتد ← عددها را با <code>0.12f, 0.13f, 0.16f</code> دقیق مقایسه می‌کنیم؛ اگر عمداً عوض کردی، تست را هم عوض کن.'
+      ],
+      widgets: ['diag14'],
+      safe: false
+    },
+    {
+      title: 'عوض‌کردن در لحظه: ViewModel، Observer و ThemeManager', minutes: 7,
+      problem: 'چک‌باکس باید تم را عوض کند. «وضعیت» (تیره یا نه) جایش ViewModel است؛ «اجرا» (عوض‌کردن دیکشنری و رنگ OpenGL) کار View است، چون به WPF و GL وابسته است.',
+      options: [
+        '<b>Click در code-behind:</b> کار می‌کند ولی وضعیت در View می‌ماند و تست‌پذیر نیست.',
+        '<b>ویژگی در ViewModel + Observer در View:</b> همان الگوی درس ۱۱: ViewModel وضعیت را می‌گوید و View گوش می‌دهد.'
+      ],
+      choice: 'گزینه‌ی دوم. کلاس کوچک <code>ThemeManager</code> فقط یک کار دارد: جایگاه صفر <code>MergedDictionaries</code> را با دیکشنری تازه عوض کند. سه عادت درس ۱۱ اینجا هم هست: فیلتر با <code>nameof</code>، اعمال مقدار اولیه در سازنده (چون Observer فقط «تغییر» می‌گیرد) و <code>ViewModel</code> که هیچ چیز از WPF نمی‌داند. صادقانه: ⚠ این‌که عوض‌کردن <i>یک عضو</i> از <code>MergedDictionaries</code> همه‌ی <code>DynamicResource</code>ها را به‌روز می‌کند را روی ویندوز ندیدم؛ مستندات فقط می‌گوید عوض‌کردن دیکشنری‌های برنامه تم را می‌سازد و <code>DynamicResource</code> برای همین است. ⚠ آدرس نسبی (<code>Uri</code> نسبی) در کد هم از دانش عمومی است؛ اگر روی ویندوز کار نکرد، آدرس pack را امتحان کن.',
+      code: [
+        { file: 'SceneViewModel.cs', place: 'زیر ShowGrid', src: dd(`
+    [ObservableProperty]
+    public partial bool IsDarkTheme { get; set; } = true; // the View swaps the theme dictionary and the GL clear colour`),
+          why: 'همان الگوی درس ۱۰. پیش‌فرض تیره است (هم‌سو با <code>App.xaml</code>).' },
+        { file: 'ThemeManager.cs', place: 'فایل جدید app/TreeMaker/Themes/ThemeManager.cs', src: dd(`
+using System.Windows;
+
+namespace TreeMaker.Themes;
+
+public static class ThemeManager
+{
+    // MergedDictionaries[0] is always the theme (see App.xaml), so we replace exactly that item.
+    public static void Apply(bool dark)
+    {
+        var uri = new Uri($"Themes/{(dark ? "Dark" : "Light")}.xaml", UriKind.Relative);
+        Application.Current.Resources.MergedDictionaries[0] = new ResourceDictionary { Source = uri };
+    }
+}`),
+          why: 'در پروژه‌ی WPF می‌ماند (<code>Application</code>، <code>ResourceDictionary</code>). فقط ۱۰ خط و یک مسئولیت.' },
+        { file: 'MainWindow.xaml.cs', place: 'سازنده، OnViewModelChanged و متد جدید', src: dd(`
+        ApplyTheme(); // same rule for the theme
+        if (e.PropertyName == nameof(SceneViewModel.IsDarkTheme)) ApplyTheme();
+
+    private void ApplyTheme()
+    {
+        ThemeManager.Apply(_vm.IsDarkTheme); // WPF side: swap the dictionary
+        _background = ScenePalette.Background(_vm.IsDarkTheme); // GL side: same decision, as numbers
+    }`),
+          why: 'دو خط اول در جای خودشان در سازنده و <code>OnViewModelChanged</code> می‌روند (با <code>using TreeMaker.Themes;</code> بالای فایل)؛ متد زیرشان تازه است. هر دو دنیا در یک متد هماهنگ می‌شوند.' },
+        { file: 'SceneViewModelTests.cs', place: 'تست تازه', src: dd(`
+    [Fact]
+    public void DarkTheme_IsTheDefault_AndChangingItIsAnnounced()
+    {
+        var vm = new SceneViewModel();
+        var names = new List<string?>();
+        vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
+
+        vm.IsDarkTheme = false;
+
+        Assert.Equal(new[] { "IsDarkTheme" }, names);
+        Assert.True(new SceneViewModel().IsDarkTheme);
+    }`),
+          why: 'قرارداد ViewModel–View: نام ویژگی و پیش‌فرض.' }
+      ],
+      see: '<code>dotnet build app/TreeMaker/TreeMaker.csproj -p:EnableWindowsTargeting=true</code> ← سبز، ۰ هشدار. <code>dotnet test --project app/TreeMaker.Tests</code> ← <code>succeeded: 35</code> (۳۱ قبلی + ۴ جدید؛ با تمرین موقت ۳۷). روی ویندوز باید ببینی: «Dark theme» را بردار ← پنجره و صحنه روشن می‌شوند؛ بگذار ← برمی‌گردند؛ دکمه‌ها و TextBox ظاهر سیستم را نگه می‌دارند. (🧪 روی ویندوز دیده نشد.)',
+      errors: [
+        'چک‌باکس کار می‌کند ولی صحنه‌ی OpenGL عوض نمی‌شود ← <code>_background</code> را در <code>ApplyTheme()</code> به‌روز نکرده‌ای، یا <code>GL.ClearColor</code> هنوز عددهای ثابت دارد.',
+        'پنجره بدون تم بالا می‌آید ← <code>ApplyTheme()</code> را در سازنده صدا نزده‌ای؛ Observer مقدار اولیه را خبر نمی‌دهد (درس ۱۱). دیکشنری شروع در <code>App.xaml</code> تیره است و فقط به این دلیل که پیش‌فرض ViewModel هم تیره است «اتفاقاً» درست می‌ماند.',
+        '<code>ArgumentOutOfRangeException</code> در <code>ThemeManager</code> ← <code>MergedDictionaries[0]</code> وجود ندارد: <code>App.xaml</code> دیکشنری ادغام‌شده ندارد.'
+      ],
+      widgets: ['order14'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: تست کنتراست متن در هر دو تم',
+    task: 'رنگ متن باید روی پس‌زمینه خوانا باشد. با فرمول کنتراست WCAG یک تست بنویس که برای هر دو تم (<code>Dark</code> و <code>Light</code>) نسبت <code>Brush.Text</code> به <code>Brush.Window</code> را بخواند و مطمئن شود حداقل <code>4.5</code> است. فکر کن: چرا این را در تست می‌گذاریم و در چشم‌دیدن نمی‌ماند؟',
+    hints: [
+      'رنگ را با Regex از فایل بخوان: <code>x:Key="Brush.Text" Color="#RRGGBB"</code>.',
+      'روشنایی نسبی: هر کانال را به ۰..۱ ببر، اگر <code>≤ 0.04045</code> است بر ۱۲.۹۲ تقسیم کن وگرنه <code>((c+0.055)/1.055)^2.4</code>؛ بعد <code>0.2126 R + 0.7152 G + 0.0722 B</code>.',
+      'نسبت = <code>(روشن‌تر + 0.05) / (تیره‌تر + 0.05)</code>.'
+    ],
+    answerFile: 'ThemeContrastTests.cs',
+    answer: dd(`
+static double Lum(string hex)
+{
+    double Lin(int i) { var c = Convert.ToInt32(hex.Substring(i, 2), 16) / 255.0; return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
+    return 0.2126 * Lin(1) + 0.7152 * Lin(3) + 0.0722 * Lin(5);
+}
+
+[Theory, InlineData("Dark"), InlineData("Light")]
+public void Text_OnWindow_HasContrastOf4_5(string theme)
+{
+    var xaml = File.ReadAllText(Path.Combine(XamlResourceTests.AppDir(), "Themes", theme + ".xaml"));
+    string Hex(string key) => Regex.Match(xaml, $"x:Key=\\"{key}\\" Color=\\"(#[0-9A-Fa-f]{{6}})\\"").Groups[1].Value;
+    var (a, b) = (Lum(Hex("Brush.Text")), Lum(Hex("Brush.Window")));
+    Assert.True((Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05) >= 4.5);
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ موقتاً گذاشته و اجرا شد (۳۷ تست سبز). نسبت‌های واقعی: تیره: متن ۱۲٫۹۲، Accent ‏۶٫۵۷، Muted ‏۶٫۱۱؛ روشن: متن ۱۵٫۷۹، Accent ‏۵٫۳۴، <b>Muted ‏۴٫۵۸ (کمی بالای حد)</b>. فرمول از WCAG 2.1 (که ثابت <code>0.04045</code> در آن پس از ۲۰۲۱ اصلاح شده؛ نسخه‌ی قدیمی <code>0.03928</code> بود).'
+  },
+  quiz: [
+    { q: 'چرا رنگ‌های Style را با <code>DynamicResource</code> می‌خوانیم، نه <code>StaticResource</code>؟', o: ['چون با <code>StaticResource</code> بعد از عوض‌شدن تم دوباره ارزیابی نمی‌شود و رنگ قدیمی می‌ماند', 'چون <code>DynamicResource</code> هیچ‌وقت خطا نمی‌دهد', 'چون <code>StaticResource</code> در Style مجاز نیست'], a: 0, e: 'مستندات: ارجاع ایستا هنگام بارگذاری حل می‌شود و دوباره ارزیابی نمی‌شود؛ پویا برای «تم‌های سطح برنامه که می‌توانند عوض شوند» است. شبیه‌ساز بالای درس همین را نشان می‌دهد.' },
+    { q: 'چرا رنگ پس‌زمینه‌ی صحنه را در <code>ScenePalette</code> (Core) به‌صورت عدد نگه داشتیم؟', o: ['چون OpenGL برس‌های XAML را نمی‌شناسد، و تابع خالص تست‌پذیر است', 'چون XAML رنگ‌های روشن را پشتیبانی نمی‌کند', 'چون <code>GL.ClearColor</code> فقط یک‌بار قابل صدا زدن است'], a: 0, e: 'دو دنیا، یک تصمیم: WPF با دیکشنری، OpenGL با عدد. تصمیم از <code>IsDarkTheme</code> می‌آید و <code>ScenePalette</code> در Core بدون WPF تست می‌شود.' },
+    { q: 'چرا تست «Light و Dark کلیدهای یکسان دارند» لازم است، با اینکه تست «هر ارجاع تعریف دارد» هم داریم؟', o: ['چون آن تست کلیدها را از <b>همه‌ی</b> فایل‌ها با هم جمع می‌کند؛ کلیدی که فقط در یک تم افتاده در جمع دیده می‌شود و گم‌شدنش پنهان می‌ماند', 'چون تست اول Light را نمی‌خواند', 'چون این‌ها یک تست‌اند'], a: 0, e: 'اگر <code>Brush.Muted</code> فقط در Dark باشد، اتحاد کلی «تعریف‌شده» می‌گوید همه‌چیز هست، ولی با تم روشن آن کلید نیست. تست اتحاد دقیقاً همین را می‌گیرد (آزمون جهش را انجام دادیم).' }
+  ],
+  summary: [
+    '<b>یک تم = یک دیکشنری.</b> هر دو فایل <b>همان کلیدها</b> را دارند؛ <code>App.xaml</code> یکی را در جایگاه صفر ادغام می‌کند و <code>ThemeManager</code> آن را عوض می‌کند.',
+    '<b><code>DynamicResource</code></b> برای هرچه به تم وابسته است؛ <code>StaticResource</code> بعد از بارگذاری دوباره حل نمی‌شود.',
+    '<b>کنترل‌هایی که رنگ خودشان را می‌کشند</b> (دکمه، TextBox) با Style ساده تم نمی‌گیرند؛ آن‌ها کار ControlTemplate هستند (درس ۲۱).',
+    '<b>OpenGL از XAML خبر ندارد:</b> تصمیم در ViewModel، رنگ XAML در دیکشنری، رنگ GL در تابع خالص Core. ۳۵ تست سبز.'
+  ],
+  next: 'درس ۱۵ (شروع فاز D): تنه‌ی درخت. به‌جای مکعب، یک استوانه‌ی پارامتری می‌سازیم: حلقه‌ها، ایندکس‌ها و نرمال‌ها. همه‌ی کار در Core است و روی لینوکس تست می‌شود؛ پارامتر «تعداد ضلع» را با همان الگوی Push درس ۱۱ به صحنه می‌رسانیم. (فاز C تمام شد.)',
+  commit: 'lesson-14: light and dark themes (DynamicResource), ThemeManager, ScenePalette in Core, theme tests',
+  tag: 'lesson-14-done',
+  verify: [['ok', '✅ API ها با مستندات رسمی (DynamicResource، XAML resources، application-scope dictionary، WCAG 2.1) بررسی شد'], ['ok', '✅ build بدون خطا و هشدار؛ ۳۵ تست سبز (آزمون جهش: حذف یک کلید از Light تست اتحاد را شکست داد)؛ تمرین کنتراست جداگانه اجرا شد'], ['warn', '🧪 اجرای WPF روی ویندوز انجام نشد: عوض‌شدن واقعی تم، به‌روزشدن DynamicResource با جایگزینی یک عضو MergedDictionaries، Uri نسبی در کد و ظاهر کنترل‌های سیستمی در تم تیره ⚠ دیده نشد']],
+  sources: [
+    ['DynamicResource markup extension — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/dynamicresource-markup-extension', 'ok'],
+    ['XAML resources overview: چه وقت ایستا و چه وقت پویا (تم‌های برنامه) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/systems/xaml-resources-overview', 'ok'],
+    ['How to: use an application-scope resource dictionary (عوض‌کردن کل دیکشنری برای تم) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/app-development/how-to-use-an-application-scope-resource-dictionary', 'ok'],
+    ['Styles and templates: Style پیش‌فرض CheckBox با Setter صریح Foreground (مثال مستندات) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/styles-templates-overview', 'ok'],
+    ['WCAG 2.1: نسبت کنتراست (L1+0.05)/(L2+0.05)، روشنایی نسبی، حداقل ۴٫۵:۱؛ توجه: ثابت ۰٫۰۴۰۴۵ پس از مه ۲۰۲۱ اصلاح شد — W3C', 'https://www.w3.org/TR/WCAG21/', 'ok'],
+    ['Freezable Objects (برس‌های مشترک و Freeze) — صفحه خوانده نشد، فقط به‌عنوان دلیل «احتیاط» نام برده شد', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/freezable-objects-overview', 'warn'],
+    ['جایگزینی یک عضو MergedDictionaries و Uri نسبی در کد: از دانش عمومی، تأییدنشده روی ویندوز', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.resourcedictionary.source', 'warn']
+  ]
 }
 
 ];
@@ -2900,7 +3544,7 @@ private void UpdateTitle()
 const ROAD = [
   ['A — پنجره، OpenGL و ریاضیات', ['۱ پنجره و اولین مثلث|1', '۲ دوربین مداری و MVP|2', '۳ ماتریس Model + تست واحد|3', '۴ مش با ایندکس، نرمال، نور|4', '۵ Git برای پروژه|5']],
   ['B — MVVM و WPF', ['۶ ObservableObject|6', '۷ Binding + شبیه‌ساز|7', '۸ Command|8', '۹ Converter|9', '۱۰ ObservableProperty و field (جدید C# 14)|10', '۱۱ اتصال VM به صحنه + Core|11']],
-  ['C — Style و تم', ['۱۲ Style و Trigger', '۱۳ ResourceDictionary', '۱۴ تم روشن/تیره']],
+  ['C — Style و تم', ['۱۲ Style و Trigger|12', '۱۳ ResourceDictionary|13', '۱۴ تم روشن/تیره|14']],
   ['D — تولید تنه و شاخه', ['۱۵ تنه', '۱۶ شاخه‌ی بازگشتی', '۱۷ seed و تکرارپذیری', '۱۸ برگ', '۱۹ Strategy برای رشد']],
   ['E — کنترل‌ها', ['۲۰ UserControl', '۲۱ CustomControl', '۲۲ DI', '۲۳ لاگ']],
   ['F — متریال و رندر', ['۲۴ تکسچر', '۲۵ Cutout', '۲۶ حالت‌های رندر', '۲۷ متریال به‌عنوان داده']],
@@ -3533,6 +4177,127 @@ W.order11 = () => orderWidget('مرتب کن: کشیدن اسلایدر ارتف
   { id: 'pc', t: 'PropertyChanged("CubeHeight")' }, { id: 'ob', t: 'MainWindow.OnViewModelChanged(...) runs' }, { id: 'ap', t: 'ApplyCubeHeight(): _cube.Scale and Position updated' }, { id: 'rd', t: 'next OnRender frame draws the cube with the new matrix' }
 ], [['dr', 'bd', 'اول کاربر، بعد Binding.'], ['bd', 'st', 'Binding setter را صدا می‌زند.'], ['st', 'pc', 'رویداد بعد از تغییر فیلد.'], ['pc', 'ob', 'مشترک‌ها (از جمله پنجره) رویداد را می‌گیرند.'], ['ob', 'ap', 'اگر نام ویژگی <code>CubeHeight</code> باشد.'], ['ap', 'rd', 'رندر فقط می‌خواند؛ فریم بعد با مقدار تازه می‌کشد.']]);
 W.guess11a = () => guessWidget('خروجی را حدس بزن', '// SceneViewModel: CubeHeight = 2 by default\n// MainWindow constructor: DataContext = _vm;\n//   _vm.PropertyChanged += OnViewModelChanged;\n//   (no ApplyCubeHeight() call)\n// The app starts; the user has not touched the slider.', 'مکعب چه ارتفاعی دارد و اسلایدر روی چند است؟', ['مکعب ارتفاع ۱ (پیش‌فرض <code>Transform.Scale</code>) و اسلایدر روی ۲', 'هر دو ۲', 'برنامه خطا می‌دهد'], 0, 'اسلایدر مقدار را با Binding می‌خواند و ۲ نشان می‌دهد، ولی <code>PropertyChanged</code> قبل از اشتراک پنجره (یا اصلاً بدون تغییر) آمده؛ <code>_cube.Scale</code> همان <code>Vector3.One</code> مانده. راه‌حل: یک بار <code>ApplyCubeHeight()</code> در سازنده.');
+
+function decideWidget(title, intro, choices, scenarios) {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🧭 ' + title), h('p', { class: 'muted', style: 'margin:0 0 6px', html: intro }));
+  const score = h('b', null, '۰'); let ok = 0;
+  scenarios.forEach(sc => {
+    const fb = h('div', { class: 'fb', 'aria-live': 'polite' }); let done = false;
+    const btns = choices.map((c, i) => h('button', { class: 'opt', type: 'button', onclick: () => {
+      if (done && btns[i].classList.contains('right')) return;
+      btns.forEach(b => b.classList.remove('right', 'wrong'));
+      btns[i].classList.add(i === sc.a ? 'right' : 'wrong');
+      if (i === sc.a && !done) { ok++; score.textContent = String(ok); }
+      if (i === sc.a) done = true;
+      fb.innerHTML = (i === sc.a ? '✅ ' : '🙂 نه کاملاً. ') + sc.e;
+    } }, c));
+    box.append(h('div', { style: 'margin:10px 0 4px', html: '<b>' + sc.t + '</b>' }), h('div', { class: 'row', style: 'flex-wrap:wrap' }, ...btns), fb);
+  });
+  box.append(h('div', { class: 'muted', style: 'margin-top:8px' }, 'درست‌ها: ', score, ' از ' + scenarios.length)); return box;
+}
+W.precSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: کدام مقدار برنده می‌شود؟'),
+    h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'یک دکمه‌ی فرضی، چند منبع برای <code>Foreground</code>. گزینه‌ها را روشن و خاموش کن؛ منبعِ قوی‌ترِ فعال برنده است. (ترتیب از جدول مستندات؛ ردیف قالب دکمه ⚠ از حافظه است.)' }));
+  const st = { local: false, trig: true, hover: false, enabled: true, multi: true, setter: true };
+  const mk = (k, label) => h('label', { class: 'row', style: 'margin:0;cursor:pointer' }, h('input', { type: 'checkbox', checked: st[k], onchange: e => { st[k] = e.target.checked; paint(); } }), h('span', null, label));
+  const btn = h('div', { style: 'display:inline-block;padding:6px 18px;border:2px solid var(--line);border-radius:8px;background:var(--panel);font-weight:700;font-family:var(--mono, monospace)' }, 'Pause cube');
+  const list = h('div', { style: 'margin-top:8px' });
+  const modeSel = h('select', { style: selStyle, 'aria-label': 'نوع Trigger', onchange: e => { st.multi = e.target.value === 'multi'; paint(); } }, h('option', { value: 'multi' }, 'MultiTrigger (hover + فعال)'), h('option', { value: 'single' }, 'Trigger ساده (فقط hover)'));
+  const fb = h('div', { class: 'fb', 'aria-live': 'polite' });
+  function paint() {
+    const rows = [
+      { n: '۱. مقدار محلی روی دکمه', v: 'Red', on: st.local, c: '#d33' },
+      { n: '۲. Trigger در Style (hover)', v: 'DodgerBlue', on: st.trig && st.hover && (!st.multi || st.enabled), c: '#1e90ff' },
+      { n: '۳. Trigger قالب پیش‌فرض (غیرفعال) ⚠', v: 'Gray', on: !st.enabled, c: '#888' },
+      { n: '۴. Setter در Style', v: 'Black', on: st.setter, c: '#111' },
+      { n: '۵. پیش‌فرض سیستم', v: 'ControlText', on: true, c: '#444' }
+    ];
+    const win = rows.find(r => r.on);
+    btn.style.color = win.c; btn.style.opacity = st.enabled ? 1 : .7;
+    list.replaceChildren(...rows.map(r => h('div', { style: `padding:3px 8px;border-radius:6px;margin:2px 0;${r === win ? 'background:rgba(60,160,90,.2);font-weight:700' : ''}${r.on ? '' : ';opacity:.45'}` }, `${r === win ? '🏆 ' : r.on ? '↓ ' : '— '}${r.n}: ${r.v}${r.on ? (r === win ? ' (برنده)' : ' (فعال ولی شکست خورد)') : ' (غیرفعال)'}`)));
+    fb.innerHTML = st.local && st.trig && st.hover ? '⚠ مقدار محلی روشن است، پس hover هیچ اثری ندارد؛ این همان خطای رایج است.' : (st.hover && !st.enabled && !st.multi ? '⚠ با Trigger ساده، دکمه‌ی غیرفعال هم آبی می‌شود (اگر IsMouseOver روی آن درست شود؛ ⚠ تأییدنشده). MultiTrigger جلویش را می‌گیرد.' : 'ترکیب بساز و ببین برنده کیست.');
+  }
+  box.append(h('div', { class: 'row', style: 'flex-wrap:wrap;gap:14px' }, mk('local', 'Foreground محلی (Red)'), mk('setter', 'Setter در Style'), mk('trig', 'Trigger در Style'), mk('hover', 'ماوس روی دکمه'), mk('enabled', 'دکمه فعال')), h('div', { class: 'row', style: 'margin:6px 0' }, h('span', { class: 'muted' }, 'نوع Trigger:'), modeSel), btn, list, fb);
+  paint(); return box;
+};
+W.guess12a = () => guessWidget('خروجی را حدس بزن', '<Style x:Key="PanelRow" TargetType="StackPanel">\n    <Setter Property="Orientation" Value="Horizontal" />\n</Style>\n\n<StackPanel>               <!-- no Style="..." here -->\n    <Button Content="A" /><Button Content="B" />\n</StackPanel>', 'دکمه‌ها کنار هم‌اند یا زیر هم؟', ['زیر هم (<code>Orientation</code> پیش‌فرض <code>Vertical</code> است)', 'کنار هم، چون TargetType درست است', 'خطای کامپایل'], 0, 'Style دارای <code>x:Key</code> فقط برای عنصری است که آن را صدا بزند. بدون <code>Style="{StaticResource PanelRow}"</code> نه اثری دارد و نه خطایی؛ همین دلیل می‌شود که این اشتباه دیر دیده می‌شود.');
+W.order12 = () => orderWidget('مرتب کن: ماوس روی دکمه‌ی فعال', 'هفت اتفاق را به ترتیب بچین. به قسمت آخر دقت کن: چه کسی رنگ را برمی‌گرداند؟', [
+  { id: 'en', t: 'mouse pointer enters the button' }, { id: 'io', t: 'IsMouseOver becomes true' }, { id: 'co', t: 'MultiTrigger: both Conditions are true' },
+  { id: 'fg', t: 'Foreground = DodgerBlue is applied' }, { id: 'lv', t: 'mouse pointer leaves the button' }, { id: 'io2', t: 'IsMouseOver becomes false' }, { id: 'rv', t: 'WPF drops the Setter: Foreground is the old value again' }
+], [['en', 'io', 'اول ماوس، بعد ویژگی.'], ['io', 'co', 'شرط‌ها از ویژگی‌ها خوانده می‌شوند.'], ['co', 'fg', 'Setter وقتی همه‌ی شرط‌ها درست‌اند اعمال می‌شود.'], ['fg', 'lv', 'رنگ تا وقتی ماوس هست می‌ماند.'], ['lv', 'io2', 'اول ماوس، بعد ویژگی.'], ['io2', 'rv', 'برگرداندن خودکار است؛ در XAML ننوشته‌ایم.']]);
+W.guess12b = () => guessWidget('خروجی را حدس بزن', '<!-- implicit: TextBlock -> VerticalAlignment = Center -->\n<Style x:Key="Badge" TargetType="TextBlock">     <!-- no BasedOn -->\n    <Setter Property="Foreground" Value="Gray" />\n</Style>\n<TextBlock Text="Paused" Style="{StaticResource Badge}" />', 'وسط‌چینی عمودی این TextBlock چه می‌شود؟', ['از دست می‌رود: Style صریح جای Style ضمنی را می‌گیرد', 'حفظ می‌شود: ضمنی همیشه زیر Style صریح هم اعمال می‌شود', 'خطای کامپایل می‌دهد'], 0, 'مستندات: با <code>BasedOn="{StaticResource {x:Type TextBlock}}"</code> یک Style «ادامه‌ی» Style ضمنی می‌شود. بدون آن فقط Setterهای خودش را دارد. (جدول اولویت: Style ضمنی فقط برای ویژگی <code>Style</code> است؛ وقتی ویژگی <code>Style</code> صریح تنظیم شده، ضمنی کنار می‌رود.)');
+W.decide12 = () => decideWidget('کدام ابزار؟ Style، Trigger، Converter یا ViewModel', 'برای هر سناریو یک ابزار انتخاب کن. هیچ جواب «مطلقاً درستی» نیست؛ این‌ها پیشنهاد همین درس‌اند.', ['Setter در Style', 'Trigger / DataTrigger', 'Converter', 'ویژگی در ViewModel'], [
+  { t: 'همه‌ی TextBlockها وسط‌چین عمودی باشند.', a: 0, e: 'یک مقدار ثابت برای همه: Setter در Style ضمنی.' },
+  { t: 'وقتی <code>IsPaused</code> درست است برچسب «Paused» دیده شود.', a: 1, e: 'دو حالت ثابت و فقط ظاهر: <code>DataTrigger</code>.' },
+  { t: 'رنگ متن از سبز تا قرمز بر اساس <code>CubeSpeed</code> (عدد پیوسته).', a: 2, e: 'مقدار محاسبه‌شده از یک عدد: <code>SpeedToBrushConverter</code> (درس ۹) همین‌جا درست است.' },
+  { t: 'متن دکمه: «Pause cube» یا «Resume cube».', a: 3, e: 'خود متن «داده» است و ممکن است تست شود: <code>PauseLabel</code> در ViewModel (درس ۶).' },
+  { t: 'وقتی ماوس روی دکمه است متنش آبی شود.', a: 1, e: 'فقط وضعیت خود کنترل است و ViewModel لازم ندارد: <code>Trigger</code>.' }
+]);
+
+W.lookupSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: <code>Brush.Accent</code> از کجا پیدا می‌شود؟'.replace(/<\/?code>/g, '')),
+    h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'هر جا که کلید را «تعریف‌شده» کنی، یک رنگ می‌گیرد. جست‌وجو از بالا به پایین است؛ اولین جای پیدا شده برنده است. (ترتیب از مستندات: عنصر، والدها، دیکشنری اصلی برنامه، سپس دیکشنری‌های ادغام‌شده از آخر به اول.)' }));
+  const places = [
+    { k: 'el', n: '۱. Resources خود دکمه', c: '#e0a030', on: false }, { k: 'win', n: '۲. Window.Resources', c: '#c0507a', on: false },
+    { k: 'app', n: '۳. App.Resources (خود دیکشنری اصلی)', c: '#8a5ad0', on: false },
+    { k: 'm2', n: '۴. دیکشنری ادغام‌شده‌ی دوم (Controls.xaml)', c: '#dc143c', on: false }, { k: 'm1', n: '۵. دیکشنری ادغام‌شده‌ی اول (Palette.xaml)', c: '#1e90ff', on: true }
+  ];
+  const out = h('div', { class: 'fb', 'aria-live': 'polite' }), chip = h('span', { style: 'display:inline-block;width:46px;height:22px;border-radius:6px;border:2px solid var(--line);vertical-align:middle' });
+  const rows = h('div'); 
+  function paint() {
+    const win = places.find(p => p.on);
+    rows.replaceChildren(...places.map(p => h('label', { class: 'row', style: `margin:2px 0;cursor:pointer;${p === win ? 'font-weight:700' : ''}` }, h('input', { type: 'checkbox', checked: p.on, onchange: e => { p.on = e.target.checked; paint(); } }), h('span', { style: `display:inline-block;width:14px;height:14px;border-radius:3px;background:${p.c}` }), h('span', null, ' ' + p.n + (p === win ? '  ← برنده' : '')))));
+    chip.style.background = win ? win.c : 'transparent';
+    out.innerHTML = win ? 'نتیجه: <b>' + win.n.slice(3) + '</b> پیدا شد. اگر «ادغام‌شده‌ی دوم» و «اول» هر دو تعریف داشته باشند، دومی برنده است (آخرین دیکشنری).' : '⚠ هیچ‌جا تعریف نشده: <code>StaticResource</code> هنگام اجرا (یا بارگذاری) خطا می‌دهد؛ build این را نمی‌گیرد. (رفتار دقیق DynamicResource برای کلید گم‌شده ⚠ تأییدنشده.)';
+  }
+  box.append(rows, h('div', { style: 'margin:8px 0' }, 'رنگ نهایی: ', chip), out); paint(); return box;
+};
+W.guess13a = () => guessWidget('خروجی را حدس بزن', '<!-- App.xaml -->\n<ResourceDictionary Source="Styles/Palette.xaml" />   <!-- Brush.Accent = DodgerBlue -->\n<ResourceDictionary Source="Styles/Controls.xaml" />  <!-- Brush.Accent = Crimson    -->', 'رنگ hover دکمه‌ها (که <code>Brush.Accent</code> را می‌خوانند) چیست؟', ['Crimson (آخرین دیکشنری برنده است)', 'DodgerBlue (اولین پیدا شده)', 'برنامه با خطای «کلید تکراری» بالا نمی‌آید'], 0, 'مستندات Merged dictionaries: «the resource that is returned will come from the last dictionary found sequentially in the MergedDictionaries collection». پس برای بازنویسی یک مقدار، دیکشنری‌ای که می‌خواهی برنده شود را <b>بعد</b> بنویس.');
+W.diag13 = () => diagramWidget('نمودار فایل‌های منبع (فلش = «از آن استفاده می‌کند یا آن را می‌خواند»)', [
+  { name: 'App.xaml', kind: 'برنامه (WPF)', file: 'app/TreeMaker/App.xaml', role: 'فقط فهرست ادغام: <code>Palette.xaml</code> سپس <code>Controls.xaml</code>.', not: 'خودش هیچ Style یا رنگی ندارد.', uses: ['Palette.xaml', 'Controls.xaml'] },
+  { name: 'Palette.xaml', kind: 'مقدارها', file: 'app/TreeMaker/Styles/', role: 'نام‌های معنایی رنگ: <code>Brush.Accent</code>، <code>Brush.Muted</code>.', not: 'نمی‌داند چه Styleای از آن‌ها استفاده می‌کند.', uses: [] },
+  { name: 'Controls.xaml', kind: 'Styleها و Converter', file: 'app/TreeMaker/Styles/', role: 'Style ضمنی TextBlock/Button، <code>PanelRow</code>، <code>PausedBadge</code>، <code>RevText</code> و <code>SpeedToBrush</code>.', not: 'رنگ را مستقیم نمی‌نویسد؛ فقط نام را می‌داند (<code>DynamicResource</code>).', uses: ['Palette.xaml'] },
+  { name: 'MainWindow.xaml', kind: 'View', file: 'app/TreeMaker/', role: 'فقط چیدمان و Binding؛ از Styleها با کلید یا ضمنی استفاده می‌کند.', not: 'هیچ <code>Window.Resources</code> ندارد.', uses: ['Controls.xaml'] },
+  { name: 'XamlResourceTests', kind: 'تست (net11.0)', file: 'app/TreeMaker.Tests/', role: 'همه‌ی <code>.xaml</code>ها را به‌عنوان متن می‌خواند و کلیدهای گم‌شده را گزارش می‌دهد.', not: 'WPF را نمی‌شناسد؛ دامنه‌ی منابع را نمی‌سنجد.', uses: ['App.xaml', 'Palette.xaml', 'Controls.xaml', 'MainWindow.xaml'] }
+]);
+W.guess13b = () => guessWidget('خروجی را حدس بزن', '// MissingKeys WITHOUT removing <!-- --> comments first\nvar xaml = "<!-- e.g. Style=\\"{StaticResource Nope}\\" --><R/>";\nConsole.WriteLine(MissingKeys(new[] { xaml }).Count);', 'چه چاپ می‌شود؟', ['1 (متن توضیح هم ارجاع حساب می‌شود: «هشدار الکی»)', '0 (توضیح‌ها همیشه نادیده گرفته می‌شوند)', 'استثنا پرتاب می‌شود'], 0, 'Regex فقط متن می‌بیند و XML نمی‌فهمد. به همین دلیل <code>Regex.Replace(t, "&lt;!--.*?--&gt;", "", Singleline)</code> را اول زدیم؛ و یک تست (<code>CommentedOutReferences_AreIgnored</code>) آن را قفل می‌کند.');
+
+W.themeSim = () => {
+  const T = { dark: { win: '#1E2127', text: '#E6E6E6', muted: '#9AA0A6', acc: '#5AA9FF' }, light: { win: '#F4F5F7', text: '#1B1B1B', muted: '#6B7075', acc: '#0B63C5' } };
+  const st = { cur: 'dark', loaded: 'dark', dyn: true, lacks: false };
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: تم، StaticResource و DynamicResource'),
+    h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'یک «پنجره‌ی» کوچک که رنگ‌هایش را از تم می‌گیرد. حالت را عوض کن، تم را بچرخان و ببین چه می‌شود. گزینه‌ی «Light.xaml یک کلید کم دارد» همان اشتباهی است که تست اتحاد کلیدها می‌گیرد.' }));
+  const win = h('div', { style: 'padding:12px;border-radius:12px;border:2px solid var(--line);min-height:120px' });
+  const fb = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const modeSel = h('select', { style: selStyle, 'aria-label': 'نوع ارجاع', onchange: e => { st.dyn = e.target.value === 'dyn'; paint(); } }, h('option', { value: 'dyn' }, 'DynamicResource'), h('option', { value: 'static' }, 'StaticResource'));
+  const mkBtn = (t, f) => h('button', { class: 'btn', type: 'button', onclick: f }, t);
+  const lacksChk = h('input', { type: 'checkbox', onchange: e => { st.lacks = e.target.checked; paint(); } });
+  function paint() {
+    const use = st.dyn ? st.cur : st.loaded, c = T[use];
+    const missing = st.lacks && use === 'light';
+    win.style.background = c.win; win.style.color = c.text;
+    win.replaceChildren(h('div', { style: 'font-weight:700' }, 'TreeMaker (تم فعلی ' + st.cur + (st.dyn ? '' : '، رنگ‌های بارگذاری‌شده ' + st.loaded) + ')'),
+      h('div', { style: 'margin:6px 0' }, '☑ Show grid   ☑ Dark theme'),
+      h('span', { style: 'padding:3px 12px;border-radius:6px;background:#e1e1e1;color:#111;border:1px solid #999' }, 'Pause cube (ظاهر سیستم)'),
+      h('span', { style: `margin-inline-start:12px;color:${c.acc};font-weight:700` }, 'hover: Accent'),
+      h('span', { style: `margin-inline-start:12px;${missing ? 'outline:2px dashed #d33;padding:0 6px' : 'color:' + c.muted}` }, missing ? 'Paused (؟ کلید نیست)' : 'Paused'));
+    fb.innerHTML = !st.dyn && st.cur !== st.loaded ? '⚠ با <code>StaticResource</code> رنگ‌ها هنگام بارگذاری ثابت شدند: تم عوض شد ولی پنجره نه. «پنجره‌ی تازه باز کن» را بزن تا دوباره بارگذاری شود.' : missing ? '⚠ <code>Brush.Muted</code> در Light.xaml نیست؛ build چیزی نمی‌گوید. تست «دو تم کلیدهای یکسان دارند» همین را قبل از اجرا می‌گیرد. (رفتار دقیق WPF برای کلید گم‌شده ⚠ تأییدنشده.)' : '✅ همه‌چیز با تم هماهنگ است. دکمه ظاهر سیستم را نگه می‌دارد (تم‌دارکردنش ControlTemplate می‌خواهد، درس ۲۱).';
+  }
+  box.append(h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px;margin:6px 0' }, h('span', { class: 'muted' }, 'ارجاع:'), modeSel, mkBtn('تم را عوض کن', () => { st.cur = st.cur === 'dark' ? 'light' : 'dark'; paint(); }), mkBtn('پنجره‌ی تازه باز کن', () => { st.loaded = st.cur; paint(); }), h('label', { class: 'row', style: 'margin:0;cursor:pointer' }, lacksChk, h('span', null, 'Light.xaml یک کلید کم دارد'))), win, fb);
+  paint(); return box;
+};
+W.guess14a = () => guessWidget('خروجی را حدس بزن', '// Dark.xaml : Brush.Window, Brush.Text, Brush.Accent, Brush.Muted\n// Light.xaml: Brush.Window, Brush.Text, Brush.Accent        (no Brush.Muted)\n// dotnet build ...   then   dotnet test ...', 'کدام یک شکست می‌خورد؟', ['build سبز است؛ فقط تست «کلیدهای یکسان» می‌افتد', 'build خطا می‌دهد', 'هر دو سبزند، چون «هر ارجاع تعریف دارد» برقرار است'], 0, 'امتحان کردیم: حذف <code>Brush.Muted</code> از Light ← build «۰ خطا»؛ تست اتحاد با <code>Actual: "Brush.Muted"</code> شکست خورد. تست «هر ارجاع تعریف دارد» سبز می‌ماند، چون Dark کلید را دارد.');
+W.guess14b = () => guessWidget('خروجی را حدس بزن', '<!-- no CheckBox style; Window Foreground = DynamicResource Brush.Text (near white in Dark) -->\n<CheckBox Content="Show grid" IsChecked="{Binding ShowGrid}" />', 'رنگ متن «Show grid» روی پنجره‌ی تیره چه می‌شود؟', ['به رنگ پیش‌فرض سیستم می‌ماند (تیره)، چون Style پیش‌فرض CheckBox Foreground را خودش می‌گذارد (⚠ ظاهر را روی ویندوز ندیدم)', 'سفید می‌شود، چون ارث می‌رسد', 'خطا هنگام اجرا'], 0, 'مستندات یک نسخه‌ی کپی‌شده‌ی Style پیش‌فرض CheckBox را نشان می‌دهد که <code>Foreground</code> را با Setter صریح می‌گذارد؛ مقدار Style (حتی پیش‌فرض) از ارث‌بری قوی‌تر است (جدول اولویت). برای همین یک Style ضمنی با <code>Foreground</code> نوشتیم.');
+W.diag14 = () => diagramWidget('دو دنیا، یک تصمیم (فلش = «از آن استفاده می‌کند یا آن را می‌خواند»)', [
+  { name: 'SceneViewModel', kind: 'Core (ViewModel)', file: 'app/TreeMaker.Core/ViewModels/', role: '<code>IsDarkTheme</code>: «تیره یا روشن؟» به‌صورت یک bool.', not: 'نه برس XAML را می‌شناسد و نه رنگ OpenGL را.', uses: [] },
+  { name: 'ScenePalette', kind: 'Core (تابع خالص)', file: 'app/TreeMaker.Core/Rendering/', role: '<code>Background(bool dark)</code> ← <code>Vector3</code>. تست‌پذیر.', not: 'WPF و GL را نمی‌شناسد؛ فقط عدد برمی‌گرداند.', uses: [] },
+  { name: 'ThemeManager', kind: 'برنامه (WPF)', file: 'app/TreeMaker/Themes/', role: 'جایگاه صفر <code>MergedDictionaries</code> را با <code>Dark.xaml</code> یا <code>Light.xaml</code> عوض می‌کند.', not: 'نمی‌داند چه کسی صدایش می‌زند و چه رنگ‌هایی در فایل‌هاست.', uses: [] },
+  { name: 'MainWindow', kind: 'برنامه (View)', file: 'app/TreeMaker/', role: '<code>ApplyTheme()</code>: به <code>IsDarkTheme</code> گوش می‌دهد، <code>ThemeManager</code> را صدا می‌زند و <code>_background</code> را از <code>ScenePalette</code> می‌گیرد.', not: 'خودش تصمیمی نمی‌گیرد؛ فقط هماهنگ می‌کند.', uses: ['SceneViewModel', 'ScenePalette', 'ThemeManager'] }
+]);
+W.order14 = () => orderWidget('مرتب کن: چک‌باکس «Dark theme» را برمی‌داری', 'هفت اتفاق را به ترتیب بچین. مهم: چه کسی دیکشنری را عوض می‌کند و چه کسی رنگ OpenGL را؟', [
+  { id: 'cl', t: 'user unchecks the "Dark theme" CheckBox' }, { id: 'bd', t: 'Binding sets vm.IsDarkTheme = false' }, { id: 'pc', t: 'PropertyChanged("IsDarkTheme")' },
+  { id: 'ob', t: 'MainWindow.OnViewModelChanged → ApplyTheme()' }, { id: 'tm', t: 'ThemeManager.Apply: MergedDictionaries[0] = Light.xaml' }, { id: 'bg', t: '_background = ScenePalette.Background(false)' }, { id: 'rd', t: 'DynamicResource refs re-resolve; the next OnRender uses the new clear colour' }
+], [['cl', 'bd', 'اول کاربر، بعد Binding.'], ['bd', 'pc', 'رویداد بعد از تغییر.'], ['pc', 'ob', 'Observer رویداد را می‌گیرد.'], ['ob', 'tm', 'ApplyTheme اول WPF را صدا می‌زند.'], ['ob', 'bg', 'هر دو کار داخل ApplyTheme‌اند.'], ['tm', 'rd', 'بازحل‌شدن بعد از جایگزینی دیکشنری است.'], ['bg', 'rd', 'فریم بعد رنگ تازه را می‌خواند.']]);
 
 /* quiz */
 function quizView(L) {
