@@ -12,6 +12,8 @@
             <TextBlock Text="Cube height" Margin="0,0,8,0" />
             <Slider Width="200" Minimum="0.5" Maximum="3" Value="{Binding CubeHeight}" />
             <CheckBox Content="Show grid" Margin="16,0,0,0" IsChecked="{Binding ShowGrid}" />
+            <TextBlock Text="Mode" Margin="16,0,8,0" />
+            <ComboBox Width="100" ItemsSource="{Binding RenderModeChoices}" SelectedItem="{Binding Mode}" />
             <CheckBox Content="Dark theme" Margin="16,0,0,0" IsChecked="{Binding IsDarkTheme}" />
         </StackPanel>
 

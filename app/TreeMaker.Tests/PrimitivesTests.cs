@@ -5,15 +5,16 @@ namespace TreeMaker.Tests;
 
 public class PrimitivesTests
 {
+    private const int F = MeshData.FloatsPerVertex;
     private static readonly MeshData Cube = Primitives.Cube();
 
-    private static Vector3 Pos(uint index) => new(Cube.Vertices[index * 6], Cube.Vertices[index * 6 + 1], Cube.Vertices[index * 6 + 2]);
-    private static Vector3 Normal(uint index) => new(Cube.Vertices[index * 6 + 3], Cube.Vertices[index * 6 + 4], Cube.Vertices[index * 6 + 5]);
+    private static Vector3 Pos(uint index) => new(Cube.Vertices[index * F], Cube.Vertices[index * F + 1], Cube.Vertices[index * F + 2]);
+    private static Vector3 Normal(uint index) => new(Cube.Vertices[index * F + 3], Cube.Vertices[index * F + 4], Cube.Vertices[index * F + 5]);
 
     [Fact]
     public void Cube_Has24Vertices_And36Indices()
     {
-        Assert.Equal(24 * 6, Cube.Vertices.Length); // 4 per face: normals differ per face, so corners are NOT shared
+        Assert.Equal(24 * F, Cube.Vertices.Length); // 4 per face: normals differ per face, so corners are NOT shared
         Assert.Equal(36, Cube.Indices.Length);      // 6 faces * 2 triangles * 3
     }
 
@@ -41,7 +42,7 @@ public class PrimitivesTests
     [Fact]
     public void Cube_SizeSetsTheExtent()
     {
-        var xs = Primitives.Cube(2f).Vertices.Where((_, k) => k % 6 == 0).ToArray(); // every x
+        var xs = Primitives.Cube(2f).Vertices.Where((_, k) => k % F == 0).ToArray(); // every x
         Assert.Equal(-1f, xs.Min());
         Assert.Equal(1f, xs.Max());
     }

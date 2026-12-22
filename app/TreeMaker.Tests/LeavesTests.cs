@@ -6,8 +6,9 @@ namespace TreeMaker.Tests;
 
 public class LeavesTests
 {
-    private static Vector3 Pos(MeshData m, uint i) => new(m.Vertices[i * 6], m.Vertices[i * 6 + 1], m.Vertices[i * 6 + 2]);
-    private static Vector3 Normal(MeshData m, uint i) => new(m.Vertices[i * 6 + 3], m.Vertices[i * 6 + 4], m.Vertices[i * 6 + 5]);
+    private const int F = MeshData.FloatsPerVertex;
+    private static Vector3 Pos(MeshData m, uint i) => new(m.Vertices[i * F], m.Vertices[i * F + 1], m.Vertices[i * F + 2]);
+    private static Vector3 Normal(MeshData m, uint i) => new(m.Vertices[i * F + 3], m.Vertices[i * F + 4], m.Vertices[i * F + 5]);
     private static MeshData Make(GrowthSettings s) => Leaves.Cards(TreeGrower.Grow(s), s);
 
     [Theory]
@@ -18,7 +19,7 @@ public class LeavesTests
     {
         var m = Make(new GrowthSettings(MaxDepth: depth, Children: children, LeavesPerTip: perTip));
         int cards = (int)Math.Pow(children, depth) * perTip;
-        Assert.Equal(cards * 4 * 6, m.Vertices.Length);
+        Assert.Equal(cards * 4 * F, m.Vertices.Length);
         Assert.Equal(cards * 6, m.Indices.Length);
     }
 
@@ -75,6 +76,6 @@ public class LeavesTests
     {
         var m = Make(new GrowthSettings(MaxDepth: 2, Seed: 5, Jitter: 0.5f));
         Assert.Equal(0.624308f, m.Vertices[4], 1e-4f);   // first card, normal Y = cos(tilt)
-        Assert.Equal(0.052938223f, m.Vertices[^1], 1e-4f); // last card, last vertex, normal Z
+        Assert.Equal(0.052938223f, m.Vertices[^3], 1e-4f); // last card, last vertex, normal Z (u and v follow it now)
     }
 }

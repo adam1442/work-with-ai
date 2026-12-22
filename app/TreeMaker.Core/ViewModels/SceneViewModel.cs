@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TreeMaker.Growth;
+using TreeMaker.Rendering;
 
 namespace TreeMaker.ViewModels;
 
@@ -22,6 +23,11 @@ public partial class SceneViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool ShowGrid { get; set; } = true; // the View reads it every frame
+
+    [ObservableProperty]
+    public partial RenderMode Mode { get; set; } = RenderMode.Lit; // how the scene is shown (lesson 27); read every frame
+
+    public IReadOnlyList<RenderMode> RenderModeChoices { get; } = Enum.GetValues<RenderMode>(); // the ComboBox lists these
 
     [ObservableProperty]
     public partial bool IsDarkTheme { get; set; } = true; // the View swaps the theme dictionary and the GL clear colour

@@ -49,5 +49,15 @@ public sealed class ShaderProgram : IDisposable
     public void SetVector3(string name, Vector3 value)
         => GL.Uniform3(GL.GetUniformLocation(_handle, name), value);
 
+    // Added in lesson 24: switches and (lesson 25) texture units.
+    public void SetInt(string name, int value)
+        => GL.Uniform1(GL.GetUniformLocation(_handle, name), value);
+
+    public void SetFloat(string name, float value)
+        => GL.Uniform1(GL.GetUniformLocation(_handle, name), value);
+
+    public void SetVector2(string name, Vector2 value)
+        => GL.Uniform2(GL.GetUniformLocation(_handle, name), value);
+
     public void Dispose() => GL.DeleteProgram(_handle);
 }

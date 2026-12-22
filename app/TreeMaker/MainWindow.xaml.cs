@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private ColoredMesh _triangle = null!;
     private ShaderProgram _lit = null!;
     private IndexedMesh _cubeMesh = null!;
+    private readonly Dictionary<TextureKind, Texture2D> _textures = new(); // one GPU picture per kind, shared by every material
     private IndexedMesh? _trunkMesh; // rebuilt whenever the segment count changes
     private bool _trunkDirty = true; // true at the start, so the first frame builds it
     private ColoredMesh? _treeMesh; // the skeleton: one line per branch
@@ -80,6 +81,8 @@ public partial class MainWindow : Window
         _triangle = MeshFactory.Triangle();
         _lit = new ShaderProgram(Shaders.LitVertex, Shaders.LitFragment);
         _cubeMesh = new IndexedMesh(Primitives.Cube());
+        foreach (var kind in Enum.GetValues<TextureKind>().Where(k => k != TextureKind.None))
+            _textures[kind] = new Texture2D(ProceduralTextures.For(kind)); // GL calls: the context is current inside Render
         _ready = true;
     }
 
@@ -95,6 +98,7 @@ public partial class MainWindow : Window
         GL.ClearColor(_background.X, _background.Y, _background.Z, 1f);
         GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
         GL.Enable(EnableCap.DepthTest);
+        GL.PolygonMode(TriangleFace.FrontAndBack, RenderModes.IsWireframe(_vm.Mode) ? PolygonMode.Line : PolygonMode.Fill); // the only face value core profile accepts
 
         _left.YawDegrees += 45f * (float)delta.TotalSeconds; // spin: Model changes every frame
         var viewProj = _camera.View * _camera.Projection((float)w / h);
@@ -105,9 +109,9 @@ public partial class MainWindow : Window
         DrawTriangle(_left, viewProj);
         DrawTriangle(_right, viewProj);
         DrawCube(viewProj, (float)delta.TotalSeconds);
-        DrawLit(_trunkMesh!, _trunk.ToMatrix(), viewProj, new(0.55f, 0.38f, 0.22f));
+        DrawLit(_trunkMesh!, _trunk.ToMatrix(), viewProj, Materials.Bark);
         DrawTree(viewProj);
-        if (_leafMesh != null) DrawLit(_leafMesh, _tree.ToMatrix(), viewProj, new(0.3f, 0.8f, 0.3f));
+        if (_leafMesh != null) DrawLit(_leafMesh, _tree.ToMatrix(), viewProj, Materials.Leaf);
     }
 
     private void RebuildTree()
@@ -139,16 +143,23 @@ public partial class MainWindow : Window
     private void DrawCube(Matrix4 viewProj, float dt)
     {
         if (!_vm.IsPaused) _cube.YawDegrees += (float)_vm.CubeSpeed * dt;
-        DrawLit(_cubeMesh, _cube.ToMatrix(), viewProj, new(0.35f, 0.75f, 0.45f));
+        DrawLit(_cubeMesh, _cube.ToMatrix(), viewProj, Materials.Cube);
     }
 
-    private void DrawLit(IndexedMesh mesh, Matrix4 model, Matrix4 viewProj, Vector3 color)
+    private void DrawLit(IndexedMesh mesh, Matrix4 model, Matrix4 viewProj, Material material)
     {
+        var m = material.ForMode(_vm.Mode); // the render mode may change the material (wireframe keeps every pixel)
         _lit.Use();
         _lit.SetMatrix("uMvp", model * viewProj);
         _lit.SetMatrix("uModel", model);
         _lit.SetVector3("uToLight", Vector3.Normalize(new(0.4f, 1f, 0.6f)));
-        _lit.SetVector3("uColor", color);
+        _lit.SetVector3("uColor", m.Color);
+        _lit.SetInt("uMode", RenderModes.ShaderCode(_vm.Mode)); // pulled every frame, like ShowGrid
+        _lit.SetInt("uUseTex", m.Texture == TextureKind.None ? 0 : 1);
+        _lit.SetVector2("uUvScale", m.Scale);
+        _lit.SetFloat("uCutoff", m.AlphaCutoff);
+        if (m.Texture != TextureKind.None) _textures[m.Texture].Bind(); // unit 0; the sampler uTex reads unit 0
+        _lit.SetInt("uTex", 0);
         mesh.Draw();
     }
 

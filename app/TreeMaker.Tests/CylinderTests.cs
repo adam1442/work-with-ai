@@ -5,8 +5,9 @@ namespace TreeMaker.Tests;
 
 public class CylinderTests
 {
-    private static Vector3 Pos(MeshData m, uint i) => new(m.Vertices[i * 6], m.Vertices[i * 6 + 1], m.Vertices[i * 6 + 2]);
-    private static Vector3 Normal(MeshData m, uint i) => new(m.Vertices[i * 6 + 3], m.Vertices[i * 6 + 4], m.Vertices[i * 6 + 5]);
+    private const int F = MeshData.FloatsPerVertex;
+    private static Vector3 Pos(MeshData m, uint i) => new(m.Vertices[i * F], m.Vertices[i * F + 1], m.Vertices[i * F + 2]);
+    private static Vector3 Normal(MeshData m, uint i) => new(m.Vertices[i * F + 3], m.Vertices[i * F + 4], m.Vertices[i * F + 5]);
 
     [Theory]
     [InlineData(3)]
@@ -15,7 +16,7 @@ public class CylinderTests
     public void Cylinder_VertexAndIndexCountsFollowTheFormula(int s)
     {
         var m = Primitives.Cylinder(s);
-        Assert.Equal((4 * s + 2) * 6, m.Vertices.Length); // side 2s + two caps of (s + 1) each
+        Assert.Equal((4 * s + 4) * F, m.Vertices.Length); // side 2(s + 1): one seam ring more + two caps of (s + 1) each
         Assert.Equal(12 * s, m.Indices.Length);           // side 2 triangles per segment + 2 caps of 1 triangle per segment
     }
 
@@ -23,14 +24,14 @@ public class CylinderTests
     public void Cylinder_IndicesStayInsideTheVertexArray()
     {
         var m = Primitives.Cylinder(8);
-        Assert.All(m.Indices, i => Assert.True(i < m.Vertices.Length / 6));
+        Assert.All(m.Indices, i => Assert.True(i < m.Vertices.Length / F));
     }
 
     [Fact]
     public void Cylinder_NormalsAreUnitLength()
     {
         var m = Primitives.Cylinder(8);
-        for (uint i = 0; i < m.Vertices.Length / 6; i++) Assert.Equal(1f, Normal(m, i).Length, 1e-5f);
+        for (uint i = 0; i < m.Vertices.Length / F; i++) Assert.Equal(1f, Normal(m, i).Length, 1e-5f);
     }
 
     [Theory]
@@ -51,10 +52,10 @@ public class CylinderTests
     public void Cylinder_StandsOnTheGridAndHasTheRequestedSize()
     {
         var m = Primitives.Cylinder(16, 0.3f, 2f);
-        var ys = Enumerable.Range(0, m.Vertices.Length / 6).Select(i => Pos(m, (uint)i).Y).ToArray();
+        var ys = Enumerable.Range(0, m.Vertices.Length / F).Select(i => Pos(m, (uint)i).Y).ToArray();
         Assert.Equal(0f, ys.Min());
         Assert.Equal(2f, ys.Max());
-        Assert.All(Enumerable.Range(0, m.Vertices.Length / 6), i => Assert.True(new Vector2(Pos(m, (uint)i).X, Pos(m, (uint)i).Z).Length <= 0.3f + 1e-5f));
+        Assert.All(Enumerable.Range(0, m.Vertices.Length / F), i => Assert.True(new Vector2(Pos(m, (uint)i).X, Pos(m, (uint)i).Z).Length <= 0.3f + 1e-5f));
     }
 
     [Fact]

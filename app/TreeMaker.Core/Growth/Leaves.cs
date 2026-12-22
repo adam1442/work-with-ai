@@ -32,11 +32,11 @@ public static class Leaves
         var u = Vector3.Cross(Vector3.UnitY, n);
         u = u.LengthSquared < 1e-6f ? Vector3.UnitX : u.Normalized(); // tilt = 0: the normal is +Y, pick any side
         var w = Vector3.Cross(n, u); // u x w = n, so the corners below run counter-clockwise seen from the normal side
-        uint first = (uint)(v.Count / 6);
+        uint first = (uint)(v.Count / MeshData.FloatsPerVertex);
         foreach (var (a, b) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
         {
             var p = center + (a * u + b * w) * half;
-            v.AddRange(new[] { p.X, p.Y, p.Z, n.X, n.Y, n.Z });
+            v.AddRange(new[] { p.X, p.Y, p.Z, n.X, n.Y, n.Z, (a + 1) / 2f, (b + 1) / 2f }); // each card shows the whole picture
         }
         i.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
     }
