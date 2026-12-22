@@ -2,7 +2,7 @@
 
 ## ⚠ اول این را بخوان
 1. **توکن گیت‌هاب این‌بار هم در متن چت آمد** (هفتمین بار). **همین حالا در GitHub → Settings → Developer settings → Tokens آن را Revoke کن** و برای اجرای بعدی توکن تازه بساز؛ یا بهتر: در چت ننویس و بگو «از credential helper / متغیر محیطی استفاده کن».
-2. **اشتباه من (بار هفتم):** `git clone` را با توکن داخل URL زدم (RULES §۲ ممنوع می‌کند) و بلافاصله `git remote set-url origin https://github.com/adam1442/work-with-ai` زدم. `.git/config` بدون توکن است. در هیچ فایل یا commit توکنی نیست (بررسی: `grep -rc ghp_9IVp .` ← ۰؛ پنج `ghp_` در `index.html` همان الگوی `grep -i "ghp_\|token"` درس ۵ است و از قبل بود). push با `GIT_ASKPASS` (اسکریپت بیرون از مخزن) و متغیر محیطی موقت انجام شد. متن دستور اولیه در لاگ این اجرا مانده، پس توکن باید باطل شود.
+2. **اشتباه من (بار هفتم):** `git clone` را با توکن داخل URL زدم (RULES §۲ ممنوع می‌کند) و بلافاصله `git remote set-url origin https://github.com/adam1442/work-with-ai` زدم. `.git/config` بدون توکن است. در هیچ فایل یا commit توکنی نیست (بررسی: `جست‌وجوی «ghp_» با پیشوند توکن` ← ۰؛ پنج `ghp_` در `index.html` همان الگوی `grep -i "ghp_\|token"` درس ۵ است و از قبل بود). push با `GIT_ASKPASS` (اسکریپت بیرون از مخزن) و متغیر محیطی موقت انجام شد. متن دستور اولیه در لاگ این اجرا مانده، پس توکن باید باطل شود.
 3. در اجرای بعد clone را **بدون توکن** بزن: `git clone https://github.com/adam1442/work-with-ai.git` (دستور کامل در درس ۵، قدم ۲).
 
 ## چه شد
