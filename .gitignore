@@ -8,3 +8,6 @@ obj/
 *.pem
 *.token
 TestResults/
+site/node_modules/
+site/dist/
+site/shots/

@@ -26,8 +26,8 @@
 | برنامه | .NET 11 (`net11.0-windows`)، C# 15، WPF |
 | MVVM | CommunityToolkit.Mvvm — نسخه‌ی pin‌شده |
 | گرافیک | OpenTK 4.x و OpenTK.GLWpfControl — نسخه‌ی پایدار pin‌شده |
-| سایت | HTML/CSS/JS ساده، **بدون build**، آفلاین با باز کردن `index.html` (بدون fetch فایل محلی) |
-| فونت | Vazirmatn و JetBrains Mono داخل `assets/fonts/` |
+| سایت | React 19 + Vite + Tailwind v4 + **coss ui** (Base UI) در `site/`؛ خروجی `vite-plugin-singlefile` یک `index.html` در ریشه است که **آفلاین** با باز کردن فایل کار می‌کند (بدون fetch فایل محلی). موتور درس‌ها (`site/src/legacy/`) همان JS ساده‌ی قبلی است |
+| فونت | Vazirmatn و JetBrains Mono از بسته‌های `@fontsource-variable/*`، داخل همان `index.html` |
 | جهت | متن RTL، کد LTR (`dir="ltr"` روی بلوک‌های کد) |
 | تم | تیره و روشن |
 
@@ -36,7 +36,8 @@
 
 ## ۵. ساختار مخزن
 ```
-/index.html          سایت (همه‌ی درس‌ها داخل آن تا آفلاین کار کند)
+/index.html          خروجی build سایت (همه‌ی درس‌ها داخل آن تا آفلاین کار کند؛ دستی ویرایش نشود)
+/site/               سورس سایت (React + coss ui)؛ درس‌ها: site/src/legacy/lessons.js
 /lessons/            متن خام درس‌ها (منبع حقیقت برای ویرایش)، در صورت نیاز
 /assets/             فونت‌ها، تصاویر
 /app/                سورس برنامه (TreeMaker.csproj ...)
@@ -86,3 +87,9 @@ RULES.md  ROADMAP.md  HANDOFF.md  SOURCES.md
 - [ ] هر تکه کد ≤ ۱۵ خط
 - [ ] هر ادعای تأییدنشده علامت دارد
 - [ ] `HANDOFF.md` به‌روز است
+
+## ۱۲. قواعد سایت (از اجرای ۱۴)
+- هر تغییر سایت: ویرایش در `site/src` ← `npm run build` در `site/` ← کپی `site/dist/index.html` روی `index.html` ریشه ← `node tools/check-site.mjs` ← `tools/smoke-site.mjs`؛ همه در یک commit.
+- نام متغیرهای CSS قدیمی (`--accent`، `--muted`، `--line`، `--text`...) را نگه دار: ویجت‌ها با `cssv()` آن‌ها را می‌خوانند. متغیرهای coss که با این‌ها تداخل دارند `--ui-muted` و `--ui-accent` نام گرفته‌اند.
+- قواعد عمومی CSS قدیمی را بدون `:where(#app)` ننویس؛ قاعده‌ی بدون لایه، کلاس‌های Tailwind کامپوننت‌ها را باطل می‌کند (در اجرای ۱۴ دکمه‌ها همین‌طور بی‌متن شدند).
+- صفحه‌ی RTL است: Sheet با `side="left"` از **راست** می‌آید.

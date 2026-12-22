@@ -1,15 +1,15 @@
 // Dev check (not needed to read the site). Run: node tools/check-site.mjs
-// Checks every lesson in index.html: code blocks <= 15 lines, 3 quiz questions, >= 2 interactions,
+// Checks every lesson in site/src/legacy/lessons.js: code blocks <= 15 lines, 3 quiz questions, >= 2 interactions,
 // every widget exists, and (lessons >= 3) every code line really exists in /app (or its snapshot).
 import fs from 'node:fs';
 import path from 'node:path';
 
-const html = fs.readFileSync('index.html', 'utf8');
+const html = fs.readFileSync('site/src/legacy/lessons.js', 'utf8'); // lesson data lives here since the React/coss ui rebuild
 const start = html.indexOf('const LESSONS = [');
 const end = html.indexOf('\n];\n', start);
 const dd = s => s.replace(/^\n/, '').replace(/\s+$/, '');
 const lessons = new Function('dd', 'return ' + html.slice(start + 'const LESSONS = '.length, end + 2))(dd);
-const widgetNames = new Set([...html.matchAll(/\bW\.(\w+) =/g)].map(m => m[1]));
+const widgetNames = new Set([...fs.readFileSync('site/src/legacy/engine.js', 'utf8').matchAll(/\bW\.(\w+) =/g)].map(m => m[1]));
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {

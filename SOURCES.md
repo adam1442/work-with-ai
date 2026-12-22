@@ -342,3 +342,12 @@
 - ⚠ روش Newell برای نرمال سطح: صفحه‌ی Khronos باز نشد؛ با تست خودم سنجیده شد.
 - ✅ Learn `OpenFileDialog` (https://learn.microsoft.com/en-us/dotnet/api/microsoft.win32.openfiledialog): فقط در دسترس‌بودن صفحه بررسی شد؛ `ShowDialog(Window)` کامپایل شد، اجرا نشد.
 - ✅ اجرای واقعی: ۲۹۴ تست؛ ۴ جهش.
+
+## سایت (اجرای ۱۴ — بازطراحی)
+| مورد | نسخه | وضعیت | منبع |
+|---|---|---|---|
+| coss ui (کامپوننت‌ها و توکن‌های neutral) | کپی از رجیستری | ✅ فایل‌ها از `https://coss.com/ui/r/<name>.json` گرفته شد (button, sheet, scroll-area, badge, progress, toggle(-group), slider, switch, tooltip, popover, dialog, card, separator, kbd, textarea, collapsible, accordion, tabs, input, segmented-control). مجوز: ⚠ فایل LICENSE مخزن coss خوانده نشد. | https://coss.com/ui/docs |
+| @base-ui/react | pin در `site/package-lock.json` (۱٫۱۰٫۰ هنگام نصب) | ✅ وابستگی اعلام‌شده‌ی خود کامپوننت‌ها | https://base-ui.com |
+| lucide-react، class-variance-authority | pin در lock | ✅ وابستگی همان کامپوننت‌ها | |
+| @fontsource-variable/vazirmatn، @fontsource-variable/jetbrains-mono | pin در lock | ✅ جایگزین `assets/fonts/` (داخل خروجی inline می‌شود) | https://fontsource.org |
+| تست مرورگر | playwright-core + Chromium | ✅ همه‌ی ۴۳ درس، ویجت‌ها، تنظیمات و موبایل روی Chromium اجرا شد؛ Firefox/Safari ⚠ تست نشده | |
