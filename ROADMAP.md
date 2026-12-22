@@ -43,14 +43,14 @@
 | # | درس | وضعیت |
 |---|---|---|
 | 20 | UserControl: پنل پارامتر (+ ارث‌بری `DataContext`، تست مسیر Binding) | ✅ |
-| 21 | CustomControl: اسلایدر برچسب‌دار با Template (+ dependency property) | 🔜 |
-| 22 | DI با Microsoft.Extensions.DependencyInjection | ⬜ |
-| 23 | لاگ با Microsoft.Extensions.Logging | ⬜ |
+| 21 | CustomControl: اسلایدر برچسب‌دار با Template (+ dependency property، Coercion، `ValueRange` در Core) | ✅ |
+| 22 | DI با Microsoft.Extensions.DependencyInjection (ریشه‌ی ترکیب، طول عمر، `ValidateOnBuild`/`ValidateScopes`) | ✅ |
+| 23 | لاگ با Microsoft.Extensions.Logging (+ `TreeBuilder` بدون GL، `[LoggerMessage]`، لاگر جعلی در تست) | ✅ |
 
 ## فاز F — متریال و رندر
 | # | درس | وضعیت |
 |---|---|---|
-| 24 | تکسچر: بارگذاری و UV | ⬜ |
+| 24 | تکسچر: بارگذاری و UV (پیشنهاد: دو درس؛ ۲۴: چیدمان رأس ۸عددی + UV در Core، ۲۵: بارگذاری و نمونه‌برداری) | 🔜 |
 | 25 | Cutout (alpha test با `discard`) برای برگ | ⬜ |
 | 26 | حالت‌های رندر: Wireframe، Normals، Unlit | ⬜ |
 | 27 | متریال به‌عنوان داده (نه کد) | ⬜ |
@@ -154,3 +154,11 @@
 - **درس ۱۸ (برگ):** `Leaves` در Core: از نوک شاخه‌های `Depth == MaxDepth` چند کارت (چهارضلعی دوطرفه، دو بار رأس با نرمال‌های مخالف یا دو مثلث با جهت مخالف) بگذار؛ جهت و اندازه با `SeededRandom` و **با ترتیب draw ثابت** (درس ۱۷). `MeshData` + `IndexedMesh` + همان پرچم. اگر `GrowthSettings` پارامتر تازه گرفت، آخر لیست و با پیش‌فرض بی‌اثر بیاید.
 - **شاخه‌ی ضخیم:** شاخه‌ها هنوز خط‌اند (درس ۱۶). «استوانه‌ی بین دو نقطه با دو شعاع» (Frustum) درس مجزایی لازم دارد؛ پیشنهاد: قبل از درس ۱۹ یا همراه ۱۸ (برگ روی لوله زیباتر است). اگر درس جدید اضافه شد شماره‌گذاری ۴۸ تایی را به‌هم نزن: آن را «۱۸ب» بنام یا در یادداشت بیاور. ⚠ ضخامت خط (`GL.LineWidth`) در پروفایل Core بررسی نشده.
 - **تنه‌ی درس ۱۵ و درخت درس ۱۶ جدا هستند** (تنه در x=3 و درخت خطی در x=−3). وصل‌کردن تنه به اسکلت (طول و شعاع از `TrunkLength`) کار درس لوله است.
+
+## یادداشت‌های مسیر (اضافه‌شده در اجرای ۹)
+- درس‌های ۲۱ تا ۲۳ نوشته شدند. `/app` حالا دارد: `Controls/LabeledSlider.cs` + `Themes/Generic.xaml` + `AssemblyInfo.cs` (ThemeInfo)، `TreeMaker.Core/ValueRange.cs`، `TreeMaker.Core/CompositionRoot.cs` (container با `ValidateOnBuild`/`ValidateScopes`)، `Growth/TreeBuilder.cs` (+ `BuiltTree`)، و در `TreePanel.xaml` ردیف‌های اسلایدر با `LabeledSlider`. `App.xaml` دیگر `StartupUri` ندارد؛ `App.OnStartup` پنجره را از container می‌سازد. ۱۰۸ تست سبز. پکیج‌ها (pin‌شده): `Microsoft.Extensions.DependencyInjection` 11.0.1، `Microsoft.Extensions.Logging` 11.0.1، `Microsoft.Extensions.Logging.Debug` 11.0.1 (فقط پروژه‌ی WPF).
+- **قاعده‌ی تازه برای سرویس‌ها:** سرویس بی‌حالت = `AddTransient`؛ حالت‌دار (ViewModel) = `AddSingleton`. افزودن شکل رشد تازه = کلاس + یک خط در `GrowthStrategies.AddGrowthStrategies` (خط جابه‌جا شد، حذف نشد؛ در درس ۲۲ صادقانه نوشته شد) + تست `EveryStrategyClass_IsRegistered` اگر خواستی (تمرین ۲۲).
+- **قاعده‌ی تازه برای کنترل‌ها:** هر `{TemplateBinding X}` باید `DependencyProperty` با نام `X` در `LabeledSlider.cs` داشته باشد (تست `ControlTemplateTests`). بایند دوطرفه در قالب = `Binding ... RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay`. تست `BindingPathTests` بایندهای `{RelativeSource` را رد می‌کند (⚠ فقط اگر پیش از هر `{` دیگر بیاید).
+- **قاعده‌ی تازه برای لاگ:** هر کاری که GL نمی‌خواهد و لاگ دارد در Core بنشیند (`TreeBuilder`)؛ پیام با قالب نام‌دار و `[LoggerMessage]`، نه درونیابی؛ هرگز رمز/توکن. مقصد (`AddDebug`) و حداقل سطح فقط در `App`. تست‌های لاگ با `CapturingLogger` در `TreeMaker.Tests`.
+- **درس ۲۴ (تکسچر) بزرگ‌تر از آن است که یک درس باشد.** هر تکسچر UV می‌خواهد، یعنی چیدمان رأس از ۶ عدد (`x,y,z,nx,ny,nz`) به ۸ عدد (`+u,v`) عوض می‌شود و همه‌ی این‌ها لمس می‌شوند: `Primitives.Cube/Cylinder`، `Leaves.Cards`، `IndexedMesh` (Stride و attribute سوم)، `LitVertex`، و تست‌هایی که `* 6` و `/ 6` دارند (`PrimitivesTests`، `CylinderTests`، `LeavesTests` و عدد طلایی برگ). پیشنهاد: **۲۴ = فقط UV و چیدمان ۸عددی** (همه‌چیز در Core و روی لینوکس قابل‌تست؛ شیدر UV را به‌صورت رنگ نشان دهد)، **۲۵ = بارگذاری تکسچر** (`glTexImage2D`، mipmap، wrap/filter؛ ⚠ Khronos)، و Cutout می‌شود ۲۶ (شماره‌های بعدی یکی جلو می‌روند). snapshotهای درس‌های ۴، ۱۵، ۱۸ برای خط‌هایی که `* 6` دارند لازم می‌شوند (`tools/check-site.mjs` می‌گوید کدام).
+- بررسی نشد (⚠): `ColoredMesh` با آرایه‌ی خالی روی GPU (حالت تازه‌ی «درخت خالی»)، `Generic.xaml` در زمان اجرا، و اینکه `ValidateOnBuild` ثبت‌های lambda را تحلیل نمی‌کند (روی لینوکس دیده شد: خطایی نیامد).

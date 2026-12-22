@@ -202,3 +202,31 @@
 
 ## ابزارهای سایت (اجرای ۸)
 - ✅ `node tools/check-site.mjs`: ۲۰ درس سبز (snapshotهای `lesson-17`، `lesson-18`، `lesson-19` تازه). `tools/smoke-site.cjs` تا درس ۲۰ می‌رود و با `FAKE2D=1` کد رسم canvas را هم اجرا می‌کند (jsdom با context جعلی): بدون خطای JS. منطق `cardSim` جداگانه (جلو/پشت و روشنایی) سنجیده شد؛ در همین سنجش دیدم متن اولیه‌ام («پشت تیره می‌شود») غلط بود و درست کردم.
+
+## درس ۲۱ (CustomControl، DependencyProperty، Template)
+- ✅ «Control Authoring Overview» — Microsoft Learn (خوانده شد): سه مدل ساخت کنترل؛ از `Control` ارث ببر اگر قالب‌پذیری و تم می‌خواهی؛ مثال `NumericUpDown` (`DependencyProperty.Register`، `CoerceValueCallback`)؛ «در wrapper منطق نگذار»؛ `Themes/generic.xaml`، `DefaultStyleKey.OverrideMetadata`، `ThemeInfoAttribute`.
+- ✅ «Dependency property value precedence» — Microsoft Learn: Coercion بالاترین؛ مقدار محلی (و Binding) بالاتر از Style setter؛ Coercion مقدار پایه را نگه می‌دارد.
+- ✅ «TemplateBinding Markup Extension» — Microsoft Learn: همیشه یک‌طرفه؛ برای دوطرفه `{Binding RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay, Path=...}`.
+- ✅ `ThemeInfoAttribute` — Microsoft Learn: `(None, SourceAssembly)` برای `generic.xaml` در همان اسمبلی.
+- ⚠ `FrameworkPropertyMetadataOptions.BindsTwoWayByDefault` باز نشد. ⚠ استایل ضمنی `TextBlock` داخل قالب تم‌سطح بررسی نشد (در قالب `VerticalAlignment` صریح گذاشته شد).
+- ✅ اجرای واقعی (لینوکس، SDK 11.0.101): ۹۷ تست سبز؛ آزمون جهش (`TemplateBinding Lable`، حذف شرط `RelativeSource` در regex) فقط تست‌های مربوط را شکست؛ تمرین `Snap` اجرا شد.
+- 🧪 WPF اجرا نشد: پیدا شدن `Generic.xaml`، ظاهر، snap با `Step=0.01`، رفتار Coerce با Binding.
+
+## درس ۲۲ (Dependency Injection)
+- ✅ «Dependency injection guidelines» — Microsoft Learn (خوانده شد): container سرویس‌های ساخته‌ی خودش را Dispose می‌کند؛ captive dependency و پیام «Cannot consume scoped service…»؛ پرهیز از Service Locator و دسترسی ایستا؛ Singleton برای سرویس‌های حالت‌دار یا گران.
+- ✅ `ServiceProviderOptions` (`ValidateOnBuild`، `ValidateScopes`) — Microsoft Learn.
+- ✅ NuGet `Microsoft.Extensions.DependencyInjection` 11.0.1: nuspec شامل `net11.0` (از `api.nuget.org/v3-flatcontainer`). نسخه‌ی pin‌شده: 11.0.1.
+- ✅ اجرای واقعی: ۱۰۲ تست سبز؛ «آخرین ثبت برنده است»، Transient (هر بار نمونه‌ی تازه) و پیام `Cannot resolve scoped service 'X' from root provider.` با اجرا دیده شد؛ ثبت با lambda را `ValidateOnBuild` هنگام Build نگرفت. آزمون جهش و تمرین (`EveryStrategyClass_IsRegistered`) اجرا شد.
+- ⚠ صفحه‌ی «Dependency injection in .NET» (overview) باز نشد. 🧪 باز شدن پنجره بدون `StartupUri` روی ویندوز دیده نشد.
+
+## درس ۲۳ (Logging)
+- ✅ «Logging in C#» (.NET) — Microsoft Learn (خوانده شد): `ILogger<T>`، سطح‌ها (Trace=0 … None=6)، قالب پیام با جای‌نگهدار ترتیبی، توصیه علیه درونیابی (CA2254)، `[LoggerMessage]` با `static partial` و `ILogger logger`، `AddLogging` با DI، هشدار درباره‌ی داده‌ی حساس در Trace.
+- ✅ NuGet: `Microsoft.Extensions.Logging` و `Microsoft.Extensions.Logging.Debug` نسخه‌ی 11.0.1 در فهرست نسخه‌ها هست (pin‌شده).
+- ✅ اجرای واقعی: ۱۰۸ تست سبز؛ سه آزمون جهش (سطح، شرط خالی، جابه‌جایی آرگومان) هر کدام فقط تست مربوط را شکست؛ تمرین (قالب در برابر درونیابی، شمارنده‌ی `ToString`) اجرا شد.
+- ⚠ «Logging providers» (رفتار Debug provider و Output) و «Compile-time logging source generation» باز نشد. 🧪 خروجی `AddDebug` در ویژوال‌استودیو و `ColoredMesh` با بافر خالی روی GPU دیده نشد.
+
+## ابزارهای سایت (اجرای ۹)
+- ✅ `node tools/check-site.mjs`: ۲۳ درس سبز (snapshotهای `lesson-20`، `lesson-21`، `lesson-22` تازه). `tools/smoke-site.cjs` حالا شمار درس‌ها را از `index.html` می‌خواند و همه را با jsdom (`FAKE2D=1`) رندر و کلیک می‌کند: بدون خطای JS.
+- 🧪 ظاهر واقعی دموها (RTL، تم روشن، موبایل) در مرورگر واقعی دیده نشد.
+- SDK: اول `11.0.100-rc.3` (به‌خاطر `--quality preview`) نصب شد؛ آزمون‌های جهش درس ۲۱ روی همان اجرا شدند. بعد `11.0.101` نصب شد و درس‌های ۲۲ و ۲۳ و اجرای نهایی کل ۱۰۸ تست روی آن بود.
+
