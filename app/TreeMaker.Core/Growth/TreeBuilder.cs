@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
+using TreeMaker.Diagnostics;
 using TreeMaker.Rendering;
 
 namespace TreeMaker.Growth;
@@ -13,6 +14,7 @@ public sealed partial class TreeBuilder
 
     public BuiltTree Build(IGrowthStrategy strategy, GrowthSettings settings)
     {
+        using var timing = TreeMakerMetrics.Time(TreeMakerMetrics.TreeBuildMs, "strategy", strategy.Name); // for tools; the log line below is for people
         long start = Stopwatch.GetTimestamp();
         var branches = strategy.Grow(settings);
         if (branches.Count == 0)

@@ -8,6 +8,7 @@ using AvalonDock.Themes;
 using OpenTK.Graphics.OpenGL4;
 using OpenTK.Mathematics;
 using OpenTK.Wpf;
+using TreeMaker.Diagnostics;
 using TreeMaker.Growth;
 using TreeMaker.Models;
 using TreeMaker.Rendering;
@@ -25,15 +26,20 @@ public partial class MainWindow : Window
     private ColoredMesh _grid = null!;
     private ColoredMesh _triangle = null!;
     private ShaderProgram _lit = null!;
+    private ShaderProgram _litInstanced = null!; // lesson 51: the same look, but the model matrix comes from the instance
+    private ShaderProgram _shaderInstanced = null!;
     private IndexedMesh _cubeMesh = null!;
     private readonly Dictionary<TextureKind, Texture2D> _textures = new(); // one GPU picture per kind, shared by every material
-    private IndexedMesh? _trunkMesh; // rebuilt whenever the segment count changes
+    private readonly GpuSlot<IndexedMesh> _trunkMesh = new(); // rebuilt whenever the segment count changes; a slot makes the new one before it frees the old (lesson 50)
     private bool _trunkDirty = true; // true at the start, so the first frame builds it
-    private ColoredMesh? _treeMesh; // the skeleton: one line per branch
-    private IndexedMesh? _leafMesh; // leaf cards; null when there are none
+    private readonly GpuSlot<ColoredMesh> _treeMesh = new(); // the skeleton: one line per branch
+    private readonly GpuSlot<IndexedMesh> _leafMesh = new(); // leaf cards; empty when there are none
     private bool _treeDirty = true;
-    private IndexedMesh? _modelMesh; // the opened .obj; null = none
+    private readonly GpuSlot<IndexedMesh> _modelMesh = new(); // the opened model; empty = none
     private bool _modelDirty;
+    private readonly GpuSlot<InstanceBuffer> _forestBuffer = new(); // lesson 51: one matrix per tree, on the GPU
+    private Matrix4[] _forestMatrices = []; // the same matrices on the CPU: the one-draw-per-tree mode needs them
+    private bool _forestDirty;
     private readonly Transform _model = new() { Position = new(0f, 0f, -4f) };
     private float _treeHeight; // top of the tallest branch: the wind needs it to know "how high up" a vertex is
     private readonly Transform _tree = new() { Position = new(-3f, 0f, -2f) };
@@ -67,6 +73,7 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName == nameof(SceneViewModel.CubeHeight)) ApplyCubeHeight();
         if (e.PropertyName == nameof(SceneViewModel.IsDarkTheme)) ApplyTheme();
+        if (e.PropertyName == nameof(SceneViewModel.ForestSize)) _forestDirty = true;
         if (e.PropertyName == nameof(SceneViewModel.Model)) _modelDirty = true; // lesson 43: new data arrived; rebuild on the render thread
         if (e.PropertyName == nameof(SceneViewModel.TrunkSegments)) _trunkDirty = true; // no GL here: only raise a flag
         if (e.PropertyName is nameof(SceneViewModel.TreeDepth) or nameof(SceneViewModel.TreeSpread)
@@ -95,17 +102,22 @@ public partial class MainWindow : Window
         _grid = MeshFactory.Grid();
         _triangle = MeshFactory.Triangle();
         _lit = new ShaderProgram(Shaders.LitVertex, Shaders.LitFragment);
+        _litInstanced = new ShaderProgram(Shaders.LitInstancedVertex, Shaders.LitFragment);
+        _shaderInstanced = new ShaderProgram(Shaders.ColoredInstancedVertex, Shaders.ColoredFragment);
         _cubeMesh = new IndexedMesh(Primitives.Cube());
         foreach (var kind in Enum.GetValues<TextureKind>().Where(k => k != TextureKind.None))
             _textures[kind] = new Texture2D(ProceduralTextures.For(kind)); // GL calls: the context is current inside Render
         _ready = true;
+        GlCheck.Errors("CreateScene");
     }
 
     private void OnRender(TimeSpan delta)
     {
+        TreeMakerMetrics.FrameMs.Record(delta.TotalMilliseconds); // lesson 49: for dotnet-counters
         if (!_ready) CreateScene();
         if (_trunkDirty) RebuildTrunk(); // the context is current here, so GL calls are safe
         if (_treeDirty) RebuildTree();
+        if (_forestDirty) RebuildForest();
         if (_modelDirty) RebuildModel();
         int w = GlView.FrameBufferWidth, h = GlView.FrameBufferHeight;
         if (w == 0 || h == 0) return;
@@ -127,16 +139,17 @@ public partial class MainWindow : Window
         DrawTriangle(_left, viewProj);
         DrawTriangle(_right, viewProj);
         DrawCube(viewProj, (float)delta.TotalSeconds);
-        DrawLit(_trunkMesh!, _trunk.ToMatrix(), viewProj, Materials.Bark);
+        DrawLit(_trunkMesh.Value!, _trunk.ToMatrix(), viewProj, Materials.Bark);
         DrawTree(viewProj);
-        if (_modelMesh != null) DrawLit(_modelMesh, _model.ToMatrix(), viewProj, Materials.Cube);
-        if (_leafMesh != null) DrawLit(_leafMesh, _tree.ToMatrix(), viewProj, Materials.Leaf, windy: true);
+        if (_modelMesh.Value is { } model) DrawLit(model, _model.ToMatrix(), viewProj, Materials.Cube);
+        if (_leafMesh.Value is { } leaves) DrawLit(leaves, _tree.ToMatrix(), viewProj, Materials.Leaf, windy: true);
+        DrawForest(viewProj);
+        GlCheck.Errors("frame"); // Debug builds only
     }
 
     private void RebuildModel()
     {
-        _modelMesh?.Dispose();
-        _modelMesh = _vm.Model is null ? null : new IndexedMesh(_vm.Model);
+        _modelMesh.Replace(() => _vm.Model is null ? null : new IndexedMesh(_vm.Model)); // the new buffers first, then the old ones go
         _modelDirty = false;
     }
 
@@ -177,31 +190,61 @@ public partial class MainWindow : Window
 
     private void RebuildTree()
     {
-        _treeMesh?.Dispose();
-        _leafMesh?.Dispose();
         var settings = new GrowthSettings(MaxDepth: _vm.TreeDepth, SpreadDegrees: (float)_vm.TreeSpread,
             Seed: _vm.TreeSeed, Jitter: (float)_vm.TreeJitter, LeavesPerTip: _vm.LeavesPerTip);
-        var tree = _builder.Build(_vm.SelectedStrategy, settings); // which algorithm? MainWindow does not know or care
+        var tree = _builder.Build(_vm.SelectedStrategy, settings); // which algorithm? MainWindow does not know or care. If it throws, no GPU object has been touched
         _treeHeight = tree.Branches.Count == 0 ? 0f : tree.Branches.Max(b => b.End.Y);
-        _treeMesh = new ColoredMesh(PrimitiveType.Lines, tree.Skeleton);
-        _leafMesh = tree.Leaves.Indices.Length == 0 ? null : new IndexedMesh(tree.Leaves); // an empty buffer is not worth a GL object
+        _treeMesh.Replace(() => new ColoredMesh(PrimitiveType.Lines, tree.Skeleton));
+        _leafMesh.Replace(() => tree.Leaves.Indices.Length == 0 ? null : new IndexedMesh(tree.Leaves)); // an empty buffer is not worth a GL object
         _treeDirty = false;
+        AttachForest(); // the meshes are new, so their instanced VAOs must be made again (lesson 51)
     }
 
-    private void DrawTree(Matrix4 viewProj)
+    private void RebuildForest()
     {
-        _shader.Use();
-        _shader.SetMatrix("uMvp", _tree.ToMatrix() * viewProj);
-        _shader.SetVector3("uBend", _vm.BendVector); // the skeleton leans with the leaves
-        _shader.SetFloat("uHeight", _treeHeight);
-        _treeMesh!.Draw();
-        _shader.SetFloat("uHeight", 0f); // the next object must not inherit it
+        _forestMatrices = Forest.Scatter(_vm.ForestSize, spacing: 3f, clearRadius: 9f, seed: 7);
+        _forestBuffer.Replace(() => _forestMatrices.Length == 0 ? null : new InstanceBuffer(Forest.Pack(_forestMatrices)));
+        _forestDirty = false;
+        AttachForest();
+    }
+
+    private void AttachForest() // a mesh draws instanced through a VAO that points at ONE buffer: when either side is new, join them again
+    {
+        _leafMesh.Value?.UseInstances(_forestBuffer.Value);
+        _treeMesh.Value?.UseInstances(_forestBuffer.Value);
+    }
+
+    private void DrawForest(Matrix4 viewProj)
+    {
+        if (_forestBuffer.Value is null) return;
+        if (_vm.UseInstancing) // two draw calls for the whole forest: one for the branches, one for the leaves
+        {
+            DrawSkeleton(Matrix4.Identity, viewProj, _shaderInstanced, instanced: true); // Identity: the instance matrix is the model
+            if (_leafMesh.Value is { } leaves) DrawLit(leaves, Matrix4.Identity, viewProj, Materials.Leaf, windy: true, instanced: true);
+            return;
+        }
+        foreach (var model in _forestMatrices) // the "before" picture: two draw calls and a pile of uniforms per tree
+        {
+            DrawSkeleton(model, viewProj, _shader);
+            if (_leafMesh.Value is { } leaves) DrawLit(leaves, model, viewProj, Materials.Leaf, windy: true);
+        }
+    }
+
+    private void DrawTree(Matrix4 viewProj) => DrawSkeleton(_tree.ToMatrix(), viewProj, _shader);
+
+    private void DrawSkeleton(Matrix4 model, Matrix4 viewProj, ShaderProgram program, bool instanced = false)
+    {
+        program.Use();
+        program.SetMatrix("uMvp", model * viewProj);
+        program.SetVector3("uBend", _vm.BendVector); // the skeleton leans with the leaves
+        program.SetFloat("uHeight", _treeHeight);
+        if (instanced) _treeMesh.Value!.DrawInstanced(); else _treeMesh.Value!.Draw();
+        program.SetFloat("uHeight", 0f); // the next object must not inherit it
     }
 
     private void RebuildTrunk()
     {
-        _trunkMesh?.Dispose(); // free the old GPU buffers first
-        _trunkMesh = new IndexedMesh(Primitives.Cylinder(_vm.TrunkSegments, 0.3f, 2f));
+        _trunkMesh.Replace(() => new IndexedMesh(Primitives.Cylinder(_vm.TrunkSegments, 0.3f, 2f)));
         _trunkDirty = false;
     }
 
@@ -211,25 +254,26 @@ public partial class MainWindow : Window
         DrawLit(_cubeMesh, _cube.ToMatrix(), viewProj, Materials.Cube);
     }
 
-    private void DrawLit(IndexedMesh mesh, Matrix4 model, Matrix4 viewProj, Material material, bool windy = false)
+    private void DrawLit(IndexedMesh mesh, Matrix4 model, Matrix4 viewProj, Material material, bool windy = false, bool instanced = false)
     {
         var m = material.ForMode(_vm.Mode); // the render mode may change the material (wireframe keeps every pixel)
-        _lit.Use();
-        _lit.SetMatrix("uMvp", model * viewProj);
-        _lit.SetMatrix3("uNormalMatrix", Transform.NormalMatrixOf(model)); // not "model": see lesson 41
-        _lit.SetVector3("uBend", windy ? _vm.BendVector : Vector3.Zero); // only the tree sways
-        _lit.SetFloat("uHeight", windy ? _treeHeight : 0f);
-        _lit.SetFloat("uTime", _vm.Sway.Time);
-        _lit.SetFloat("uFlutter", windy ? 0.03f * (float)_vm.WindStrength : 0f); // metres along the leaf's normal
-        _lit.SetVector3("uToLight", Vector3.Normalize(new(0.4f, 1f, 0.6f)));
-        _lit.SetVector3("uColor", m.Color);
-        _lit.SetInt("uMode", RenderModes.ShaderCode(_vm.Mode)); // pulled every frame, like ShowGrid
-        _lit.SetInt("uUseTex", m.Texture == TextureKind.None ? 0 : 1);
-        _lit.SetVector2("uUvScale", m.Scale);
-        _lit.SetFloat("uCutoff", m.AlphaCutoff);
+        var lit = instanced ? _litInstanced : _lit; // same uniforms, other vertex shader
+        lit.Use();
+        lit.SetMatrix("uMvp", model * viewProj);
+        if (!instanced) lit.SetMatrix3("uNormalMatrix", Transform.NormalMatrixOf(model)); // not "model": see lesson 41
+        lit.SetVector3("uBend", windy ? _vm.BendVector : Vector3.Zero); // only the tree sways
+        lit.SetFloat("uHeight", windy ? _treeHeight : 0f);
+        lit.SetFloat("uTime", _vm.Sway.Time);
+        lit.SetFloat("uFlutter", windy ? 0.03f * (float)_vm.WindStrength : 0f); // metres along the leaf's normal
+        lit.SetVector3("uToLight", Vector3.Normalize(new(0.4f, 1f, 0.6f)));
+        lit.SetVector3("uColor", m.Color);
+        lit.SetInt("uMode", RenderModes.ShaderCode(_vm.Mode)); // pulled every frame, like ShowGrid
+        lit.SetInt("uUseTex", m.Texture == TextureKind.None ? 0 : 1);
+        lit.SetVector2("uUvScale", m.Scale);
+        lit.SetFloat("uCutoff", m.AlphaCutoff);
         if (m.Texture != TextureKind.None) _textures[m.Texture].Bind(); // unit 0; the sampler uTex reads unit 0
-        _lit.SetInt("uTex", 0);
-        mesh.Draw();
+        lit.SetInt("uTex", 0);
+        if (instanced) mesh.DrawInstanced(); else mesh.Draw();
     }
 
     private void DrawTriangle(Transform model, Matrix4 viewProj)

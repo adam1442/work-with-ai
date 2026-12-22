@@ -23,5 +23,10 @@
         <StackPanel Style="{StaticResource PanelRow}" Margin="8,0,8,0">
             <controls:LabeledSlider Label="Leaves per tip" Minimum="0" Maximum="8" Step="1" Value="{Binding LeavesPerTip}" />
         </StackPanel>
+
+        <StackPanel Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <controls:LabeledSlider Label="Forest trees" Minimum="0" Maximum="5000" Step="50" Value="{Binding ForestSize}" />
+            <CheckBox Margin="16,0,0,0" Content="Instancing" IsChecked="{Binding UseInstancing}" />
+        </StackPanel>
     </StackPanel>
 </UserControl>

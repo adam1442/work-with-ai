@@ -1,13 +1,14 @@
 using OpenTK.Graphics.OpenGL4;
+using TreeMaker.Diagnostics;
 
 namespace TreeMaker.Rendering;
 
 /// <summary>Uploads a TextureData to the GPU. Added in lesson 25. Create it only while the GL context is current.</summary>
-public sealed class Texture2D : IDisposable
+public sealed class Texture2D : GpuResource
 {
     private readonly int _handle;
 
-    public Texture2D(TextureData data)
+    public Texture2D(TextureData data) : base("texture")
     {
         _handle = GL.GenTexture();
         GL.BindTexture(TextureTarget.Texture2D, _handle);
@@ -26,5 +27,5 @@ public sealed class Texture2D : IDisposable
         GL.BindTexture(TextureTarget.Texture2D, _handle);
     }
 
-    public void Dispose() => GL.DeleteTexture(_handle);
+    protected override void Release() => GL.DeleteTexture(_handle);
 }

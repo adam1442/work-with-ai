@@ -86,4 +86,44 @@ internal static class Shaders
             FragColor = vec4(baseColor * light, 1.0); // 0.25 = ambient
         }
         """;
+
+    // Lesson 51: the coloured shader again, but every instance brings its own model matrix (a mat4 input takes locations 2, 3, 4 and 5).
+    public const string ColoredInstancedVertex = $$"""
+        #version 330 core
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aColor;
+        layout(location = 2) in mat4 aInstance; // OpenTK's rows arrive as GLSL columns: the matrix is transposed, so it multiplies from the LEFT
+        uniform mat4 uMvp; // here view * projection only: the model matrix is aInstance
+        {{WindGlsl}}
+        out vec3 vColor;
+        void main()
+        {
+            vColor = aColor;
+            vec3 world = (aInstance * vec4(aPos, 1.0)).xyz + (sway(aPos) - aPos); // the wind blows in the world: add the lean AFTER the instance has turned the tree
+            gl_Position = vec4(world, 1.0) * uMvp;
+        }
+        """;
+
+    // Lesson 51: the lit shader with one matrix per instance (locations 3, 4, 5 and 6). It has no uNormalMatrix: rotation and uniform scale need none.
+    public const string LitInstancedVertex = $$"""
+        #version 330 core
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aNormal;
+        layout(location = 2) in vec2 aUv;
+        layout(location = 3) in mat4 aInstance;
+        uniform mat4 uMvp;
+        uniform float uTime;
+        uniform float uFlutter;
+        {{WindGlsl}}
+        out vec3 vNormal;
+        out vec2 vUv;
+        void main()
+        {
+            vUv = aUv;
+            vNormal = mat3(aInstance) * aNormal; // the fragment shader normalizes, so a uniform scale does no harm
+            vec3 flap = aNormal * sin(uTime * 7.0 + dot(aPos, vec3(1.7, 2.3, 1.1))) * uFlutter;
+            vec3 world = (aInstance * vec4(aPos + flap, 1.0)).xyz + (sway(aPos) - aPos);
+            gl_Position = vec4(world, 1.0) * uMvp;
+        }
+        """;
 }

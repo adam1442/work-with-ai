@@ -61,6 +61,12 @@ public partial class SceneViewModel : ObservableObject
     [ObservableProperty]
     public partial double WindStrength { get; set; } = 0.3; // metres of lean in a steady wind; 0 = calm
 
+    [ObservableProperty]
+    public partial int ForestSize { get; set; } // trees around the middle (lesson 51); 0 = no forest
+
+    [ObservableProperty]
+    public partial bool UseInstancing { get; set; } = true; // one draw call for the whole forest, or one per tree (to compare)
+
     public TreeSway Sway { get; } = new(); // the tree's spring; the View asks it for Bend every frame
 
     [ObservableProperty]
