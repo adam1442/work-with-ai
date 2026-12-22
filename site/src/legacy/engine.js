@@ -44,9 +44,9 @@ export const ROAD = [
   ['G — گراف نود', ['۲۹ مدل گراف|29', '۳۰ ارزیابی گراف|30', '۳۱ ویرایشگر: نمایش|31', '۳۲ ویرایشگر: اتصال|32', '۳۳ مقدار پورت: union (جدید C# 15)|33']],
   ['H — Undo، ذخیره، بارگذاری', ['۳۴ Undo/Redo (Command)|34', '۳۵ ادغام تغییرات پیاپی|35', '۳۶ ذخیره با JSON|36', '۳۷ نسخه‌ی فایل و مهاجرت|37', '۳۸ async، لغو و خطا|38']],
   ['I — باد', ['۳۹ فنر و گام ثابت|39', '۴۰ باد و فنرِ درخت|40', '۴۱ شیدر رأس و ماتریس نرمال|41']],
-  ['J — لود مدل', ['۴۲ OBJ: parser|42', '۴۳ OBJ: مثلث، جوش، صحنه|43', '۴۴ glTF']],
-  ['K — داکینگ', ['۴۵ AvalonDock', '۴۶ داکینگ خودمان ۱', '۴۷ داکینگ خودمان ۲']],
-  ['L — پرفورمنس', ['۴۸ پروفایل', '۴۹ حافظه', '۵۰ Instancing', '۵۱ دیباگ']]
+  ['J — لود مدل', ['۴۲ OBJ: parser|42', '۴۳ OBJ: مثلث، جوش، صحنه|43', '۴۴ glTF (۱): GLB و accessor|44', '۴۵ glTF (۲): نودها و Open model|45']],
+  ['K — داکینگ', ['۴۶ AvalonDock|46', '۴۷ داکینگ خودمان ۱: مدل|47', '۴۸ داکینگ خودمان ۲: رها کردن و JSON|48']],
+  ['L — پرفورمنس', ['۴۹ پروفایل', '۵۰ حافظه', '۵۱ Instancing', '۵۲ دیباگ']]
 
 ];
 
@@ -1748,6 +1748,176 @@ W.weldSim = () => {
 W.guess43a = () => guessWidget('کدام عدد؟', '// a model whose points are at x 4..6, y 10..12, z 4..6\nvar fitted = ObjMesh.FitToHeight(mesh, 2f);\n// what is the LOWEST Y among the vertices of fitted?', 'پایین‌ترین Y چقدر است؟', ['۰ (کف روی شبکه)', '۱۰ (همان جای فایل)', '−۱ (مرکز روی مبدأ)'], 0, '<code>FitToHeight</code> کف مدل را روی <code>y = 0</code> می‌گذارد و فقط X و Z را وسط می‌آورد؛ مدل روی شبکه «می‌ایستد» نه اینکه مرکزش روی مبدأ باشد (تست «StandsTheModelOnTheGrid»).');
 
 
+/* L44 */
+W.glbSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: بایت‌های یک GLB'), hint('تعداد مثلث و طول متن JSON را عوض کن. طول هر تکه باید مضرب ۴ باشد؛ پس پر می‌شود (JSON با فاصله، BIN با صفر).'));
+  let tri = 1, extra = 0; const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left;white-space:pre-wrap', 'aria-live': 'polite' });
+  const pad4 = n => (4 - n % 4) % 4;
+  const draw = () => {
+    const bin = tri * 42, json = 150 + extra, jp = pad4(json), bp = pad4(bin); // per triangle: 3 positions (36 bytes) + 3 ushort indices (6 bytes)
+    const total = 12 + 8 + json + jp + 8 + bin + bp;
+    out.textContent = `file header  12 bytes : magic 0x46546C67 ("glTF") | version 2 | length ${total}\n` +
+      `chunk 0       8 bytes : length ${json + jp} | type 0x4E4F534A ("JSON")\n` +
+      `  JSON text  ${String(json).padStart(3)} bytes + ${jp} padding (spaces)  -> ${json + jp} (multiple of 4)\n` +
+      `chunk 1       8 bytes : length ${bin + bp} | type 0x004E4942 ("BIN\\0")\n` +
+      `  binary     ${String(bin).padStart(3)} bytes + ${bp} padding (zeros)   -> ${bin + bp} (multiple of 4)\n` +
+      `total = 12 + 8 + ${json + jp} + 8 + ${bin + bp} = ${total}`;
+  };
+  box.append(sliderRow('تعداد مثلث', 1, 6, 1, tri, v => { tri = v; draw(); }), sliderRow('طول متن JSON (بایت اضافه)', 0, 40, 1, extra, v => { extra = v; draw(); }), out);
+  draw(); return box;
+};
+W.accessorSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: رأس شماره‌ی i کجای بایت‌هاست؟'), hint('چیدمان بافر و ویژگی را عوض کن. فرمول درست <code>byteOffset + i × stride</code> است؛ فرمول ساده‌لوحانه <code>i × اندازه‌ی عنصر</code>.'));
+  const L = [
+    { n: 'هر ویژگی bufferView جدا (tight)', stride: [12, 12, 8], off: [0, 0, 0], base: [0, 120, 240] },
+    { n: 'مکان + نرمال درهم (stride 24)', stride: [24, 24, 8], off: [0, 12, 0], base: [0, 0, 240] },
+    { n: 'مکان + نرمال + uv درهم (stride 32)', stride: [32, 32, 32], off: [0, 12, 24], base: [0, 0, 0] }
+  ];
+  const A = ['POSITION', 'NORMAL', 'TEXCOORD_0'], size = [12, 12, 8]; let li = 0, ai = 0, i = 3; const out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const draw = () => {
+    const l = L[li], real = l.base[ai] + l.off[ai] + i * l.stride[ai], naive = l.base[ai] + i * size[ai];
+    out.innerHTML = `<b>${A[ai]}</b>، رأس ${i}: bufferView از ${l.base[ai]}، accessor.byteOffset ${l.off[ai]}، stride ${l.stride[ai]}<br>فرمول درست: <b>${real}</b> &nbsp; | &nbsp; ساده‌لوحانه (<code>${i} × ${size[ai]}</code>): <b>${naive}</b> ` + (real === naive ? '✅ این‌جا اتفاقاً برابرند' : '❌ فرق دارند؛ بافر درهم را غلط می‌خواند');
+  };
+  box.append(selectRow('چیدمان', L.map(x => x.n), v => { li = v; draw(); }), selectRow('ویژگی', A, v => { ai = v; draw(); }), sliderRow('شماره‌ی رأس', 0, 9, 1, i, v => { i = v; draw(); }), out);
+  draw(); return box;
+};
+W.guess44a = () => guessWidget('خروجی را حدس بزن', '// the file says this vertex has TEXCOORD_0 = (0.25, 0.1)\nv.AddRange([..., t.X, 1f - t.Y]);\n// what is stored as the vertex\'s v?', 'v چند ذخیره می‌شود؟', ['۰٫۹', '۰٫۱', '−۰٫۱'], 0, 'مبدأ بافت در glTF بالا-چپ است؛ ما <code>1 − 0.1 = 0.9</code> می‌گذاریم تا با بافت‌های پایین‌شروع OpenGL جور شود (تست «UvOrigin_IsFlipped...»).');
+W.guess44b = () => guessWidget('چند رأس؟', '// a quad: 4 positions, 2 triangles (0,1,2) and (2,1,3)\n// the file has POSITION but no NORMAL\n// how many GPU vertices does FromGlb produce?', 'تعداد رأس خروجی؟', ['۶ (هر مثلث نرمال تخت خودش را می‌خواهد)', '۴ (همان چهار نقطه)', '۸'], 0, 'بدون نرمال مشخصات «نرمال تخت» می‌خواهد: هر مثلث ۳ رأس مستقل دارد (۲ × ۳ = ۶). با نرمال در فایل ۴ رأس مشترک می‌ماند.');
+/* L45 */
+W.nodeTreeSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: ماتریس جهانی = والد × فرزند'), hint('مقیاس والد جابه‌جایی فرزند را هم می‌کشد؛ ترتیب ضرب مهم است. نقطه‌ی قرمز مبدأ فرزند در جهان است.'));
+  let pt = 2, ps = 1, ct = 1; const svg = svgBox('0 0 220 200', 'height:240px'), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const draw = () => {
+    const world = pt + ps * ct, Y = v => 190 - v * 30;
+    svg.replaceChildren(svgEl('line', { x1: 40, y1: 190, x2: 40, y2: 10, stroke: '#888' }), svgEl('circle', { cx: 40, cy: Y(0), r: 4, fill: '#888' }),
+      svgEl('circle', { cx: 100, cy: Y(pt), r: 6, fill: '#7fb6ff' }),       svgEl('circle', { cx: 160, cy: Y(world), r: 6, fill: '#e06c75' }), svgEl('line', { x1: 100, y1: Y(pt), x2: 160, y2: Y(world), stroke: '#e0a458', 'stroke-dasharray': '3 3' }));
+    out.innerHTML = `والد: جابه‌جایی <b>${pt}</b>، مقیاس <b>${ps}</b> &nbsp; فرزند: جابه‌جایی <b>${ct}</b><br>مکان فرزند در جهان = ${pt} + ${ps} × ${ct} = <b>${world.toFixed(2)}</b>` + (ps !== 1 ? ' &nbsp; (مقیاس والد، جابه‌جایی فرزند را هم کشید)' : '');
+  };
+  box.append(sliderRow('جابه‌جایی والد (Y)', 0, 5, 0.5, pt, v => { pt = v; draw(); }), sliderRow('مقیاس والد', 0.5, 3, 0.5, ps, v => { ps = v; draw(); }), sliderRow('جابه‌جایی فرزند (Y)', 0, 2, 0.5, ct, v => { ct = v; draw(); }), svg, out);
+  draw(); return box;
+};
+W.normalSim45 = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: نرمال روی نود کشیده‌شده'), hint('سطح (خط) روی X کشیده می‌شود. سبز = ماتریس نرمال (وارون، ترانهاده)، قرمز = ضرب ساده با مقیاس. فقط یکی بر سطح عمود می‌ماند.'));
+  let sx = 2; const svg = svgBox('0 0 200 200', 'height:240px'), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const norm = v => { const l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l]; };
+  const draw = () => {
+    const A = [-60, -60], B = [60, 60]; // the surface, before stretching (normal = (1,-1)/sqrt2 in this drawing's y-down space)
+    const S = p => [p[0] * sx / Math.max(sx, 1), p[1] / Math.max(sx, 1)]; const a = S(A), b = S(B);
+    const tangent = [(B[0] - A[0]) * sx, B[1] - A[1]], n0 = [1, -1];
+    const bad = norm([n0[0] * sx, n0[1]]), good = norm([n0[0] / sx, n0[1]]);
+    const dot = (u, v) => Math.abs(u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v));
+    const arrow = (n, col) => svgEl('line', { x1: 100, y1: 100, x2: 100 + n[0] * 45, y2: 100 + n[1] * 45, stroke: col, 'stroke-width': 3 });
+    svg.replaceChildren(svgEl('line', { x1: 100 + a[0], y1: 100 + a[1], x2: 100 + b[0], y2: 100 + b[1], stroke: '#fff', 'stroke-width': 3 }), arrow(bad, '#e06c75'), arrow(good, '#4caf50'));
+    out.innerHTML = `مقیاس X = <b>${sx}</b><br>🟢 ماتریس نرمال: cos زاویه با سطح = <b>${dot(good, tangent).toFixed(3)}</b> ${dot(good, tangent) < 1e-6 ? '✅ عمود' : ''}<br>🔴 ضرب ساده: cos زاویه با سطح = <b>${dot(bad, tangent).toFixed(3)}</b> ${dot(bad, tangent) < 1e-6 ? '✅ عمود' : '❌ کج'}`;
+  };
+  box.append(sliderRow('مقیاس X', 0.5, 3, 0.5, sx, v => { sx = v; draw(); }), svg, out);
+  draw(); return box;
+};
+W.mirrorSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: آینه کردن و جهت مثلث'), hint('مقیاس X را منفی کن و ببین جهت گوشه‌ها (پادساعتگرد = روی بیرونی) چه می‌شود؛ بعد دو گوشه را جابه‌جا کن.'));
+  let sc = 0, swap = 0; const svg = svgBox('0 0 200 140', 'height:200px'), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const draw = () => {
+    const s = sc ? -1 : 1, P = [[0, 0], [60, 0], [0, 60]].map(p => [p[0] * s, p[1]]); if (swap) [P[1], P[2]] = [P[2], P[1]];
+    const area = (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[2][0] - P[0][0]) * (P[1][1] - P[0][1]); // y-up maths: > 0 = counter-clockwise
+    const T = p => [100 + p[0], 110 - p[1]];
+    svg.replaceChildren(svgEl('polygon', { points: P.map(T).map(p => p.join(',')).join(' '), fill: area > 0 ? 'rgba(76,175,80,.4)' : 'rgba(224,108,117,.4)', stroke: '#fff' }),
+      ...P.map((p, i) => { const e = svgEl('text', { x: T(p)[0] + 4, y: T(p)[1] - 4, fill: '#fff', 'font-size': 12 }); e.textContent = ['a', 'b', 'c'][i]; return e; }));
+    out.innerHTML = `دترمینان مقیاس = <b>${s}</b> &nbsp; ترتیب گوشه‌ها: <b>${swap ? 'a, c, b' : 'a, b, c'}</b><br>` + (area > 0 ? '✅ پادساعتگرد: روی بیرونی دیده می‌شود.' : '❌ ساعتگرد: مثلث «پشت‌رو» است (culling آن را می‌اندازد و نور وارونه می‌شود).');
+  };
+  box.append(selectRow('مقیاس X', ['+۱ (عادی)', '−۱ (آینه)'], v => { sc = v; draw(); }), selectRow('ترتیب گوشه‌ها', ['a, b, c', 'a, c, b (جابه‌جا)'], v => { swap = v; draw(); }), svg, out);
+  draw(); return box;
+};
+W.guess45a = () => guessWidget('خروجی را حدس بزن', 'var bytes = await File.ReadAllBytesAsync(path, ct);\nvar r = GltfMesh.FromGlb(new MemoryStream(bytes), 2f); // runs on the UI thread\n// the file is 200 MB', 'پنجره چه می‌شود؟', ['خواندن دیسک نخ را آزاد گذاشت، ولی تجزیه آن را قفل می‌کند', 'چون await داریم همه‌چیز آزاد است', 'استثنا می‌افتد'], 0, '<code>await</code> فقط انتظار I/O را غیرمسدود می‌کند. تجزیه کار پردازنده است و روی همان نخ UI اجرا می‌شود؛ <code>Task.Run</code> آن را به نخ دیگر می‌برد.');
+/* L46 */
+W.dockRules = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: سند یا پانل؟ چه می‌شود کرد؟'), hint('بر پایه‌ی جدول ویکی AvalonDock. نوع و کار را انتخاب کن.'));
+  let t = 0, a = 0; const out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const acts = ['شناور شود (پنجره‌ی جدا)', 'به لبه‌ی DockingManager بچسبد', 'خودکار پنهان شود (auto hide)', 'داخل LayoutAnchorablePane بنشیند'];
+  const T = [[true, false, false, false], [true, true, true, true]];
+  const why = [['سند را می‌شود شناور کرد (<code>LayoutDocumentFloatingWindow</code>).', 'سند را نمی‌شود به لبه چسباند.', 'سند auto hide ندارد.', 'سند فقط در <code>LayoutDocumentPane</code> می‌نشیند.'], ['anchorable شناور می‌شود (<code>LayoutAnchorableFloatingWindow</code>).', 'anchorable را می‌شود به هر چهار لبه چسباند.', 'فقط anchorable auto hide دارد.', 'anchorable در هر دو نوع pane می‌نشیند.']];
+  const draw = () => { out.innerHTML = (T[t][a] ? '✅ می‌شود. ' : '❌ نمی‌شود. ') + why[t][a]; };
+  box.append(selectRow('نوع', ['LayoutDocument', 'LayoutAnchorable'], v => { t = v; draw(); }), selectRow('کار', acts, v => { a = v; draw(); }), out);
+  draw(); return box;
+};
+W.guess46a = () => guessWidget('کدام بسته؟', '// AvalonDock 5.1.0\nusing AvalonDock.Serializer.Xml;\nvar s = new XmlLayoutSerializer(Dock);', 'برای کامپایل شدن کدام <code>PackageReference</code> لازم است؟', ['<code>Dirkster.AvalonDock.Serializer.Xml</code>', 'فقط <code>Dirkster.AvalonDock</code>', '<code>Dirkster.AvalonDock.Themes.VS2013</code>'], 0, 'از نسخه‌ی ۵ سریال‌سازی بسته‌ی جداست (برای من هم بدون آن کامپایل شکست خورد: <code>AvalonDock.Layout.Serialization</code> دیگر نبود).');
+W.order46 = () => orderWidget('مرتب کن: RestoreLayout', 'چهار خط بدنه‌ی <code>RestoreLayout</code> را به ترتیب درست بگذار.', [
+  { id: 'def', t: '_defaultLayout = SerializeLayout();' }, { id: 'exists', t: 'if (!File.Exists(_layoutFile)) return;' },
+  { id: 'try', t: 'try { new XmlLayoutSerializer(Dock).Deserialize(_layoutFile); }' }, { id: 'catch', t: 'catch (...) { ResetLayout(); }' }
+], [['def', 'try', 'چیدمان اولیه را <b>پیش از</b> بارگذاری بگیر؛ بعد از آن دیگر نیست.'], ['exists', 'try', 'اگر فایل نیست، بارگذاری معنا ندارد.'], ['try', 'catch', '<code>catch</code> بعد از <code>try</code>.'], ['def', 'exists', 'اگر فایل نبود، <code>return</code> می‌شود و چیدمان اولیه هنوز گرفته نشده بود؛ «Reset» بعداً کار نمی‌کند.']]);
+/* L47, L48: a small JS copy of the C# layout model (same rules as DockLayout / DockGeometry / DockFile) */
+const DK = {
+  panels: n => !n ? [] : n.k === 't' ? [...n.ids] : [...DK.panels(n.a), ...DK.panels(n.b)],
+  remove(n, id) {
+    if (!n) return null;
+    if (n.k === 't') return !n.ids.includes(id) ? n : n.ids.length === 1 ? null : { k: 't', ids: n.ids.filter(x => x !== id), act: 0 };
+    const a = DK.remove(n.a, id), b = DK.remove(n.b, id); return !a || !b ? (a || b) : { ...n, a, b };
+  },
+  dock(root, id, target, side) {
+    if (id === target) return root; const rest = DK.remove(root, id);
+    const rep = n => n.k === 't' ? (n.ids.includes(target) ? (side === 'C' ? { k: 't', ids: [...n.ids, id], act: n.ids.length } : DK.beside(n, { k: 't', ids: [id], act: 0 }, side)) : n) : { ...n, a: rep(n.a), b: rep(n.b) };
+    return rep(rest);
+  },
+  beside: (g, x, s) => s === 'L' ? { k: 's', ax: 'H', r: .5, a: x, b: g } : s === 'R' ? { k: 's', ax: 'H', r: .5, a: g, b: x } : s === 'T' ? { k: 's', ax: 'V', r: .5, a: x, b: g } : { k: 's', ax: 'V', r: .5, a: g, b: x },
+  desc: n => !n ? '(empty)' : n.k === 't' ? '[' + n.ids.map((id, i) => n.ids.length > 1 && i === n.act ? '*' + id : id).join(',') + ']' : `${n.ax}${n.r === .5 ? '' : +n.r.toFixed(2)}(${DK.desc(n.a)} | ${DK.desc(n.b)})`,
+  start: () => ({ k: 's', ax: 'H', r: .5, a: { k: 't', ids: ['viewport'], act: 0 }, b: { k: 's', ax: 'V', r: .5, a: { k: 't', ids: ['scene'], act: 0 }, b: { k: 't', ids: ['tree'], act: 0 } } }),
+  html(n) {
+    if (n.k === 't') return h('div', { style: 'border:1px solid #888;border-radius:6px;padding:4px 6px;margin:2px;flex:1;min-width:70px;font-size:.85rem;direction:ltr;text-align:left' }, n.ids.map((id, i) => h('span', { style: `display:inline-block;padding:1px 6px;margin-right:3px;border-radius:4px;background:${n.ids.length > 1 && i === n.act ? 'rgba(127,182,255,.45)' : 'rgba(127,127,127,.2)'}` }, id)));
+    return h('div', { style: `display:flex;flex-direction:${n.ax === 'H' ? 'row' : 'column'};flex:1;gap:2px;direction:ltr` }, DK.html(n.a), DK.html(n.b));
+  }
+};
+W.dockTree47 = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: Dock و Remove روی درخت'), hint('یک پانل، یک هدف و یک سمت انتخاب کن؛ «Dock». بعد پانلی را «ببند» و ببین گروه خالی و Split تک‌فرزندی هرگز نمی‌ماند.'));
+  let tree = DK.start(), p = 'scene', tg = 'viewport', sd = 'C'; const view = h('div', { style: 'display:flex;min-height:90px;margin:6px 0' }), out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const names = ['viewport', 'scene', 'tree'], sides = ['C', 'L', 'R', 'T', 'B'], draw = () => { view.replaceChildren(tree ? DK.html(tree) : h('em', null, 'هیچ پانلی نیست')); out.textContent = DK.desc(tree) + '\n(* = active tab)'; };
+  box.append(selectRow('پانل', names, v => p = names[v], 1), selectRow('هدف', names, v => tg = names[v]), selectRow('سمت', ['تب (Center)', 'چپ', 'راست', 'بالا', 'پایین'], v => sd = sides[v]),
+    h('div', { class: 'row', style: 'flex-wrap:wrap' },
+      h('button', { class: 'btn', type: 'button', onclick: () => { if (!tree || !DK.panels(tree).includes(tg)) { out.textContent = 'هدف در درخت نیست (در C#: ArgumentException)'; return; } tree = DK.dock(tree, p, tg, sd); draw(); } }, 'Dock'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { tree = DK.remove(tree, p); draw(); } }, 'Remove پانل'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { tree = DK.start(); draw(); } }, 'بازنشانی')), view, out);
+  draw(); return box;
+};
+W.guess47a = () => guessWidget('خروجی را حدس بزن', 'var t = DockLayout.Remove(tree, "scene");\n// tree = H([viewport] | V([scene] | [tree]))\nConsole.WriteLine(DockLayout.Describe(t));', 'چه چاپ می‌شود؟', ['<code>H([viewport] | [tree])</code>', '<code>H([viewport] | V((empty) | [tree]))</code>', '<code>(empty)</code>'], 0, 'نیمه‌ی تهی ← <code>Remove</code> <code>null</code> می‌دهد ← <code>first ?? second</code>: Split تک‌فرزندی سقوط می‌کند و <code>tree</code> جای آن را می‌گیرد.');
+W.guess47b = () => guessWidget('خروجی را حدس بزن', 'var before = Three(); // H([viewport] | V([scene] | [tree]))\nvar after = DockLayout.Dock(before, "scene", "viewport", DockSide.Top);\nConsole.WriteLine(DockLayout.Describe(before));', 'چه چاپ می‌شود؟', ['همان <code>H([viewport] | V([scene] | [tree]))</code> (دست‌نخورده)', '<code>H(V([scene] | [viewport]) | [tree])</code>', '<code>(empty)</code>'], 0, '<code>Dock</code> درخت تازه برمی‌گرداند؛ رکوردها تغییرناپذیرند و <code>before</code> همان می‌ماند (تست «Dock_DoesNotChangeTheTreeItWasGiven»).');
+/* L48 */
+W.dropZone48 = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: کجا رها می‌شود؟'), hint('ماوس را روی مستطیل ببر. وسط = تب؛ بیرون از وسط نزدیک‌ترین لبه. شکل گروه را عوض کن.'));
+  const shapes = [[240, 240], [360, 90], [90, 240]]; let si = 0; const area = h('div', { style: 'position:relative;border:2px solid #888;margin:6px auto;direction:ltr;touch-action:none' }), prev = h('div', { style: 'position:absolute;background:rgba(127,182,255,.45);pointer-events:none' }), out = h('div', { class: 'fb', 'aria-live': 'polite' }, 'ماوس را روی مستطیل ببر.');
+  area.append(prev);
+  const sideAt = (w, hh, x, y) => { const nx = x / w, ny = y / hh; if (nx >= .25 && nx <= .75 && ny >= .25 && ny <= .75) return 'Center'; const d = [[nx, 'Left'], [1 - nx, 'Right'], [ny, 'Top'], [1 - ny, 'Bottom']]; return d.reduce((m, c) => c[0] < m[0] ? c : m)[1]; };
+  const box_ = (w, hh, s) => ({ Left: [0, 0, w / 2, hh], Right: [w / 2, 0, w / 2, hh], Top: [0, 0, w, hh / 2], Bottom: [0, hh / 2, w, hh / 2], Center: [0, 0, w, hh] })[s];
+  const fit = () => { const [w, hh] = shapes[si]; area.style.width = w + 'px'; area.style.height = hh + 'px'; prev.style.display = 'none'; };
+  area.addEventListener('pointermove', e => { const r = area.getBoundingClientRect(), [w, hh] = shapes[si], x = e.clientX - r.left, y = e.clientY - r.top; const s = sideAt(w, hh, x, y), [px, py, pw, ph] = box_(w, hh, s);
+    Object.assign(prev.style, { display: 'block', left: px + 'px', top: py + 'px', width: pw + 'px', height: ph + 'px' }); out.innerHTML = `نقطه (${Math.round(x)}, ${Math.round(y)}) از ${w}×${hh} ← نسبی (${(x / w).toFixed(2)}, ${(y / hh).toFixed(2)}) ← <b>${s}</b>`; });
+  area.addEventListener('pointerleave', () => { prev.style.display = 'none'; });
+  box.append(selectRow('شکل گروه', ['مربع', 'پهن ۴:۱', 'بلند ۱:۳'], v => { si = v; fit(); }), area, out); fit(); return box;
+};
+W.guess48a = () => guessWidget('خروجی را حدس بزن', 'var side = DockGeometry.SideAt(100, 100, 5, 5);\n// a point in the top-left corner: equally far from the left and the top edge', 'چه برمی‌گردد؟', ['<code>Left</code> (در تساوی ترتیب چپ، راست، بالا، پایین)', '<code>Top</code>', '<code>Center</code>'], 0, 'فاصله‌ی ۰٫۰۵ تا چپ و تا بالا برابر است؛ <code>MinBy</code> اولی را نگه می‌دارد: <code>Left</code>. نقطه (۵،۵) هرگز <code>Center</code> نیست چون در ربع میانی نیست.');
+W.layoutFile48 = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: DockFile.Read روی فایل‌های مختلف'), hint('JSON را ویرایش کن یا نمونه بزن. «پانل‌های برنامه» همان <code>known</code> است. ببین چه حذف، چه اضافه و چه خطا می‌شود.'));
+  const ta = h('textarea', { rows: 7, style: 'width:100%;direction:ltr;font-family:var(--mono,monospace);box-sizing:border-box', 'aria-label': 'layout JSON' });
+  const kn = h('input', { type: 'text', value: 'viewport,scene,tree', style: 'direction:ltr;width:100%;box-sizing:border-box', 'aria-label': 'known panels' });
+  const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left;white-space:pre-wrap', 'aria-live': 'polite' });
+  const conv = d => { if (!d) return null; if (d.Kind === 'tabs') { if (!Array.isArray(d.Ids) || !d.Ids.length) throw new Error(`Unknown or incomplete node "tabs".`); return { k: 't', ids: d.Ids, act: d.Active >= 0 && d.Active < d.Ids.length ? d.Active : 0 }; }
+    if (d.Kind === 'split' && d.First && d.Second && d.Ratio > 0 && d.Ratio < 1 && ['Horizontal', 'Vertical'].includes(d.Axis)) return { k: 's', ax: d.Axis[0], r: d.Ratio, a: conv(d.First), b: conv(d.Second) };
+    throw new Error(`Unknown or incomplete node "${d.Kind}".`); };
+  const run = () => { const known = kn.value.split(',').map(s => s.trim()).filter(Boolean);
+    try { let doc; try { doc = JSON.parse(ta.value); } catch (e) { throw new Error('not JSON'); }
+      if (!doc || typeof doc !== 'object') throw new Error('The file is empty.'); if (Object.keys(doc).some(k => !['Version', 'Root'].includes(k))) throw new Error('unknown property');
+      if (doc.Version !== 1) throw new Error(`Layout version ${doc.Version} is not supported (this app reads version 1).`);
+      let root = conv(doc.Root); const all = DK.panels(root); if (new Set(all).size !== all.length) throw new Error('A panel appears twice.');
+      const dropped = all.filter(x => !known.includes(x)); dropped.forEach(x => { root = DK.remove(root, x); });
+      const added = known.filter(x => !DK.panels(root).includes(x)); added.forEach(x => { root = root ? DK.dock(root, x, DK.panels(root)[0], 'C') : { k: 't', ids: [x], act: 0 }; });
+      out.textContent = '✅ ' + DK.desc(root) + `\ndropped (unknown to the app): ${dropped.join(', ') || '-'}\nadded (missing in the file): ${added.join(', ') || '-'}`;
+    } catch (e) { out.textContent = '❌ Could not read the layout: ' + e.message; } };
+  const T = (ids, act = 0) => ({ Kind: 'tabs', Ids: ids, Active: act });
+  const ex = (n, o) => h('button', { class: 'btn', type: 'button', onclick: () => { ta.value = typeof o === 'string' ? o : JSON.stringify(o, null, 1); run(); } }, n);
+  ta.addEventListener('input', run); kn.addEventListener('input', run);
+  box.append(ta, h('label', { style: 'display:block;margin-top:6px' }, 'پانل‌های برنامه (با ویرگول):'), kn, h('div', { class: 'row', style: 'flex-wrap:wrap' },
+    ex('سالم', { Version: 1, Root: { Kind: 'split', Axis: 'Horizontal', Ratio: 0.3, First: T(['viewport']), Second: T(['scene', 'tree'], 1) } }), ex('پانل قدیمی', { Version: 1, Root: T(['viewport', 'old', 'scene', 'tree']) }), ex('پانل تازه', { Version: 1, Root: T(['viewport', 'scene']) }),
+    ex('نسخه‌ی ۲', { Version: 2, Root: null }), ex('نسبت ۱٫۵', { Version: 1, Root: { Kind: 'split', Axis: 'Vertical', Ratio: 1.5, First: T(['a']), Second: T(['b']) } }), ex('تب فعال خراب', { Version: 1, Root: T(['viewport', 'scene', 'tree'], 9) }), ex('غیر JSON', 'not json')), out);
+  ta.value = JSON.stringify({ Version: 1, Root: T(['viewport', 'old', 'scene']) }, null, 1); run(); return box;
+};
+
 /* L36: a tiny model of GraphFile.Read (version 1) */
 const NT36 = { Number: { i: [], o: 'N' }, Add: { i: 'NN', o: 'N' }, Multiply: { i: 'NN', o: 'N' }, Output: { i: 'NN', o: '' }, Vector: { i: 'NNN', o: 'V' }, Length: { i: 'V', o: 'N' } };
 function readSim36(text) {
@@ -1916,7 +2086,7 @@ function homeView() {
       h('p', { style: 'margin:0', html: 'کد برنامه با <code>dotnet build</code> و تست‌های xUnit روی <b>لینوکس</b> (SDK 11.0.101) واقعاً اجرا شده است. ولی <b>اجرای WPF و OpenGL روی ویندوز</b> هنوز تست نشده. هر خطایی دیدی، متنش را نگه دار؛ وضعیت دقیق در <code>HANDOFF.md</code> و <code>SOURCES.md</code> است.' })));
 }
 function roadView() {
-  return h('div', null, h('div', { class: 'hero' }, h('h1', null, '🗺 نقشه‌ی راه'), h('p', { class: 'muted' }, '۵۱ درس کوچک، هرکدام ۱۵ تا ۲۵ دقیقه. نسخه‌ی کامل با مفهوم‌های جانبی در ROADMAP.md است.')),
+  return h('div', null, h('div', { class: 'hero' }, h('h1', null, '🗺 نقشه‌ی راه'), h('p', { class: 'muted' }, '۵۲ درس کوچک، هرکدام ۱۵ تا ۲۵ دقیقه. نسخه‌ی کامل با مفهوم‌های جانبی در ROADMAP.md است.')),
     ROAD.map(([t, items]) => h('div', { class: 'card', style: 'margin:10px 0' }, h('h3', null, t), h('ul', { style: 'margin:0' }, items.map(s => { const [txt, link] = s.split('|'); return h('li', null, link ? h('a', { href: `#/lesson/${link}` }, txt) : txt, link ? ' ✅' : ''); })))));
 }
 

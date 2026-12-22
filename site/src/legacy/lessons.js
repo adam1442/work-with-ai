@@ -8676,6 +8676,703 @@ public void Fit_KeepsTheProportions()
     [`Calculating a Surface Normal (Newell) — Khronos OpenGL Wiki (⚠ باز نشد)`, `https://www.khronos.org/opengl/wiki/Calculating_a_Surface_Normal`, 'warn'],
     [`OpenFileDialog — Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/api/microsoft.win32.openfiledialog`, 'ok']
   ]
+},
+{
+  id: 44, title: `glTF (۱): بسته‌ی GLB، accessor و ساخت MeshData با SharpGLTF`, minutes: 25, safeAfter: 3,
+  hook: `OBJ متن ساده بود و خودمان خواندیمش. glTF فایل «صحنه» است: یک JSON که می‌گوید داده کجاست، و یک تکه‌ی باینری که خودِ عددها را دارد. امروز <code>.glb</code> (همه‌چیز در یک فایل) را با کتابخانه می‌خوانیم و به همان <code>MeshData</code> هشت‌عددی می‌رسانیم. اول ببین یک GLB از چه بایت‌هایی ساخته شده.`,
+  hookWidget: 'glbSim',
+  recap: `درس ۴۳ را مرور کن: ۱) <code>ObjMesh.FitToHeight</code> مدل را روی شبکه می‌گذارد و قد می‌دهد. ۲) <code>ModelResult</code> یا مش دارد یا پیام. ۳) فایل بد مدل قبلی را نگه می‌دارد. <details><summary>و از درس ۲۴</summary>یک رأس = ۸ عدد: مکان، نرمال، بافت (<code>MeshData.FloatsPerVertex</code>).</details>`,
+  steps: [
+    {
+      title: `کتابخانه یا parser خودمان؟ و ساختار GLB`, minutes: 6,
+      problem: `OBJ را خودمان نوشتیم (۱۰۰ خط). glTF هم همین‌قدر ساده است؟`,
+      options: [
+        `<b>Parser خودمان:</b> هدر GLB و JSON آسان است؛ ولی accessorها (فاصله‌ی بین عنصرها، عددهای نرمال‌شده، sparse، ایندکس‌های ۸/۱۶/۳۲ بیتی) و اعتبارسنجی، چند صد خط و ده‌ها حالت مرزی دارند.`,
+        `<b>SharpGLTF.Core:</b> مجوز MIT، نگهداری‌شده (آخرین push ۲۰۲۶)، فقط خواندن و نوشتن glTF بدون وابستگی به رندر. نسخه‌ی <b>۱٫۰٫۷</b> پوشه‌ی <code>net10.0</code> دارد که روی net11 هم نصب می‌شود.`
+      ],
+      choice: `گزینه‌ی دوم. OBJ را خودمان نوشتیم چون برای یاد گرفتن «فرمت متنی» خوب بود؛ glTF باینری و پر از جزئیات است و کتابخانه‌ی خوب هست. نسخه pin می‌شود (قاعده‌ی RULES §۴) و در <code>SOURCES.md</code> ثبت شده. ⚠ فهرست وابستگی nuspec برای TFM دقیق <code>net11.0</code> ندارد؛ NuGet خودش <code>net10.0</code> را برمی‌دارد و build سبز شد، ولی اجرا روی کاربر واقعی تأیید نشده.`,
+      code: [
+        { file: 'TreeMaker.Core.csproj', place: `فایل: app/TreeMaker.Core/TreeMaker.Core.csproj، داخل <code>ItemGroup</code> بسته‌ها`, src: dd(`<PackageReference Include="SharpGLTF.Core" Version="1.0.7" />`), why: `فقط <code>Core</code> بسته‌ی خواندن/نوشتن است؛ Toolkit و Runtime را لازم نداریم. کتابخانه در <code>TreeMaker.Core</code> می‌ماند (بدون WPF) تا روی هر سیستم تست شود.` },
+        { file: 'GlbBuilder.cs', place: `فایل تازه: app/TreeMaker.Tests/GlbBuilder.cs (ساخت یک GLB کوچک در حافظه برای تست‌ها)`, src: dd(`w.Write(0x46546C67u); w.Write(2u); w.Write((uint)(12 + 8 + jsonBytes.Length + 8 + binBytes.Length)); // "glTF", version, total length
+w.Write((uint)jsonBytes.Length); w.Write(0x4E4F534Au); w.Write(jsonBytes);                           // chunk 0: "JSON"
+w.Write((uint)binBytes.Length); w.Write(0x004E4942u); w.Write(binBytes);                             // chunk 1: "BIN\\0"`), why: `همین سه خط ساختار GLB است: سرآغاز ۱۲ بایتی، یک تکه‌ی JSON، یک تکه‌ی BIN. هر تکه = طول + نوع + داده. تست‌ها فایلی روی دیسک نمی‌خواهند.` }
+      ],
+      see: `build سبز. ⚠ متن تازه‌ی مشخصات Khronos «سرآغاز» را فقط magic و version (۸ بایت) می‌نامد و طول را جدا می‌آورد؛ در عمل ۱۲ بایت اول (magic، version، length) است و SharpGLTF با همین ساختار فایل‌های ما را خواند. JSON با فاصله و BIN با صفر تا مضرب ۴ پر می‌شود (مشخصات: «می‌تواند با هر بایت پر شود»).`,
+      errors: [`<code>Unexpected magic number</code> ← فایل GLB نیست (مثلاً <code>.gltf</code> متنی یا فایل خراب).`, `طول تکه مضرب ۴ نیست ← پر کردن (padding) فراموش شده.`],
+      widgets: []
+    },
+    {
+      title: `Accessor: بایت‌ها چطور رأس می‌شوند`, minutes: 8,
+      problem: `داخل BIN فقط بایت است. مکان رأس ۱۷ دقیقاً کجاست؟ و اگر مکان و نرمال «درهم» (interleaved) ذخیره شده باشند؟`,
+      options: [
+        `<b>خودمان بایت‌ها را بخوانیم:</b> <code>offset + i * 12</code>. برای فایل‌های درهم (stride ۲۴) یا عددهای ۱۶ بیتی نرمال‌شده غلط می‌شود.`,
+        `<b>accessor:</b> هر ویژگی رأس یک accessor دارد (نوع، تعداد، offset)، و bufferView فاصله‌ی بین عنصرها (<code>byteStride</code>) را می‌دهد. کتابخانه همه‌ی این‌ها را یک‌جا حل می‌کند: <code>AsVector3Array()</code>.`
+      ],
+      choice: `گزینه‌ی دوم. ما فقط «کدام ویژگی» را می‌گوییم: <code>POSITION</code>، <code>NORMAL</code>، <code>TEXCOORD_0</code>. ویژگی اختیاری ممکن است نباشد؛ <code>null</code> یعنی «فایل نگفته». ⚠ <b>مختصات بافت:</b> در glTF نقطه‌ی (۰،۰) گوشه‌ی بالا-چپ تصویر است (مشخصات Khronos)، ولی بافت‌های ما از پایین شروع می‌شوند؛ پس <code>v</code> را <code>1 − v</code> می‌کنیم.`,
+      code: [
+        { file: 'GltfMesh.cs', place: `فایل تازه: app/TreeMaker.Core/Models/GltfMesh.cs، ابتدای <code>AddPrimitive</code>`, src: dd(`if (primitive.GetVertexAccessor("POSITION") is not { } positionAccessor) return; // no positions, nothing to draw
+var pos = positionAccessor.AsVector3Array();
+var nor = primitive.GetVertexAccessor("NORMAL")?.AsVector3Array(); // null: the file did not say
+var uv = primitive.GetVertexAccessor("TEXCOORD_0")?.AsVector2Array();
+uint first = (uint)(v.Count / MeshData.FloatsPerVertex); // other primitives came before: our indices start here`), why: `<code>first</code> برای وقتی است که چند primitive یک فهرست رأس مشترک بسازند: ایندکس‌های دومی باید از «اولین رأس خودش» شروع شوند.` },
+        { file: 'GltfMesh.cs', place: `داخل <code>AddPrimitive</code>، تابع محلی`, src: dd(`uint Add(int k, Vector3 n) // one GPU vertex: position, normal, uv
+{
+    var t = uv is null ? Vector2.Zero : uv[k];
+    v.AddRange([pos[k].X, pos[k].Y, pos[k].Z, n.X, n.Y, n.Z, t.X, 1f - t.Y]); // glTF puts uv (0,0) at the TOP left; our textures start at the bottom
+    return (uint)(v.Count / MeshData.FloatsPerVertex - 1);
+}`), why: `همان ۸ عدد درس ۲۴. شماره‌ی رأس = تعداد رأس‌ها تا اینجا منهای ۱ (مثل <code>ObjMesh.AddVertex</code>).` }
+      ],
+      see: `تست‌ها: مثلث کامل ← ۳ رأس و ۸ عدد؛ <code>v</code> برعکس می‌شود؛ بافر درهم (stride ۲۴) نرمال رأس دوم را درست می‌خواند؛ UV نرمال‌شده‌ی <code>UNSIGNED_SHORT</code> (۶۵۵۳۵ ← ۱). 🧪 جهش: حذف <code>1f -</code> ← ۲ تست افتاد.`,
+      errors: [`بافت وارونه می‌افتد ← <code>1 − v</code> فراموش شده.`, `<code>NullReferenceException</code> روی نرمال ← ویژگی اختیاری را بدون <code>?.</code> گرفته‌ای.`],
+      widgets: ['accessorSim', 'guess44a']
+    },
+    {
+      title: `ایندکس، نوع primitive و نرمالِ گم‌شده`, minutes: 7,
+      problem: `primitive می‌تواند مثلث، نوار مثلث (strip)، بادبزن، خط یا نقطه باشد؛ ایندکس هم می‌تواند نباشد. و گاهی نرمال هم نیست.`,
+      options: [
+        `<b>خودمان برای هر نوع کد بنویسیم</b> (strip هر مثلث دوم وارونه است!).`,
+        `<b><code>GetTriangleIndices()</code>:</b> ایندکس نبودن، strip و fan را به مثلث تبدیل می‌کند (جهت‌ها را درست می‌کند)؛ برای خط و نقطه چیزی نمی‌دهد. و بدون نرمال، مشخصات «نرمال تخت» می‌خواهد: هر مثلث رأس‌های خودش.`
+      ],
+      choice: `گزینه‌ی دوم. نرمال تخت یعنی هر مثلث ۳ رأس مستقل (مثل مکعب ۲۴ رأسی درس ۴۳). ⚠ ما نرمال نرم نمی‌سازیم؛ مشخصات صریحاً تخت می‌خواهد. تباهیده‌ها (مثلث با مساحت صفر) <code>UnitY</code> می‌گیرند، نه <code>NaN</code>.`,
+      code: [
+        { file: 'GltfMesh.cs', place: `ادامه‌ی <code>AddPrimitive</code>`, src: dd(`if (nor is not null)
+{
+    for (int k = 0; k < pos.Count; k++) Add(k, nor[k]);
+    foreach (var (a, b, c) in primitive.GetTriangleIndices()) indices.AddRange([first + (uint)a, first + (uint)b, first + (uint)c]);
+}
+else
+    foreach (var (a, b, c) in primitive.GetTriangleIndices()) // no normals: the spec asks for flat ones, so each triangle owns its 3 vertices
+    {
+        var n = Vector3.Cross(pos[b] - pos[a], pos[c] - pos[a]);
+        n = n.LengthSquared() < 1e-12f ? Vector3.UnitY : Vector3.Normalize(n);
+        indices.AddRange([Add(a, n), Add(b, n), Add(c, n)]);
+    }`), why: `با نرمال: رأس‌ها یک‌بار ساخته و ایندکس‌ها فقط جابه‌جا می‌شوند (جوش). بدون نرمال: ضرب خارجی دو ضلع. ترتیب ضرب مهم است (پادساعتگرد ← بیرون).` }
+      ],
+      see: `تست‌ها: بدون ایندکس ← <code>[0,1,2]</code>؛ strip چهار رأسی ← هر دو مثلث رو به +Z؛ بدون نرمال ← ۶ رأس برای دو مثلث؛ حالت نقطه (<code>mode:0</code>) ← «The file has no triangles.». 🧪 جهش: جای ضرب خارجی عوض ← ۲ تست افتاد؛ حذف <code>first +</code> ← فقط تست «دو primitive با نرمال» افتاد (اولین تست دو primitive بدون نرمال این را نمی‌گرفت؛ تست دوم را به همین دلیل نوشتم).`,
+      errors: [`مدل «بی‌روی» دیده می‌شود ← ترتیب ضرب خارجی برعکس است.`, `رأس‌های primitive دوم به مدل اول می‌چسبند ← <code>first</code> جمع نشده.`],
+      widgets: ['guess44b']
+    },
+    {
+      title: `فایل بد: اعتبارسنجی سخت‌گیر و «همه یا هیچ»`, minutes: 4,
+      problem: `GLB از اینترنت می‌آید. اگر خراب یا نیمه‌کاره باشد برنامه نباید بترکد.`,
+      options: [
+        `<b>هر استثنا را بگیر</b> (<code>catch (Exception)</code>): کار می‌کند ولی باگ برنامه‌ی خودمان را هم قورت می‌دهد.`,
+        `<b>فقط خانواده‌ی خطای کتابخانه و I/O:</b> <code>ModelException</code> (ریشه‌ی <code>SchemaException</code> و هم‌خانواده‌ها) و <code>IOException</code>. حالت <code>Strict</code> هر قاعده‌ی شکسته را استثنا می‌کند.`
+      ],
+      choice: `گزینه‌ی دوم؛ حالت پیش‌فرض هم <code>Strict</code> است ولی نوشتنش صریح می‌کند «چه می‌خواهیم». اشتباه اولم: <code>catch</code> را حدس زدم (ArgumentException و…) و آزمون دیدم کتابخانه <code>SchemaException</code> می‌اندازد؛ نوع‌ها را با اجرای واقعی پیدا کردم، نه از حافظه.`,
+      code: [
+        { file: 'GltfMesh.cs', place: `متد <code>FromGlb</code>`, src: dd(`try
+{
+    var model = ModelRoot.ReadGLB(glb, new ReadSettings { Validation = ValidationMode.Strict }); // any rule broken in the file throws
+    var vertices = new List<float>();
+    var indices = new List<uint>();
+    foreach (var mesh in model.LogicalMeshes)
+        foreach (var primitive in mesh.Primitives) AddPrimitive(primitive, vertices, indices);
+    if (indices.Count == 0) return new ModelResult(null, "The file has no triangles.");
+    return new ModelResult(ObjMesh.FitToHeight(new MeshData(vertices.ToArray(), indices.ToArray()), height), null);
+}
+catch (Exception e) when (e is ModelException or IOException)
+{
+    return new ModelResult(null, $"Not a valid .glb file: {e.Message}"); // all or nothing, like ObjParser
+}`), why: `همان <code>ModelResult</code> و <code>FitToHeight</code> درس ۴۳. خروجی: مش یا پیام، هرگز استثنا.` }
+      ],
+      see: `build سبز و <b>۳۰۹ تست</b> (۲۹۴ + ۱۵). فایل ۴ بایتی، فایل خالی، فایل نیمه، و ایندکس بیرون از دامنه (<code>7</code> برای ۳ رأس) همه پیام می‌دهند و مش <code>null</code> است. 🧪 جهش: حذف <code>ModelException</code> از فیلتر ← ۴ تست افتاد. ⚠ فقط GLBهای دست‌ساز تست شد؛ فایل واقعی Blender/Sketchfab نه.`,
+      errors: [`استثنای <code>SchemaException</code> بیرون می‌افتد ← فیلتر <code>catch</code> ناقص است.`],
+      widgets: [], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: بدون UV چه می‌شود؟`,
+    task: `قبل از نوشتن تست حدس بزن: اگر فایل <code>TEXCOORD_0</code> نداشته باشد، <code>u</code> و <code>v</code> رأس اول چند است؟ بعد تست بنویس و حدس خودت را با آن بسنج.`,
+    hints: [
+      `برای primitive بدون UV خط <code>t = Vector2.Zero</code> اجرا می‌شود.`,
+      `بعد از آن <code>1f - t.Y</code> هم اجرا می‌شود.`,
+      `رأس اول: <code>Vertices[6]</code> = u و <code>Vertices[7]</code> = v.`
+    ],
+    answerFile: 'GltfMeshTests.cs',
+    answer: dd(`
+[Fact]
+public void E44_NoUv_GivesZeroU()
+{
+    var glb = GlbBuilder.OneMesh("""{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]}""", """{"buffer":0,"byteOffset":0,"byteLength":36}""", """{"attributes":{"POSITION":0}}""", GlbBuilder.Floats(Tri));
+    var m = GltfMesh.FromGlb(new MemoryStream(glb), 1f).Mesh!;
+    Assert.Equal(0f, m.Vertices[6]);
+    Assert.Equal(1f, m.Vertices[7]);
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود. نکته: v برابر ۱ است، نه ۰ (برعکس‌کردن روی پیش‌فرض هم اجرا می‌شود). بی‌ضرر است چون بافتی نیست، ولی با <code>ObjMesh</code> (که (۰،۰) می‌دهد) یکی نیست؛ ⚠ عمداً دست نزدم تا در درس دیده شود.`
+  },
+  quiz: [
+    { q: `مختصات بافت (۰،۰) در glTF کجاست؟`, o: [`گوشه‌ی بالا-چپ تصویر؛ پس برای OpenGL <code>v</code> را <code>1 − v</code> می‌کنیم`, `گوشه‌ی پایین-چپ، مثل OpenGL`, `وسط تصویر`], a: 0, e: `مشخصات glTF: مبدأ بالا-چپ. OpenGL ردیف اول داده را پایین تصویر می‌گذارد؛ بدون برعکس‌کردن، بافت وارونه است.` },
+    { q: `چرا <code>AsVector3Array()</code> بهتر از <code>BitConverter</code> با <code>offset + i * 12</code> است؟`, o: [`فاصله‌ی عنصرها (<code>byteStride</code>)، نرمال‌سازی و نوع عدد را رعایت می‌کند`, `چون سریع‌تر است`, `چون BitConverter در net11 نیست`], a: 0, e: `در بافر درهم هر رأس ۲۴ بایت است، نه ۱۲؛ همین خطا را تست «InterleavedBuffer» می‌گیرد.` },
+    { q: `فایل بدون <code>NORMAL</code> را مشخصات glTF چه می‌خواهد؟`, o: [`نرمال تخت: هر مثلث نرمال خودش (پس رأس‌ها مستقل)`, `نرمال نرم (میانگین سطوح)`, `خطا و رد فایل`], a: 0, e: `«When normals are not specified, the mesh primitive has implicit flat normals.» پس دو مثلث = ۶ رأس.` }
+  ],
+  summary: [
+    `<b>GLB:</b> سرآغاز + تکه‌ی JSON + تکه‌ی BIN؛ همه مضرب ۴. JSON می‌گوید داده کجاست، BIN خودِ بایت‌هاست.`,
+    `<b>Accessor:</b> «چه ویژگی‌ای، چند تا، با چه فاصله‌ای». کتابخانه رمزگشایی می‌کند؛ ما نگاشت به ۸ عدد را می‌نویسیم و <code>v</code> را برعکس می‌کنیم.`,
+    `<b>ایندکس و نرمال:</b> <code>GetTriangleIndices</code> نوع‌ها را یکی می‌کند؛ بدون نرمال ← تخت.`,
+    `<b>خطا:</b> <code>ModelException</code> و <code>IOException</code> ← پیام؛ مدل قبلی می‌ماند.`
+  ],
+  next: `درس ۴۵: glTF (۲) — درخت نودها (مکان‌دهی با ماتریس جهانی، ماتریس نرمال، نودِ آینه‌ای) و اتصال به «Open model...» با <code>ModelLoader</code> برای هر دو فرمت.`,
+  commit: `lesson-44: GltfMesh (SharpGLTF.Core 1.0.7: accessors to 8-float MeshData, uv flip, flat normals, strict validation), GlbBuilder test helper, 309 tests`,
+  tag: 'lesson-44-done',
+  verify: [['ok', `✅ build ۰ خطا/۰ هشدار؛ ۳۰۹ تست سبز`], ['ok', `✅ جهش‌ها: حذف <code>1f -</code>، جابه‌جایی ضرب خارجی، حذف <code>first +</code>، حذف <code>ModelException</code> ← تست افتاد`], ['ok', `✅ نوع استثناهای کتابخانه با اجرای واقعی پیدا شد (<code>SchemaException</code>)؛ حقایق glTF (GLB، stride مضرب ۴، نرمال تخت، مبدأ UV، جهت برای دترمینان منفی) از متن مشخصات Khronos در GitHub خوانده شد`], ['warn', `⚠ <b>فقط GLBهای دست‌ساز در تست</b>؛ فایل واقعی (Blender، Sketchfab) و رسم روی ویندوز دیده نشد`], ['warn', `⚠ پشتیبانی نشده: <code>.gltf</code> متنی با فایل‌های بیرونی، فشرده‌سازی Draco/meshopt، sparse accessor، اسکلت، morph، متریال و بافت`], ['warn', `⚠ صفحه‌ی HTML مشخصات در registry.khronos.org از این محیط باز نشد (Cloudflare)؛ همان متن از مخزن رسمی KhronosGroup/glTF خوانده شد`]],
+  sources: [
+    [`glTF 2.0 Specification (Specification.adoc) — KhronosGroup/glTF`, `https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc`, 'ok'],
+    [`SharpGLTF — مخزن و README (MIT)`, `https://github.com/vpenades/SharpGLTF`, 'ok'],
+    [`SharpGLTF.Core 1.0.7 — NuGet (nuspec، وابستگی‌ها)`, `https://www.nuget.org/packages/SharpGLTF.Core/1.0.7`, 'ok'],
+    [`GLB — ساختار فایل باینری (بخش Binary glTF Layout در مشخصات)`, `https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc#binary-gltf-layout`, 'ok']
+  ]
+},
+{
+  id: 45, title: `glTF (۲): درخت نودها، ماتریس نرمال، نودِ آینه‌ای و «Open model» برای دو فرمت`, minutes: 25, safeAfter: 3,
+  hook: `یک فایل glTF فقط «مش‌ها» نیست؛ درختی از <b>نودها</b> است و هر نود مش را جایی می‌گذارد. اگر نودها را نادیده بگیریم، درخت‌ها همه روی هم می‌افتند یا وارونه می‌شوند. امروز نودها را قدم‌به‌قدم می‌خوانیم و دکمه‌ی «Open model...» هم <code>.obj</code> را می‌فهمد هم <code>.glb</code> را. اول ببین ضرب ماتریس‌های والد و فرزند چه می‌کند.`,
+  hookWidget: 'nodeTreeSim',
+  recap: `درس ۴۴ را مرور کن: ۱) <code>GltfMesh.FromGlb</code> مش یا پیام می‌دهد. ۲) بدون <code>NORMAL</code> نرمال تخت. ۳) <code>v</code> برعکس می‌شود. <details><summary>و از درس ۴۱</summary>ماتریس نرمال با بردار سطری = <b>وارون و سپس ترانهاده</b>.</details>`,
+  steps: [
+    {
+      title: `درخت نودها: هر نود مش را «یک بار» می‌کشد`, minutes: 6,
+      problem: `در درس ۴۴ همه‌ی <code>LogicalMeshes</code> را گرفتیم. ولی مشی که هیچ نودی به آن اشاره نکند در صحنه نیست، و مشی که دو نود به آن اشاره کنند دو بار کشیده می‌شود، هر بار جای خودش.`,
+      options: [
+        `<b>همه‌ی مش‌های فایل را بگیر:</b> ساده؛ مش‌های بی‌استفاده هم می‌آیند، نمونه‌ها (instances) فقط یک بار، و جابه‌جایی نودها نادیده است.`,
+        `<b>صحنه‌ی پیش‌فرض ← نودها ← <code>WorldMatrix</code>:</b> هر نودی که مش دارد، با ماتریس جهانی‌اش (ضرب زنجیره‌ی والدها) رسم می‌شود. فایل بدون صحنه‌ی پیش‌فرض: اولین صحنه.`
+      ],
+      choice: `گزینه‌ی دوم. <code>VisualChildren</code> فرزندان نود را می‌دهد و بازگشت ساده است (درخت چرخه ندارد؛ اعتبارسنجی Strict تضمین می‌کند). ⚠ فقط نودهای <b>مش‌دار</b> کشیده می‌شوند؛ دوربین، نور، اسکلت (skin) و انیمیشن نادیده‌اند.`,
+      code: [
+        { file: 'GltfMesh.cs', place: `متد <code>FromGlb</code>، به‌جای حلقه‌ی <code>LogicalMeshes</code> درس ۴۴`, src: dd(`var scene = model.DefaultScene ?? model.LogicalScenes.FirstOrDefault();
+if (scene is null) return new ModelResult(null, "The file has no scene.");
+var vertices = new List<float>();
+var indices = new List<uint>();
+void Visit(Node node) // a mesh is drawn once PER NODE that uses it, placed by that node's world matrix
+{
+    if (node.Mesh is { } mesh)
+        foreach (var primitive in mesh.Primitives) AddPrimitive(primitive, node.WorldMatrix, vertices, indices);
+    foreach (var child in node.VisualChildren) Visit(child);
+}
+foreach (var root in scene.VisualChildren) Visit(root);`), why: `تابع محلی بازگشتی است. <code>AddPrimitive</code> یک پارامتر تازه گرفت: ماتریس جهانی.` }
+      ],
+      see: `تست‌ها: دو نود با یک مش، دومی ۲ بالاتر ← مدل ۳ بلند و پایین دومی روی ۲؛ فرزند با ۱ زیر والد با ۵ ← ۶ (زنجیره ضرب شد)؛ مشی که نودی به آن اشاره نمی‌کند ← کشیده نمی‌شود.`,
+      errors: [`همه‌ی قطعه‌های مدل روی هم افتاده‌اند ← <code>WorldMatrix</code> به <code>AddPrimitive</code> نرسیده.`],
+      widgets: []
+    },
+    {
+      title: `مکان و نرمال: دو ماتریس متفاوت`, minutes: 7,
+      problem: `مکان‌ها را با ماتریس جهانی می‌بریم. نرمال‌ها را هم همان‌طور؟ اگر نود کشیده شده باشد (مثلاً مقیاس ۲ روی X) نرمال دیگر بر سطح عمود نیست.`,
+      options: [
+        `<b>نرمال هم با همان ماتریس:</b> برای جابه‌جایی و چرخش درست است؛ برای مقیاس ناهمسان نرمال‌ها کج می‌شوند و نور غلط می‌افتد.`,
+        `<b>ماتریس نرمال:</b> وارون، سپس ترانهاده (همان فرمول درس ۴۱). بعد دوباره <code>Normalize</code> تا طول ۱ بماند.`
+      ],
+      choice: `گزینه‌ی دوم. با <code>System.Numerics</code> (نه OpenTK) چون کتابخانه همین نوع را می‌دهد؛ قاعده یکی است. ماتریس بی‌وارون (مقیاس صفر) یعنی نود «پهن‌شده» و چیزی برای دیدن نیست: رد می‌شود، نه <code>NaN</code>.`,
+      code: [
+        { file: 'GltfMesh.cs', place: `ابتدای <code>AddPrimitive</code> (پس از پارامتر <code>world</code>)`, src: dd(`if (!Matrix4x4.Invert(world, out var inverse)) return; // squashed flat by a zero scale: nothing to see
+var normalMatrix = Matrix4x4.Transpose(inverse); // inverse, then transpose: right even for a stretched node (lesson 41)
+bool mirrored = world.GetDeterminant() < 0; // a negative scale turns the triangles inside out
+var pos = positionAccessor.AsVector3Array().Select(p => Vector3.Transform(p, world)).ToArray();
+var nor = primitive.GetVertexAccessor("NORMAL")?.AsVector3Array().Select(n => Vector3.Normalize(Vector3.TransformNormal(n, normalMatrix))).ToArray(); // null: the file did not say`), why: `<code>Transform</code> نقطه را با جابه‌جایی می‌برد؛ <code>TransformNormal</code> جهت را (بدون جابه‌جایی). از اینجا به بعد <code>pos</code> در فضای جهان است و ضرب خارجی بی‌نرمال هم درست می‌شود.` }
+      ],
+      see: `تست‌ها: چرخش ۹۰° حول X ← نرمال <code>(0,0,1)</code> به <code>(0,−1,0)</code>؛ مقیاس <code>(2,1,1)</code> و نرمال <code>(1,1,0)/√2</code> ← <code>(0.447, 0.894, 0)</code> (ضرب ساده <code>0.894, 0.447</code> می‌داد)؛ مقیاس صفر ← «The file has no triangles.». 🧪 جهش: نرمال با <code>world</code> ← تست مقیاس افتاد؛ حذف ترانهاده ← تست چرخش افتاد (تست مقیاس نه: ماتریس مورب متقارن است).`,
+      errors: [`روشنایی مدل کشیده‌شده «پلاستیکی» و کج است ← نرمال با ماتریس مدل ضرب شده.`],
+      widgets: ['normalSim45']
+    },
+    {
+      title: `نودِ آینه‌ای: دترمینان منفی و جهت مثلث`, minutes: 6,
+      problem: `مقیاس <code>(−1, 1, 1)</code> مدل را آینه می‌کند. مکان‌ها درست‌اند، ولی «پادساعتگرد» ساعتگرد می‌شود و رو و پشت مثلث‌ها جابه‌جا می‌شود.`,
+      options: [
+        `<b>Culling را خاموش کنیم:</b> هر دو روی مثلث دیده می‌شوند؛ ولی نور و سایه (نرمال) همچنان وارونه می‌ماند و هزینه‌ی رسم دو برابر می‌شود.`,
+        `<b>دترمینان منفی ← دو گوشه را جابه‌جا کن:</b> مشخصات glTF همین را می‌گوید: جهت روی‌ها با دترمینان ماتریس جهانی نود تعیین می‌شود.`
+      ],
+      choice: `گزینه‌ی دوم: <code>(a, c, b)</code> به‌جای <code>(a, b, c)</code>. بعد از آن، هم نرمال تخت (از ضرب خارجی) هم جهت رو درست است.`,
+      code: [
+        { file: 'GltfMesh.cs', place: `<code>AddPrimitive</code>، پیش از ساخت ایندکس‌ها`, src: dd(`var triangles = primitive.GetTriangleIndices().Select(t => mirrored ? (t.A, t.C, t.B) : (t.A, t.B, t.C)); // swap two corners: the front face stays the front
+if (nor is not null)
+{
+    for (int k = 0; k < pos.Length; k++) Add(k, nor[k]);
+    foreach (var (a, b, c) in triangles) indices.AddRange([first + (uint)a, first + (uint)b, first + (uint)c]);
+}`), why: `<code>triangles</code> تنبل است (LINQ): هر دو شاخه (با و بی نرمال) از همین ترتیب می‌خوانند.` }
+      ],
+      see: `تست: مثلث CCW با مقیاس <code>(−1,1,1)</code> و بدون نرمال ← نرمال تخت هنوز <code>+Z</code>. 🧪 جهش: حذف جابه‌جایی ← تست افتاد.`,
+      errors: [`مدل آینه‌ای «توخالی» دیده می‌شود (فقط داخلش) ← دترمینان منفی نادیده مانده.`],
+      widgets: ['mirrorSim']
+    },
+    {
+      title: `<code>ModelLoader</code>: یک در برای همه‌ی فرمت‌ها`, minutes: 6,
+      problem: `حالا دو خواننده داریم. دکمه‌ی «Open model...» کدام را صدا بزند؟ و خواندن فایل بزرگ نباید پنجره را قفل کند.`,
+      options: [
+        `<b><code>if</code> در <code>LoadModelAsync</code>:</b> ViewModel فرمت‌ها را می‌شناسد؛ فرمت سوم یعنی دست‌زدن دوباره به ViewModel.`,
+        `<b>کلاس <code>ModelLoader</code> در Core:</b> پسوند را می‌بیند و خواننده را برمی‌گزیند؛ ViewModel فقط <code>LoadAsync</code> را صدا می‌زند. فایل نوع ناشناخته <b>اصلاً خوانده نمی‌شود</b>.`
+      ],
+      choice: `گزینه‌ی دوم (باز برای افزودن، بسته برای تغییر؛ درس ۱۹). انتظار دیسک <code>async</code> است (درس ۳۸) ولی <b>تجزیه</b> کار پردازنده است؛ <code>async</code> آن را از نخ UI بیرون نمی‌برد، <code>Task.Run</code> می‌برد. ⚠ <code>Task.Run</code> درون کتابخانه‌ی Core است؛ برای فایل‌های کوچک سربار دارد ولی ساده است.`,
+      code: [
+        { file: 'ModelLoader.cs', place: `فایل تازه: app/TreeMaker.Core/Models/ModelLoader.cs`, src: dd(`var extension = Path.GetExtension(path).ToLowerInvariant(); // check BEFORE reading: an .fbx is never worth the disk
+switch (extension)
+{
+    case ".obj":
+        var text = await File.ReadAllTextAsync(path, ct); // the disk wait is async (lesson 38)
+        return await Task.Run(() => ObjMesh.FromText(text, height), ct); // parsing is CPU work: off the UI thread
+    case ".glb":
+        var bytes = await File.ReadAllBytesAsync(path, ct);
+        return await Task.Run(() => GltfMesh.FromGlb(new MemoryStream(bytes), height), ct);
+    default:
+        return new ModelResult(null, $"Unsupported file type \\"{extension}\\": open a .obj or .glb file.");
+}`), why: `پسوند با حروف کوچک مقایسه می‌شود (<code>.GLB</code> هم کار کند). فایل ناشناخته پیام می‌دهد.` },
+        { file: 'SceneViewModel.cs', place: `<code>LoadModelAsync</code>، به‌جای <code>ObjMesh.FromText</code>`, src: dd(`var result = await ModelLoader.LoadAsync(path, height: 2f, ct); // .obj or .glb; a ViewModel: no ConfigureAwait(false) (lesson 38)`), why: `بقیه‌ی متد (همه یا هیچ، پیام‌ها، لغو) دست‌نخورده ماند.` },
+        { file: 'MainWindow.xaml.cs', place: `<code>OnOpenModel</code>`, src: dd(`var dialog = new Microsoft.Win32.OpenFileDialog { Filter = ModelLoader.DialogFilter }; // a dialog is View business`), why: `فیلتر دیالوگ هم از Core می‌آید تا با فرمت‌های پشتیبانی‌شده یکی بماند.` }
+      ],
+      see: `build سبز (WPF: ۰ هشدار) و <b>۳۲۱ تست</b>: پسوند با هر حالت حروف؛ <code>.fbx</code> ناموجود ← پیام (فایل خوانده نشد)؛ GLB از راه ViewModel مدل را جایگزین می‌کند؛ GLB خراب مدل قبلی را نگه می‌دارد؛ لغو ← «Open cancelled.». ⚠ <b>دیالوگ و رسم روی ویندوز دیده نشد.</b>`,
+      errors: [`دیالوگ فقط <code>.obj</code> نشان می‌دهد ← <code>Filter</code> هنوز رشته‌ی قدیمی است.`],
+      widgets: ['guess45a'], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: یک مش، دو نود`,
+    task: `تستی بنویس که ثابت کند دو نودی که به یک مش اشاره می‌کنند، مدل را با ۶ رأس می‌سازند (نه ۳).`,
+    hints: [
+      `<code>GlbBuilder.Scene(nodes, roots, meshes, positions, normals)</code> یک مثلث با نرمال در بافر دارد.`,
+      `گره‌ها: <code>{"mesh":0},{"mesh":0,"translation":[2,0,0]}</code> و ریشه‌ها <code>"0,1"</code>.`,
+      `<code>FromGlb(new MemoryStream(glb), 1f).Mesh!.VertexCount</code>`
+    ],
+    answerFile: 'GltfSceneTests.cs',
+    answer: dd(`
+[Fact]
+public void E45_TwoNodesOneMesh_DrawTwice()
+{
+    var glb = GlbBuilder.Scene("""{"mesh":0},{"mesh":0,"translation":[2,0,0]}""", "0,1", """{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1}}]}""", Tri, [0, 0, 1, 0, 0, 1, 0, 0, 1]);
+    Assert.Equal(6, GltfMesh.FromGlb(new MemoryStream(glb), 1f).Mesh!.VertexCount);
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.`
+  },
+  quiz: [
+    { q: `چرا نرمال را با <code>WorldMatrix</code> ضرب نمی‌کنیم؟`, o: [`با مقیاس ناهمسان نرمال بر سطح عمود نمی‌ماند؛ ماتریس نرمال (وارون، ترانهاده) لازم است`, `چون نرمال مکان ندارد و ضرب‌پذیر نیست`, `چون <code>System.Numerics</code> اجازه نمی‌دهد`], a: 0, e: `همان قاعده‌ی درس ۴۱. فقط برای چرخش و مقیاس یکنواخت، ضرب ساده هم درست درمی‌آید.` },
+    { q: `نود با مقیاس <code>(−1, 1, 1)</code> چه مشکلی برای مثلث‌ها می‌سازد و راه‌حل چیست؟`, o: [`جهت پادساعتگرد وارونه می‌شود؛ دو گوشه را جابه‌جا می‌کنیم (دترمینان منفی)`, `مکان‌ها غلط می‌شوند؛ مقیاس را قدرمطلق می‌کنیم`, `هیچ مشکلی؛ GPU خودش درست می‌کند`], a: 0, e: `مشخصات glTF: جهت روی‌ها با دترمینان ماتریس جهانی تعیین می‌شود. GPU فقط ترتیب رأس‌ها را می‌بیند.` },
+    { q: `<code>await File.ReadAllBytesAsync</code> چرا برای تجزیه‌ی فایل بزرگ کافی نیست؟`, o: [`فقط انتظار دیسک را آزاد می‌کند؛ تجزیه کار پردازنده است و باید به <code>Task.Run</code> برود`, `چون ReadAllBytesAsync همزمان است`, `چون استثنا می‌اندازد`], a: 0, e: `async یعنی «وقتی منتظرم، نخ را نگه نمی‌دارم»؛ نه «کار پردازنده را جای دیگر می‌برم».` }
+  ],
+  summary: [
+    `<b>نود:</b> هر نود مش‌دار مش را با <code>WorldMatrix</code> خودش می‌کشد؛ مش بی‌نود دیده نمی‌شود.`,
+    `<b>نرمال:</b> ماتریس نرمال (وارون، ترانهاده) + <code>Normalize</code>.`,
+    `<b>آینه:</b> دترمینان منفی ← دو گوشه جابه‌جا.`,
+    `<b>ModelLoader:</b> پسوند ← خواننده؛ دیسک async، تجزیه روی <code>Task.Run</code>؛ فرمت ناشناخته بی‌خواندن رد می‌شود.`
+  ],
+  next: `درس ۴۶: داکینگ با AvalonDock (نسخه‌ی ۵٫۱٫۰ که صریحاً net11 را پشتیبانی می‌کند): نمای اصلی به Viewport و پانل‌های قابل‌کشیدن تبدیل می‌شود، با ذخیره و بازیابی چیدمان.`,
+  commit: `lesson-45: GltfMesh walks scene nodes (world matrix, normal matrix, mirrored nodes), ModelLoader (.obj/.glb by extension), Open model filter, 321 tests`,
+  tag: 'lesson-45-done',
+  verify: [['ok', `✅ build ۰ خطا/۰ هشدار (Core، Tests و WPF)؛ ۳۲۱ تست سبز`], ['ok', `✅ جهش‌ها: حذف جابه‌جایی آینه، نرمال با <code>world</code>، حذف ترانهاده، حذف نگهبان وارون‌ناپذیر ← تست افتاد`], ['warn', `⚠ <b>دیالوگ، رسم و ظاهر مدل‌های glTF روی ویندوز دیده نشد</b>`], ['warn', `⚠ انتقال <code>System.Numerics.Matrix4x4</code> برای ماتریس‌های واقعی با چندین سطح والد فقط با تست‌های دست‌ساز بررسی شد`], ['warn', `⚠ نمونه‌های GPU (instancing) نه: مش مشترک هر بار از نو ساخته می‌شود (درس ۵۱ به آن می‌پردازد)`]],
+  sources: [
+    [`glTF 2.0: Nodes and Hierarchy، جهت روی‌ها با دترمینان — KhronosGroup/glTF`, `https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc`, 'ok'],
+    [`SharpGLTF.Core 1.0.7 — Node.WorldMatrix، VisualChildren (XML-doc بسته)`, `https://www.nuget.org/packages/SharpGLTF.Core/1.0.7`, 'ok'],
+    [`Matrix4x4.Invert / GetDeterminant — Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/api/system.numerics.matrix4x4`, 'ok'],
+    [`Task.Run — Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.run`, 'ok']
+  ]
+},
+{
+  id: 46, title: `داکینگ با AvalonDock: Viewport، پانل‌های قابل‌کشیدن و چیدمان ماندگار`, minutes: 25, safeAfter: 3,
+  hook: `تا حالا همه‌ی اسلایدرها پایین پنجره چسبیده بودند. کاربر نرم‌افزارهای سه‌بعدی می‌خواهد پانل را بکشد، کنار هم تب کند، بشناور کند و دفعه‌ی بعد همان‌جا ببیند. این کار را با کتابخانه‌ی آماده (AvalonDock) می‌کنیم و در دو درس بعد خودمان مدلش را می‌سازیم تا بفهمیم زیرش چیست. اول قاعده‌های AvalonDock را امتحان کن: چه چیزی را می‌شود کجا کشید؟`,
+  hookWidget: 'dockRules',
+  recap: `درس ۴۵ را مرور کن: ۱) <code>ModelLoader</code> با پسوند خواننده را برمی‌گزیند. ۲) نرمال با ماتریس نرمال. ۳) دیالوگ در View است. <details><summary>و از درس ۱۴</summary>تم با <code>DynamicResource</code> عوض می‌شود؛ OpenGL رنگ پس‌زمینه را جدا می‌گیرد (<code>ScenePalette</code>).</details>`,
+  steps: [
+    {
+      title: `انتخاب کتابخانه و pin کردن نسخه`, minutes: 5,
+      problem: `داکینگ (کشیدن، تب، شناور، پنهان‌شدن خودکار، ذخیره‌ی چیدمان) کار چند ماه است. خودمان بنویسیم یا کتابخانه؟`,
+      options: [
+        `<b>خودمان:</b> کنترل کامل؛ ولی پنجره‌ی شناور، هدف‌های رها کردن و نقطه‌ی‌ضعف‌های WPF هزار حالت مرزی دارد.`,
+        `<b>Dirkster.AvalonDock:</b> مجوز MS-PL، ۱۷۰۰+ ستاره، نسخه‌ی <b>۵٫۱٫۰</b> (۲۰۲۶-۱۱-۲۶) که در nuspec برای <code>net11.0-windows7.0</code> گروه دارد. از نسخه‌ی ۵ به چند بسته تقسیم شده: هسته، تم، و <b>serializer</b> جدا.`
+      ],
+      choice: `گزینه‌ی دوم برای برنامه؛ و در درس‌های ۴۷ و ۴۸ مدل خودمان را می‌سازیم تا بدانیم کتابخانه چه می‌کند (و بتوانیم آن را بسنجیم). هر سه بسته یک نسخه‌ی دقیق دارند (قاعده‌ی RULES §۴). ⚠ مجوز MS-PL: بازتوزیع کد با همان مجوز؛ پیش از انتشار تجاری متن مجوز را بخوان.`,
+      code: [
+        { file: 'TreeMaker.csproj', place: `فایل: app/TreeMaker/TreeMaker.csproj، داخل <code>ItemGroup</code> بسته‌ها`, src: dd(`<PackageReference Include="Dirkster.AvalonDock" Version="5.1.0" />
+<PackageReference Include="Dirkster.AvalonDock.Serializer.Xml" Version="5.1.0" />
+<PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" Version="5.1.0" />`), why: `هسته، ذخیره‌ی چیدمان (XML) و تم تیره/روشن. با <code>dotnet add package ... --version 5.1.0</code> افزوده شد.` }
+      ],
+      see: `build سبز. یک تست متنی هر سه نسخه را می‌خواند: همه یکسان، سه‌قسمتی، بدون <code>*</code> (<code>AvalonDockPackages_AreAllPinnedToOneExactVersion</code>).`,
+      errors: [`<code>XmlLayoutSerializer</code> پیدا نمی‌شود ← از نسخه‌ی ۵ در بسته‌ی <code>Dirkster.AvalonDock.Serializer.Xml</code> است، نه هسته (برای من هم همین شد).`],
+      widgets: []
+    },
+    {
+      title: `XAML: Viewport سند است، پارامترها «anchorable»`, minutes: 7,
+      problem: `کدام بخش‌ها «سند» باشند و کدام «پانل»؟ و GL نباید ببندد یا شناور شود.`,
+      options: [
+        `<b>همه <code>LayoutAnchorable</code>:</b> همه را می‌شود به لبه‌ها چسباند؛ ولی «سند» مرکزی نداریم و کاربر می‌تواند Viewport را ببندد.`,
+        `<b>Viewport = <code>LayoutDocument</code>، بقیه = <code>LayoutAnchorable</code>:</b> سند در قاب مرکزی می‌ماند؛ پانل‌ها کشیده، تب، پنهان و شناور می‌شوند. روی Viewport: <code>CanClose="False" CanFloat="False"</code>.`
+      ],
+      choice: `گزینه‌ی دوم. هر بخش <code>ContentId</code> یکتا دارد: چیدمان ذخیره‌شده پانل‌ها را با همین شناسه پیدا می‌کند. ⚠ ارث‌بری <code>DataContext</code> به پانل‌های <b>شناور</b> را روی ویندوز ندیدم؛ اگر Binding در پنجره‌ی شناور خالی ماند، <code>DataContext</code> را صریح بده.`,
+      code: [
+        { file: 'MainWindow.xaml', place: `فایل: app/TreeMaker/MainWindow.xaml، به‌جای <code>DockPanel</code> قدیمی (بخش سند)`, src: dd(`<avalonDock:DockingManager x:Name="Dock">
+    <avalonDock:LayoutRoot>
+        <avalonDock:LayoutPanel Orientation="Vertical">
+            <avalonDock:LayoutDocumentPane>
+                <avalonDock:LayoutDocument ContentId="viewport" Title="Viewport" CanClose="False" CanFloat="False">`), why: `<code>LayoutRoot</code> ← <code>LayoutPanel</code> (چیدمان عمودی: سند بالا، پانل‌ها پایین) ← <code>LayoutDocumentPane</code>. محتوای قبلی Viewport (Grid + GLWpfControl) همان‌طور داخلش ماند.` },
+        { file: 'MainWindow.xaml', place: `همان فایل، بخش پانل‌ها`, src: dd(`<avalonDock:LayoutAnchorablePane DockHeight="260">
+    <avalonDock:LayoutAnchorable ContentId="scene" Title="Scene" CanClose="False">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">`), why: `ردیف‌های اسلایدر قبلی (باد، مدل، تنه، سرعت، ارتفاع) در یک ScrollViewer داخل پانل «Scene» رفتند؛ <code>TreePanel</code> پانل «Tree» شد. بدون <code>DockPanel.Dock</code> (دیگر لازم نیست).` }
+      ],
+      see: `build سبز (WPF: ۰ هشدار) و ۳ تست متنی روی XAML: شناسه‌ها یکتا و ناتهی، Viewport بسته‌نشدنی و غیرشناور. ⚠ <b>پنجره را روی ویندوز اجرا نکردم</b>: کشیدن، تب، پنهان‌شدن، و اینکه GL داخل سند درست رسم شود هیچ‌کدام دیده نشده.`,
+      errors: [`پانل با ذخیره‌ی چیدمان جا می‌افتد ← <code>ContentId</code> خالی یا تکراری است.`, `رویدادهای ماوس Viewport کار نمی‌کند ← <code>Background="Transparent"</code> روی Grid حذف شده.`],
+      widgets: []
+    },
+    {
+      title: `تم و بسته‌ی serializer`, minutes: 5,
+      problem: `قاب پانل‌ها تم خودش را دارد؛ تم روشن/تیره‌ی ما (درس ۱۴) به آن نمی‌رسد. و ذخیره‌ی چیدمان کدام بسته است؟`,
+      options: [
+        `<b>دو تم را در XAML بگذاریم:</b> با <code>DynamicResource</code> درس ۱۴ سخت می‌شود، چون تم AvalonDock یک شیء است نه فرهنگ‌نامه‌ی ساده.`,
+        `<b>در <code>ApplyTheme</code> (همان جایی که بقیه‌ی تم عوض می‌شود) یک خط:</b> <code>Dock.Theme</code> را با شیء <code>Vs2013DarkTheme</code> یا <code>Vs2013LightTheme</code> بساز.`
+      ],
+      choice: `گزینه‌ی دوم: یک تصمیم (<code>IsDarkTheme</code>) و سه اثر: فرهنگ‌نامه‌ی WPF، رنگ GL، و قاب داکینگ.`,
+      code: [
+        { file: 'MainWindow.xaml.cs', place: `دو خط اول بالای فایل؛ خط سوم داخل <code>ApplyTheme</code>`, src: dd(`using AvalonDock.Serializer.Xml;
+using AvalonDock.Themes;
+Dock.Theme = _vm.IsDarkTheme ? new Vs2013DarkTheme() : new Vs2013LightTheme(); // the docking chrome has its own theme (lesson 46)`), why: `نام‌فضای تم‌ها <code>AvalonDock.Themes</code> و serializer <code>AvalonDock.Serializer.Xml</code> است.` }
+      ],
+      see: `build سبز. ⚠ ظاهر تیره/روشن قاب دیده نشد.`,
+      errors: [`<code>Vs2013DarkTheme</code> شناخته نمی‌شود ← بسته‌ی <code>Themes.VS2013</code> افزوده نشده.`],
+      widgets: ['guess46a']
+    },
+    {
+      title: `ذخیره و بازیابی چیدمان (با راه‌ی بازگشت)`, minutes: 8,
+      problem: `کاربر چیدمانش را می‌چیند و برنامه را می‌بندد. دفعه‌ی بعد؟ و اگر فایل قدیمی یا خراب بود؟`,
+      options: [
+        `<b>فقط ذخیره و بارگذاری:</b> فایل خراب یا پانلی که نسخه‌ی بعد حذف شده برنامه را باز نمی‌گذارد یا چیدمان تهی می‌دهد.`,
+        `<b>پیش از هر بارگذاری، چیدمان XAML را نگه دار:</b> فایل خراب ← بازگشت به آن؛ دکمه‌ی «Reset layout» هم همین را می‌کند.`
+      ],
+      choice: `گزینه‌ی دوم: همان اصل «همه یا هیچ» و «فایل بد برنامه را نمی‌ترکاند» درس‌های ۳۶ تا ۴۳. ذخیره در <code>Closing</code> با فیلتر خطای ورودی/خروجی (از دست رفتن چیدمان ارزش ترکیدن موقع بستن را ندارد). ⚠ نوع استثنای <code>Deserialize</code> برای XML خراب را آزمایش نکردم؛ فیلتر (<code>XmlException</code>، <code>InvalidOperationException</code>) حدس معقول است، نه تأییدشده.`,
+      code: [
+        { file: 'MainWindow.xaml.cs', place: `کلاس <code>MainWindow</code>`, src: dd(`private void RestoreLayout()
+{
+    _defaultLayout = SerializeLayout(); // taken BEFORE anything is restored: this is the layout the XAML wrote
+    if (!File.Exists(_layoutFile)) return;
+    try { new XmlLayoutSerializer(Dock).Deserialize(_layoutFile); }
+    catch (Exception e) when (e is IOException or XmlException or InvalidOperationException) { ResetLayout(); } // an old or damaged file must never stop the app from opening
+}
+
+private void ResetLayout()
+{
+    using var stream = new MemoryStream(_defaultLayout);
+    new XmlLayoutSerializer(Dock).Deserialize(stream);
+}`), why: `<code>_defaultLayout</code> بایت‌های XML چیدمان اولیه است. کتابخانه فقط overloadهای <code>Stream</code> و مسیر فایل دارد، پس رشته نمی‌شود.` },
+        { file: 'MainWindow.xaml.cs', place: `همان کلاس`, src: dd(`private void SaveLayout()
+{
+    try { Directory.CreateDirectory(Path.GetDirectoryName(_layoutFile)!); new XmlLayoutSerializer(Dock).Serialize(_layoutFile); }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // losing a layout is not worth a crash on exit
+}`), why: `مسیر: <code>%AppData%\\TreeMaker\\layout.xml</code>. در سازنده: <code>Closing += ... SaveLayout()</code> و <code>RestoreLayout()</code>.` }
+      ],
+      see: `build سبز. ⚠ <b>ذخیره، بازیابی و «Reset layout» روی ویندوز اجرا نشد.</b> در درس‌های ۴۷ و ۴۸ همین رفتار را روی مدل خودمان تست‌پذیر می‌نویسیم: فایل خراب، پانل حذف‌شده، پانل تازه.`,
+      errors: [`دکمه‌ی Reset کار نمی‌کند ← <code>_defaultLayout</code> بعد از بارگذاری گرفته شده.`, `چیدمان ذخیره‌شده پانل نو را ندارد ← ⚠ رفتار AvalonDock برای <code>ContentId</code>ِ بی‌جفت را آزمایش نکردم.`],
+      widgets: ['order46'], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: هر پانل عنوان دارد`,
+    task: `تستی بنویس که ثابت کند هر <code>LayoutAnchorable</code> در <code>MainWindow.xaml</code> ویژگی <code>Title</code> دارد.`,
+    hints: [
+      `متن فایل: <code>File.ReadAllText(Path.Combine(XamlResourceTests.AppDir(), "MainWindow.xaml"))</code>`,
+      `الگو: <code>@"&lt;avalonDock:LayoutAnchorable\\s[^&gt;]*&gt;"</code>`,
+      `<code>Assert.All(...)</code> روی هر تکه.`
+    ],
+    answerFile: 'DockingXamlTests.cs',
+    answer: dd(`
+[Fact]
+public void E46_EveryAnchorableHasATitle()
+{
+    var xaml = File.ReadAllText(Path.Combine(XamlResourceTests.AppDir(), "MainWindow.xaml"));
+    var anchorables = Regex.Matches(xaml, @"<avalonDock:LayoutAnchorable\\s[^>]*>").Select(m => m.Value);
+    Assert.All(anchorables, a => Assert.Contains("Title=\\"", a));
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.`
+  },
+  quiz: [
+    { q: `کدام را می‌شود به لبه‌ی <code>DockingManager</code> چسباند و خودکار پنهان کرد؟`, o: [`فقط <code>LayoutAnchorable</code>`, `فقط <code>LayoutDocument</code>`, `هر دو`], a: 0, e: `ویکی AvalonDock: سند فقط در <code>LayoutDocumentPane</code> می‌نشیند و پنهان‌شدن/لبه‌چسبانی ندارد؛ anchorable دارد.` },
+    { q: `چرا پیش از بازیابی، چیدمان XAML را نگه می‌داریم؟`, o: [`تا فایل خراب یا دکمه‌ی Reset بتواند به چیدمان اولیه برگردد`, `چون Serialize بدون آن کار نمی‌کند`, `برای سرعت`], a: 0, e: `چیدمان اولیه بعد از <code>Deserialize</code> دیگر در دسترس نیست؛ باید قبلش گرفته شود.` },
+    { q: `از نسخه‌ی ۵ <code>XmlLayoutSerializer</code> در کدام بسته است؟`, o: [`<code>Dirkster.AvalonDock.Serializer.Xml</code>`, `<code>Dirkster.AvalonDock</code>`, `<code>Dirkster.AvalonDock.Themes.VS2013</code>`], a: 0, e: `نسخه‌ی ۵ سریال‌سازی را جدا کرده (<code>ILayoutSerializer</code> در هسته، XML و JSON در بسته‌های جدا). با <code>using AvalonDock.Serializer.Xml</code>.` }
+  ],
+  summary: [
+    `<b>سند و پانل:</b> Viewport = <code>LayoutDocument</code> (بسته‌نشدنی)؛ بقیه <code>LayoutAnchorable</code> با <code>ContentId</code> یکتا.`,
+    `<b>تم:</b> یک تصمیم، سه اثر؛ قاب داکینگ تم جدا دارد.`,
+    `<b>چیدمان:</b> ذخیره در <code>Closing</code>، بازیابی با راه‌ی بازگشت به چیدمان اولیه.`,
+    `<b>صداقت:</b> هیچ‌چیز از رفتار زنده‌ی AvalonDock این‌جا اجرا نشد؛ build و تست متنی.`
+  ],
+  next: `درس ۴۷: داکینگ خودمان (۱) — مدل چیدمان: درخت <code>Tabs</code> و <code>Split</code>، <code>Remove</code> و <code>Dock</code> بدون WPF و با تست‌های روی هر سیستم.`,
+  commit: `lesson-46: AvalonDock 5.1.0 (core, VS2013 themes, XML serializer), MainWindow docked layout, save/restore/reset layout, text tests, 324 tests`,
+  tag: 'lesson-46-done',
+  verify: [['ok', `✅ build ۰ خطا/۰ هشدار (WPF روی لینوکس با EnableWindowsTargeting)؛ ۳۲۴ تست سبز`], ['ok', `✅ nuspec بسته‌ی ۵٫۱٫۰ گروه <code>net11.0-windows7.0</code> دارد؛ مجوز MS-PL و آخرین انتشار از GitHub/NuGet خوانده شد؛ نام نام‌فضاها از XML-doc بسته‌ها بررسی شد`], ['warn', `⚠ <b>هیچ‌چیز از AvalonDock اجرا نشد</b> (WPF روی لینوکس اجرا نمی‌شود): کشیدن، تب، شناور، تم، GL داخل سند، ذخیره/بازیابی`], ['warn', `⚠ ارث‌بری <code>DataContext</code> به پانل شناور و رفتار <code>ContentId</code>ِ بی‌جفت هنگام بازیابی بررسی نشد`], ['warn', `⚠ نوع استثنای بازیابی فایل XML خراب تأیید نشده (فیلتر حدسی)`]],
+  sources: [
+    [`AvalonDock — مخزن رسمی (MS-PL)`, `https://github.com/Dirkster99/AvalonDock`, 'ok'],
+    [`AvalonDock Wiki: مدل Layout (Document در برابر Anchorable)`, `https://github.com/Dirkster99/AvalonDock/wiki/Getting-Started`, 'ok'],
+    [`Dirkster.AvalonDock 5.1.0 — NuGet (TFM net11.0-windows7.0)`, `https://www.nuget.org/packages/Dirkster.AvalonDock/5.1.0`, 'ok'],
+    [`Dirkster.AvalonDock.Serializer.Xml 5.1.0 — NuGet`, `https://www.nuget.org/packages/Dirkster.AvalonDock.Serializer.Xml/5.1.0`, 'ok']
+  ]
+},
+{
+  id: 47, title: `داکینگ خودمان (۱): مدل چیدمان، درخت Tabs و Split`, minutes: 24, safeAfter: 3,
+  hook: `AvalonDock «جعبه‌ی سیاه» بود. امروز مدل خودمان را می‌سازیم: یک درخت کوچک که می‌گوید کدام پانل کجاست. بدون WPF، پس روی هر سیستم تست می‌شود. دموی زیر همان قاعده‌ها را دارد: پانلی را به کنار پانل دیگر یا به‌صورت تب ببر و درخت را ببین.`,
+  hookWidget: 'dockTree47',
+  recap: `درس ۴۶ را مرور کن: ۱) سند و پانل در AvalonDock. ۲) چیدمان در <code>Closing</code> ذخیره می‌شود. ۳) فایل خراب ← بازگشت به چیدمان اولیه. <details><summary>و از درس ۳۴</summary>داده‌ی تغییرناپذیر (<code>record</code>) Undo را ساده می‌کند: نسخه‌ی قبلی هنوز هست.</details>`,
+  steps: [
+    {
+      title: `شکل داده: فقط دو نوع نود`, minutes: 5,
+      problem: `یک چیدمان داکینگ چه شکلی است؟ می‌شود با هر تعداد کلاس و ویژگی مدل کرد؛ ولی هر چه بیشتر باشد حالت‌های ممنوع هم بیشتر است.`,
+      options: [
+        `<b>یک کلاس <code>Panel</code> با <code>X, Y, Width, Height</code>:</b> ساده؛ ولی «پانل‌های هم‌تب» و «اندازه‌ی نسبی» جایی ندارند و همپوشانی ممکن است.`,
+        `<b>درخت با دو نوع نود:</b> <code>Tabs</code> (گروهی از پانل‌ها) و <code>Split</code> (دو نود کنار هم یا بالا/پایین با نسبت). همپوشانی غیرممکن است چون ساختار نمی‌گذارد.`
+      ],
+      choice: `گزینه‌ی دوم. «حالت ممنوع را غیرقابل‌بیان کن». <code>record</code> یعنی مقدارِ تغییرناپذیر (با <code>with</code> نسخه‌ی تازه) و سازنده‌ی <code>private protected</code> یعنی نوع سومی بیرون از این کتابخانه نمی‌آید.`,
+      code: [
+        { file: 'DockNode.cs', place: `فایل تازه: app/TreeMaker.Core/Docking/DockNode.cs`, src: dd(`public enum DockAxis { Horizontal, Vertical } // Horizontal: the two halves sit side by side
+
+public enum DockSide { Center, Left, Right, Top, Bottom }
+
+public abstract record DockNode
+{
+    private protected DockNode() { } // nobody outside this library can add a third kind
+}
+
+public sealed record Tabs(IReadOnlyList<string> Ids, int Active = 0) : DockNode;
+
+public sealed record Split(DockAxis Axis, double Ratio, DockNode First, DockNode Second) : DockNode;`), why: `پانل فقط یک شناسه‌ی رشته‌ای است (مثل <code>ContentId</code>)؛ مدل نمی‌داند پانل چیست، فقط کجاست.` }
+      ],
+      see: `build سبز. ⚠ <code>IReadOnlyList</code> برابری ساختاری نمی‌دهد (دو لیست یکسان با <code>==</code> برابر نیستند)؛ برای همین یک <code>Describe</code> داریم که درخت را در یک خط می‌نویسد.`,
+      errors: [`دو <code>Tabs</code> یکسان با <code>Assert.Equal</code> برابر نمی‌شوند ← لیست‌ها مرجع‌اند؛ <code>Describe</code> را مقایسه کن.`],
+      widgets: []
+    },
+    {
+      title: `<code>Remove</code>: بستن پانل بدون سوراخ`, minutes: 6,
+      problem: `پانلی بسته شد. اگر گروهش خالی شد یا نیمی از یک Split تهی ماند چه؟`,
+      options: [
+        `<b>گروه خالی بماند:</b> کاربر یک قاب خالی می‌بیند که نمی‌شود پرش کرد.`,
+        `<b>سقوط:</b> گروه خالی حذف می‌شود؛ Split با نیمه‌ی تهی به نیمه‌ی دیگر تبدیل می‌شود (فضا را می‌گیرد). بازگشت از پایین به بالا.`
+      ],
+      choice: `گزینه‌ی دوم. نتیجه <code>null</code> یعنی «هیچ پانلی نمانده». نسخه‌ی اصلی تغییر نمی‌کند (درخت جدید می‌سازیم).`,
+      code: [
+        { file: 'DockLayout.cs', place: `فایل تازه: app/TreeMaker.Core/Docking/DockLayout.cs`, src: dd(`switch (node)
+{
+    case Tabs t when !t.Ids.Contains(id): return t;
+    case Tabs t: return t.Ids.Count == 1 ? null : new Tabs(t.Ids.Where(x => x != id).ToList(), 0); // an empty group must not survive
+    case Split s:
+        var (first, second) = (Remove(s.First, id), Remove(s.Second, id));
+        if (first is null || second is null) return first ?? second; // one half is gone: the other takes the whole space
+        return s with { First = first, Second = second };
+    default: return null;
+}`), why: `بدنه‌ی <code>Remove(DockNode? node, string id)</code>. تب فعال بعد از حذف به اولین تب برمی‌گردد.` }
+      ],
+      see: `تست‌ها: آخرین پانل ← <code>null</code>؛ حذف <code>scene</code> از <code>H(viewport | V(scene | tree))</code> ← <code>H(viewport | tree)</code>؛ حذف تب فعال ← تب اول فعال؛ شناسه‌ی ناموجود ← بی‌تغییر. 🧪 جهش: حذف سقوط ← ۳ تست افتاد.`,
+      errors: [`قاب خالی روی صفحه می‌ماند ← <code>Count == 1</code> ← <code>null</code> فراموش شده.`],
+      widgets: ['guess47a']
+    },
+    {
+      title: `<code>Dock</code>: جابه‌جایی = حذف + افزودن`, minutes: 7,
+      problem: `پانل را روی پانل دیگر رها می‌کنیم: چپ، راست، بالا، پایین یا «به‌عنوان تب». و ممکن است همان پانل جای دیگری باشد.`,
+      options: [
+        `<b>جداگانه «جابه‌جا کن» و «افزودن»:</b> دو مسیر، دو برابر باگ؛ پانل ممکن است دو جا بنشیند.`,
+        `<b>یک مسیر:</b> ابتدا <code>Remove</code> (اگر بود)، سپس جایگزینی گروه هدف. پانل نمی‌تواند دو جا باشد چون پیش از افزودن از جای قبلی رفته.`
+      ],
+      choice: `گزینه‌ی دوم. چهار جهت همه یک <code>Split</code> با نسبت ۰٫۵ می‌سازند؛ فقط ترتیب و محور فرق می‌کند. پانل را روی خودش رها‌کردن بی‌اثر است؛ هدف ناموجود خطای برنامه‌نویس است (<code>ArgumentException</code>)، نه پیام کاربر.`,
+      code: [
+        { file: 'DockLayout.cs', place: `متد <code>Dock</code>`, src: dd(`if (id == target) return root; // docking a panel onto itself changes nothing
+if (!Panels(root).Contains(target)) throw new ArgumentException($"Panel \\"{target}\\" is not in the layout.", nameof(target));
+var rest = Remove(root, id); // moving = remove, then add: a panel can never be in two places
+return Replace(rest!, target, group => side == DockSide.Center
+    ? new Tabs(group.Ids.Append(id).ToList(), group.Ids.Count) // the new tab, and it is the visible one
+    : Beside(group, new Tabs([id]), side));`), why: `<code>Replace</code> گروهی را که هدف در آن است پیدا می‌کند و <code>group =&gt; ...</code> را روی آن اجرا می‌کند.` },
+        { file: 'DockLayout.cs', place: `کلاس <code>DockLayout</code>`, src: dd(`private static DockNode Beside(Tabs group, Tabs added, DockSide side) => side switch
+{
+    DockSide.Left => new Split(DockAxis.Horizontal, 0.5, added, group),
+    DockSide.Right => new Split(DockAxis.Horizontal, 0.5, group, added),
+    DockSide.Top => new Split(DockAxis.Vertical, 0.5, added, group),
+    _ => new Split(DockAxis.Vertical, 0.5, group, added)
+};`), why: `چپ و بالا: تازه «اول» است؛ راست و پایین: «دوم».` }
+      ],
+      see: `تست‌ها: ۵ سمت با <code>Theory</code>؛ جابه‌جایی پانل موجود (جای قبلی بسته می‌شود، ۳ پانل می‌مانند)؛ روی خودش ← همان شیء؛ هدف ناموجود ← استثنا؛ درخت اصلی دست‌نخورده. 🧪 جهش: حذف <code>Remove</code> قبل از افزودن ← ۲ تست افتاد؛ تب تازه فعال نباشد ← ۲ تست افتاد.`,
+      errors: [`پانل دو جا نشسته ← <code>Remove</code> پیش از افزودن صدا زده نشده.`],
+      widgets: ['guess47b']
+    },
+    {
+      title: `خاصیت‌ها: ۳۰۰ حرکت تصادفی`, minutes: 6,
+      problem: `چند مثال دستی همه‌ی ترکیب‌ها را نمی‌گیرد. چطور مطمئن شویم هیچ دنباله‌ای از حرکت‌ها چیزی را گم یا خالی نمی‌کند؟`,
+      options: [
+        `<b>مثال‌های بیشتر:</b> هیچ‌وقت همه‌ی ترکیب‌ها نیست.`,
+        `<b>تست خاصیت (property):</b> ۳۰۰ حرکت تصادفی با <code>seed</code> ثابت (تکرارپذیر، درس ۱۷)؛ بعد از هر حرکت دو <b>ناوردا</b> را می‌سنجیم: هر پانل دقیقاً یک بار، و گروه خالی نیست.`
+      ],
+      choice: `گزینه‌ی دوم. اگر روزی افتاد، <code>seed</code> همان حرکت را دوباره می‌سازد. ⚠ این «اثبات» نیست؛ ۳۰۰ حرکت روی ۵ پانل است.`,
+      code: [
+        { file: 'DockLayoutTests.cs', place: `فایل تازه: app/TreeMaker.Tests/DockLayoutTests.cs`, src: dd(`var random = new Random(42);
+string[] ids = ["a", "b", "c", "d", "e"];
+DockNode? tree = Tab(ids);
+for (int step = 0; step < 300; step++)
+{
+    tree = DockLayout.Dock(tree, ids[random.Next(5)], ids[random.Next(5)], Enum.GetValues<DockSide>()[random.Next(5)]);
+
+    Assert.Equal(ids, DockLayout.Panels(tree).Order());          // each panel once, none lost
+    Assert.DoesNotContain("[]", DockLayout.Describe(tree));      // no empty group
+}`), why: `<code>Describe</code> گروه خالی را <code>[]</code> می‌نویسد؛ پس نبودن <code>[]</code> یعنی خالی نداریم.` }
+      ],
+      see: `build سبز و <b>۳۳۹ تست</b> (۳۲۴ + ۱۵). 🧪 جهش: حذف سقوط یا حذف <code>Remove</code> ← همین تست افتاد (جهش حذف سقوط و جهش حذف <code>Remove</code> را این تست هم می‌گیرد).`,
+      errors: [`تست گاهی می‌افتد ← <code>new Random()</code> بدون seed؛ ثابتش کن.`],
+      widgets: [], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: تب تازه فعال می‌شود`,
+    task: `تستی بنویس که پس از رها کردن <code>c</code> به‌صورت تب روی <code>a</code> در <code>[a,b]</code>، <code>Describe</code> برابر <code>[a,b,*c]</code> باشد.`,
+    hints: [
+      `<code>new Tabs(["a", "b"])</code>`,
+      `<code>DockLayout.Dock(tree, "c", "a", DockSide.Center)</code>`,
+      `ستاره = تب فعال.`
+    ],
+    answerFile: 'DockLayoutTests.cs',
+    answer: dd(`
+[Fact]
+public void E47_DockAsTab_BecomesTheActiveTab()
+{
+    var tree = DockLayout.Dock(new Tabs(["a", "b"]), "c", "a", DockSide.Center);
+    Assert.Equal("[a,b,*c]", DockLayout.Describe(tree));
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.`
+  },
+  quiz: [
+    { q: `چرا <code>Dock</code> نسخه‌ی تازه می‌سازد و درخت داده‌شده را تغییر نمی‌دهد؟`, o: [`تا نسخه‌ی قبلی بماند (Undo ساده) و تست مقایسه‌ی «قبل و بعد» آسان شود`, `چون record نمی‌تواند عوض شود`, `برای سرعت`], a: 0, e: `همان ایده‌ی Command درس ۳۴: نگه‌داشتن حالت قبلی ارزان است وقتی داده تغییرناپذیر است.` },
+    { q: `پس از حذف یک نیمه‌ی <code>Split</code> چه می‌شود؟`, o: [`نیمه‌ی دیگر جای کل <code>Split</code> را می‌گیرد`, `<code>Split</code> با یک نیمه‌ی تهی می‌ماند`, `استثنا`], a: 0, e: `Split با یک فرزند بی‌معنی است؛ سقوط می‌کند. (<code>first ?? second</code>)` },
+    { q: `ناوردا (invariant) چیست و چرا با تست تصادفی می‌سنجیمش؟`, o: [`شرطی که بعد از هر عملیات باید برقرار بماند؛ دنباله‌های تصادفی ترکیب‌هایی را می‌زنند که ما فکر نمی‌کردیم`, `نوعی کلاس`, `ثابتی که تغییر نمی‌کند`], a: 0, e: `ناوردا: «هر پانل یک بار» و «گروه خالی نیست». seed ثابت = تکرارپذیر.` }
+  ],
+  summary: [
+    `<b>شکل:</b> دو نوع نود، حالت ممنوع غیرقابل‌بیان.`,
+    `<b>Remove:</b> گروه خالی نمی‌ماند؛ نیمه‌ی تهی سقوط می‌کند.`,
+    `<b>Dock:</b> حذف + جایگزینی؛ پانل دو جا نمی‌نشیند.`,
+    `<b>تست خاصیت:</b> ۳۰۰ حرکت با seed ثابت، دو ناوردا.`
+  ],
+  next: `درس ۴۸: داکینگ خودمان (۲) — «کجا رها می‌شود؟» (هندسه‌ی هدف رها کردن) و ذخیره‌ی چیدمان با JSON (نسخه، فایل خراب، پانل حذف‌شده یا تازه).`,
+  commit: `lesson-47: docking model (Tabs/Split records, Remove collapse, Dock, Describe), property-style test, 339 tests`,
+  tag: 'lesson-47-done',
+  verify: [['ok', `✅ build ۰ خطا/۰ هشدار؛ ۳۳۹ تست سبز`], ['ok', `✅ جهش‌ها: حذف سقوط، تب فعال نشدن، حذف <code>Remove</code> پیش از افزودن ← تست افتاد`], ['warn', `⚠ مدل هنوز به هیچ نمای WPF وصل نیست؛ برنامه همچنان AvalonDock را نشان می‌دهد`], ['warn', `⚠ نسبت (<code>Ratio</code>) همیشه ۰٫۵ است؛ تغییرش با کشیدن جداکننده در درس ۴۸ نیامد`]],
+  sources: [
+    [`Records — Microsoft Learn (with، برابری)`, `https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record`, 'ok'],
+    [`private protected — Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/private-protected`, 'ok'],
+    [`AvalonDock Wiki: Layout model (برای مقایسه‌ی مفهومی)`, `https://github.com/Dirkster99/AvalonDock/wiki/Getting-Started`, 'ok']
+  ]
+},
+{
+  id: 48, title: `داکینگ خودمان (۲): هدف رها کردن (هندسه) و ذخیره‌ی چیدمان با JSON`, minutes: 25, safeAfter: 3,
+  hook: `وقتی پانل را می‌کشی، برنامه باید بداند «اگر الان رها کنم کجا می‌نشینم؟». این فقط یک حساب هندسی است و تست‌پذیر. بعد چیدمان را مثل گراف (درس ۳۶ و ۳۷) با JSON ذخیره می‌کنیم، با نسخه و فایل خراب و پانلی که برنامه‌ی نو اضافه یا حذف کرده. ماوس را روی مستطیل ببر.`,
+  hookWidget: 'dropZone48',
+  recap: `درس ۴۷ را مرور کن: ۱) <code>Tabs</code> و <code>Split</code>. ۲) <code>Dock</code> = حذف + افزودن. ۳) ناوردا: هر پانل یک بار. <details><summary>و از درس ۳۷</summary>فایل نسخه دارد؛ نسخه‌ی ناشناخته پیام می‌دهد و برنامه نمی‌ترکد.</details>`,
+  steps: [
+    {
+      title: `کدام سمت؟ نزدیک‌ترین لبه یا وسط`, minutes: 7,
+      problem: `ماوس روی یک گروه است. چگونه تصمیم بگیریم: تب، یا یکی از چهار سمت؟`,
+      options: [
+        `<b>نوارهای ثابت (مثلاً ۲۰ پیکسل کنار):</b> روی گروه کوچک وسط ندارد و روی گروه بزرگ بیش‌ازحد حساس است.`,
+        `<b>نسبی:</b> مختصات را به ۰ تا ۱ ببر؛ <b>نیمه‌ی میانی</b> (۰٫۲۵ تا ۰٫۷۵ در هر دو جهت) = تب؛ بیرون از آن، نزدیک‌ترین لبه.`
+      ],
+      choice: `گزینه‌ی دوم: گروه پهن و گروه بلند یکسان رفتار می‌کنند. بیرون از گروه ← <code>null</code>. در گوشه (فاصله‌ی برابر) ترتیب ثابت: چپ، راست، بالا، پایین. (در تست دیدم <code>MinBy</code> اولین کمینه را برمی‌گرداند؛ ⚠ مستند Microsoft را برای این قول نخواندم، تست قفلش می‌کند.)`,
+      code: [
+        { file: 'DockGeometry.cs', place: `فایل تازه: app/TreeMaker.Core/Docking/DockGeometry.cs، متد <code>SideAt</code>`, src: dd(`if (width <= 0 || height <= 0 || x < 0 || y < 0 || x > width || y > height) return null;
+float nx = x / width, ny = y / height; // 0..1 in both directions: a wide group and a tall group behave alike
+if (nx is >= 0.25f and <= 0.75f && ny is >= 0.25f and <= 0.75f) return DockSide.Center;
+var distances = new[] { (nx, DockSide.Left), (1 - nx, DockSide.Right), (ny, DockSide.Top), (1 - ny, DockSide.Bottom) };
+return distances.MinBy(d => d.Item1).Item2; // MinBy keeps the first of equal values: Left, Right, Top, Bottom`), why: `فقط عدد است (بدون <code>Rect</code> و <code>Point</code> WPF)؛ پس در تست و روی هر سیستم اجرا می‌شود.` }
+      ],
+      see: `تست‌ها: وسط ← تب؛ ۴ لبه؛ گروه پهن ۴۰۰×۱۰۰ و نقطه‌ی (۳۰،۵۰) ← چپ؛ گوشه ← چپ؛ بیرون یا گروه بی‌اندازه ← <code>null</code>. 🧪 جهش: ناحیه‌ی وسط بی‌حد در Y ← تست افتاد.`,
+      errors: [`روی گروه پهن همیشه «بالا/پایین» می‌شود ← مختصات نسبی نشده (پیکسل با پیکسل مقایسه شده).`],
+      widgets: ['guess48a']
+    },
+    {
+      title: `پیش‌نمایش آبی`, minutes: 4,
+      problem: `هنگام کشیدن مستطیل آبی نشان می‌دهد پانل کجا می‌نشیند. از کجا بدانیم این مستطیل با تصمیم یکی است؟`,
+      options: [
+        `<b>دو تابع جدا و «امیدوارم هماهنگ»:</b> یکی سمت را می‌گوید، دیگری مستطیل را؛ اگر یکی عوض شد دیگری عقب می‌ماند.`,
+        `<b>دو تابع کوچک + یک تست توافق:</b> مستطیلِ <code>Preview</code> باید نقطه‌ی رهاشده را در خود داشته باشد.`
+      ],
+      choice: `گزینه‌ی دوم. نیمه‌ی گروه برای چهار سمت، همه‌ی گروه برای تب.`,
+      code: [
+        { file: 'DockGeometry.cs', place: `همان فایل`, src: dd(`public static Box Preview(float width, float height, DockSide side) => side switch
+{
+    DockSide.Left => new(0, 0, width / 2, height),
+    DockSide.Right => new(width / 2, 0, width / 2, height),
+    DockSide.Top => new(0, 0, width, height / 2),
+    DockSide.Bottom => new(0, height / 2, width, height / 2),
+    _ => new(0, 0, width, height)
+};`), why: `<code>Box</code> یک <code>record struct</code> ساده است؛ WPF بعداً آن را به <code>Rect</code> تبدیل می‌کند.` }
+      ],
+      see: `تست توافق: برای (۲۰،۴۰) در گروه ۲۰۰×۱۰۰ سمتِ برگشتی و مستطیلش نقطه را شامل می‌شوند. ⚠ این تست فقط یک نقطه را می‌سنجد؛ با <code>Theory</code> می‌شود بیشتر کرد.`,
+      errors: [`مستطیل آبی جای دیگری از تصمیم نشان می‌دهد ← دو تابع هماهنگ نیستند؛ تست توافق را ببین.`],
+      widgets: []
+    },
+    {
+      title: `JSON: نسخه، فایل خراب و چیدمان سازگار`, minutes: 8,
+      problem: `چیدمان را ذخیره می‌کنیم. فایل را کاربر می‌تواند خراب کند، نسخه‌ی بعد پانل کم یا زیاد می‌کند.`,
+      options: [
+        `<b>سریال‌سازی مستقیم رکوردهای مدل:</b> چند‌ریختی (<code>Tabs</code> یا <code>Split</code>) و اعتبارسنجی (نسبت بیرون از ۰ تا ۱؟) دست‌نخورده می‌ماند.`,
+        `<b>DTO جدا + <code>Read</code> سخت‌گیر:</b> مثل <code>GraphFile</code>: <code>Version</code>، <code>UnmappedMemberHandling.Disallow</code>، و <code>Read</code> هرگز استثنا نمی‌دهد: <code>DockResult(Root, Error)</code>.`
+      ],
+      choice: `گزینه‌ی دوم. بعد از خواندن: پانلی که برنامه دیگر نمی‌شناسد حذف و پانلی که فایل ندارد <b>به‌صورت تب</b> اضافه می‌شود تا کاربر هیچ پانلی را گم نکند.`,
+      code: [
+        { file: 'DockFile.cs', place: `فایل تازه: app/TreeMaker.Core/Docking/DockFile.cs`, src: dd(`private sealed record Dto(string Kind, string[]? Ids = null, int Active = 0, string? Axis = null, double Ratio = 0.5, Dto? First = null, Dto? Second = null);
+private sealed record Document(int Version, Dto? Root);
+private sealed class BadLayout(string message) : Exception(message);
+
+private static readonly JsonSerializerOptions Options = new() { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, WriteIndented = true };`), why: `DTO تخت با <code>Kind</code> (رشته) ساده‌ترین شکل چندریختی در JSON است. <code>BadLayout</code> فقط داخل این کلاس می‌پرد و گرفته می‌شود.` },
+        { file: 'DockFile.cs', place: `متد <code>Read</code>`, src: dd(`var doc = JsonSerializer.Deserialize<Document>(json, Options) ?? throw new BadLayout("The file is empty.");
+if (doc.Version != Version) throw new BadLayout($"Layout version {doc.Version} is not supported (this app reads version {Version}).");
+var root = FromDto(doc.Root);
+if (DockLayout.Panels(root).Count() != DockLayout.Panels(root).Distinct().Count()) throw new BadLayout("A panel appears twice.");
+foreach (var id in DockLayout.Panels(root).Except(known).ToList()) root = DockLayout.Remove(root, id); // the app dropped this panel
+foreach (var id in known.Except(DockLayout.Panels(root)))
+    root = root is null ? new Tabs([id]) : DockLayout.Dock(root, id, DockLayout.Panels(root).First(), DockSide.Center); // the app added this panel
+return new DockResult(root, null);`), why: `از <code>Remove</code> و <code>Dock</code> درس ۴۷ استفاده می‌شود؛ پس ناوردا خودبه‌خود حفظ است.` }
+      ],
+      see: `تست‌ها: نوشتن ← خواندن همان چیدمان (نسبت و تب فعال هم)؛ پانل ناشناخته حذف؛ پانل تازه تب می‌شود؛ ۱۰ فایل بد (خالی، غیر JSON، نسخه‌ی ۲، نوع ناشناخته، نسبت ۱٫۵ و ۱ و ۰، گروه بی‌پانل، پانل تکراری، ویژگی اضافه) ← پیام. 🧪 جهش: نسبت <code>≤ 1</code> به‌جای <code>&lt; 1</code> ← <b>اول زنده ماند</b>؛ تست نسبت ۱ و ۰ را بعد از همین جهش نوشتم.`,
+      errors: [`پانل تازه‌ی نسخه‌ی نو نمی‌آید ← حلقه‌ی افزودن پانل‌های تازه برداشته شده.`],
+      widgets: ['layoutFile48']
+    },
+    {
+      title: `ترمیم و مرز بین «خطا» و «اصلاح»`, minutes: 6,
+      problem: `همه‌ی ایرادها یک‌جور نیستند: نسخه‌ی ناشناخته را نمی‌شود حدس زد؛ ولی «تب فعال» نامعتبر را می‌شود درست کرد.`,
+      options: [
+        `<b>همه خطا:</b> کاربر برای یک عدد اشتباه کل چیدمانش را از دست می‌دهد.`,
+        `<b>قاعده:</b> آنچه معنایش مبهم است (نوع، نسبت، نسخه، تکرار) ← خطا و چیدمان پیش‌فرض؛ آنچه یک پاسخ درست روشن دارد (تب فعال بیرون از دامنه ← اولین تب) ← ترمیم بی‌سروصدا.`
+      ],
+      choice: `گزینه‌ی دوم. ⚠ «بی‌سروصدا» هزینه دارد: ممکن است ایراد واقعی را پنهان کند؛ این‌جا فقط یک ایراد بی‌خطر را ترمیم می‌کنیم.`,
+      code: [
+        { file: 'DockFile.cs', place: `متد <code>FromDto</code>`, src: dd(`null => null,
+{ Kind: "tabs", Ids: { Length: > 0 } ids } => new Tabs(ids, d.Active >= 0 && d.Active < ids.Length ? d.Active : 0), // a bad index is repaired, not fatal
+{ Kind: "split", First: not null, Second: not null } when d.Ratio is > 0 and < 1 && Enum.TryParse<DockAxis>(d.Axis, out var axis)
+    => new Split(axis, d.Ratio, FromDto(d.First)!, FromDto(d.Second)!),
+_ => throw new BadLayout($"Unknown or incomplete node \\"{d.Kind}\\".")`), why: `الگوهای ویژگی (property patterns) ساختار را بررسی می‌کنند؛ هر چیز دیگر به آخرین شاخه می‌رسد.` },
+        { file: 'DockFile.cs', place: `پایان <code>Read</code>`, src: dd(`catch (Exception e) when (e is JsonException or BadLayout) { return new DockResult(null, $"Could not read the layout: {e.Message}"); }`), why: `فقط دو نوع استثنا (نوع کتابخانه‌ی JSON و نوع خودمان)؛ باگ‌های دیگر پنهان نمی‌شوند.` }
+      ],
+      see: `build سبز و <b>۳۶۷ تست</b> (۳۳۹ + ۲۸). ⚠ <b>این مدل هنوز به WPF وصل نیست:</b> نمای خودمان برای <code>DockNode</code> (Grid، جداکننده، TabControl، کشیدن) و ذخیره‌ی جداکننده‌ها ساخته نشد؛ برنامه همچنان AvalonDock دارد.`,
+      errors: [`فایل نسخه‌ی ۲ بی‌صدا خوانده می‌شود ← بررسی <code>Version</code> برداشته شده.`],
+      widgets: [], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: پیش‌نمایش بالا`,
+    task: `تستی بنویس که ثابت کند <code>Preview(100, 80, DockSide.Top)</code> نیمه‌ی بالایی است: <code>Box(0, 0, 100, 40)</code>.`,
+    hints: [
+      `<code>DockGeometry.Preview(100, 80, DockSide.Top)</code>`,
+      `<code>Box</code> یک <code>record struct</code> است: <code>Assert.Equal</code> مقدار را می‌سنجد.`
+    ],
+    answerFile: 'DockGeometryTests.cs',
+    answer: dd(`
+[Fact]
+public void E48_TopPreview_IsTheUpperHalf() => Assert.Equal(new Box(0, 0, 100, 40), DockGeometry.Preview(100, 80, DockSide.Top));`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.`
+  },
+  quiz: [
+    { q: `چرا مختصات ماوس را به ۰ تا ۱ می‌بریم؟`, o: [`تا گروه پهن و بلند هر دو «وسط» و «لبه» معنی‌دار داشته باشند`, `چون WPF پیکسل ندارد`, `برای سرعت`], a: 0, e: `در پیکسل، ۲۰ پیکسل لبه برای گروه ۴۰۰ پهن کم و برای گروه ۴۰ بیش‌ازحد است.` },
+    { q: `پانلی که فایل ذخیره‌شده ندارد ولی برنامه‌ی نو دارد، چه می‌شود؟`, o: [`به‌صورت تب اضافه می‌شود تا کاربر گمش نکند`, `پنهان می‌ماند`, `فایل خطا می‌شود`], a: 0, e: `کاربری که برنامه را به‌روز می‌کند باید پانل تازه را پیدا کند.` },
+    { q: `کدام ایراد فایل را «ترمیم» می‌کنیم و کدام را خطا می‌دانیم؟`, o: [`تب فعال بیرون از دامنه را ترمیم؛ نسخه یا نوع ناشناخته را خطا`, `همه را ترمیم`, `همه را خطا`], a: 0, e: `ترمیم فقط وقتی پاسخ درست روشن است.` }
+  ],
+  summary: [
+    `<b>هندسه:</b> مختصات نسبی؛ میانه = تب؛ وگرنه نزدیک‌ترین لبه (ترتیب ثابت برای مساوی).`,
+    `<b>پیش‌نمایش:</b> نیمه‌ی گروه یا کل آن؛ تست توافق با سمت.`,
+    `<b>JSON:</b> DTO، نسخه، <code>Disallow</code>، <code>Read</code> بدون استثنا؛ پانل ناشناخته حذف، پانل تازه تب.`,
+    `<b>مرز ترمیم:</b> فقط وقتی پاسخ درست روشن است.`
+  ],
+  next: `درس ۴۹ (ROADMAP): پروفایل — <code>dotnet-counters</code> و RenderDoc (⚠ بررسی نسخه/سازگاری پیش از نوشتن). یادداشت: یک نمای WPF برای مدل داکینگ خودمان هنوز نیست.`,
+  commit: `lesson-48: DockGeometry (SideAt, Preview), DockFile (JSON v1, strict read, reconcile with known panels), 367 tests`,
+  tag: 'lesson-48-done',
+  verify: [['ok', `✅ build ۰ خطا/۰ هشدار؛ ۳۶۷ تست سبز`], ['ok', `✅ جهش‌ها: ناحیه‌ی وسط، نسبت <code>≤ 1</code> (زنده ماند ← تست افزوده شد)، سقوط، <code>Remove</code> پیش از افزودن`], ['warn', `⚠ <b>هیچ نمای WPF برای مدل خودمان نیست</b>؛ کشیدن واقعی، رها کردن و جداکننده ساخته و اجرا نشد`], ['warn', `⚠ رفتار <code>MinBy</code> برای مقدارهای مساوی فقط با تست قفل شد (از مستند خوانده نشد)`], ['warn', `⚠ <code>System.Text.Json</code> (<code>UnmappedMemberHandling</code>) از درس ۳۶ همان است؛ رفتار روی رکوردهای خصوصی تو‌در‌تو را فقط با تست دیدم`]],
+  sources: [
+    [`System.Text.Json: UnmappedMemberHandling — Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/api/system.text.json.serialization.jsonunmappedmemberhandling`, 'ok'],
+    [`Enumerable.MinBy — Microsoft Learn (⚠ رفتار مساوی‌ها را نخواندم)`, `https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.minby`, 'warn'],
+    [`Property patterns — Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/patterns#property-pattern`, 'ok']
+  ]
 }
 
 ];

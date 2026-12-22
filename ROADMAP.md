@@ -86,7 +86,8 @@
 |---|---|---|
 | 42 | OBJ: `ObjParser` (v/vt/vn/f، شماره‌ی منفی، ادامه‌ی خط، خطا با شماره‌ی خط) | ✅ |
 | 43 | OBJ: `ObjMesh` (fan، جوش رأس، نرمال Newell، `FitToHeight`) و «Open model...» | ✅ |
-| 44 | glTF (کتابخانه‌ی آماده؛ انتخاب با بررسی نسخه/مجوز ⚠) | 🔜 |
+| 44 | glTF (۱): GLB، accessor، `GltfMesh` با SharpGLTF.Core 1.0.7 (UV وارونه، نرمال تخت، `ModelException`) | ✅ |
+| 52 | تست یکپارچه و دیباگ مشکلات رایج OpenGL | ⬜ |
 
 ## فاز K — داکینگ
 | # | درس | وضعیت |
@@ -211,3 +212,10 @@
 - سایت اکنون سورس جدا دارد (`site/`)؛ درس‌ها در `site/src/legacy/lessons.js`. کد درس = کد `/app` بدون تغییر ماند.
 - ایده‌های بعدی سایت: جست‌وجوی متن کامل، «درس بعدی/قبلی» پایین هر درس، چاپ/PDF، تقسیم bundle (۱٫۹ مگابایت، لود تنبل ویجت‌ها).
 - 🔜 بعدی: درس ۴۴ (glTF).
+
+## یادداشت‌های مسیر (اضافه‌شده در اجرای ۱۵)
+- درس‌های ۴۴ تا ۴۸ نوشته شدند. glTF دو درس شد (۴۴: GLB/accessor، ۴۵: نود و بارگذار)، پس شماره‌ی درس‌های بعدی یکی بالا رفت: کل **۵۲ درس**؛ پروفایل = ۴۹، حافظه = ۵۰، Instancing = ۵۱، دیباگ = ۵۲.
+- `/app` حالا دارد: `TreeMaker.Core/Models/` (`GltfMesh`، `ModelLoader`)، `TreeMaker.Core/Docking/` (`DockNode`، `DockLayout`، `DockGeometry`، `DockFile`)، در WPF: AvalonDock در `MainWindow` (Viewport سند + پانل‌های Scene/Tree) با ذخیره‌ی چیدمان در `%AppData%\TreeMaker\layout.xml`. ۳۶۷ تست.
+- بسته‌های تازه (pin): `SharpGLTF.Core` 1.0.7 (Core)، `Dirkster.AvalonDock`، `.Serializer.Xml`، `.Themes.VS2013` هر سه 5.1.0 (WPF). از نسخه‌ی ۵ سریال‌ساز AvalonDock بسته‌ی جداست.
+- ایده‌های بعدی: نمای WPF برای مدل داکینگ خودمان؛ کشیدن جداکننده (`Ratio`)؛ خواندن `.gltf` متنی با فایل‌های بیرونی؛ متریال/بافت glTF؛ instancing برای نودهای هم‌مش (درس ۵۱)؛ آزمون با GLB واقعی از Blender.
+- 🔜 بعدی: درس ۴۹ (پروفایل؛ ⚠ نسخه/سازگاری `dotnet-counters` و RenderDoc پیش از نوشتن بررسی شود).

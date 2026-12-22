@@ -351,3 +351,15 @@
 | lucide-react، class-variance-authority | pin در lock | ✅ وابستگی همان کامپوننت‌ها | |
 | @fontsource-variable/vazirmatn، @fontsource-variable/jetbrains-mono | pin در lock | ✅ جایگزین `assets/fonts/` (داخل خروجی inline می‌شود) | https://fontsource.org |
 | تست مرورگر | playwright-core + Chromium | ✅ همه‌ی ۴۳ درس، ویجت‌ها، تنظیمات و موبایل روی Chromium اجرا شد؛ Firefox/Safari ⚠ تست نشده | |
+
+## اجرای ۱۵ — درس‌های ۴۴ تا ۴۸
+| موضوع | منبع | وضعیت |
+|---|---|---|
+| ساختار GLB، byteStride (مضرب ۴)، نرمال تخت، مبدأ UV بالا-چپ، جهت روی‌ها با دترمینان، سیستم مختصات | https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc (متن خام خوانده شد؛ صفحه‌ی registry.khronos.org از این محیط به‌خاطر Cloudflare باز نشد) | ✅ |
+| SharpGLTF (MIT، فعال تا ۲۰۲۶، `ModelRoot.ReadGLB`، `ValidationMode`، `Node.WorldMatrix`، `GetTriangleIndices`) | https://github.com/vpenades/SharpGLTF ؛ NuGet `SharpGLTF.Core` 1.0.7 (nuspec، XML-doc بسته). نوع استثناها با اجرای واقعی تست‌ها یافت شد (`SchemaException` ← `ModelException`) | ✅ |
+| AvalonDock 5.1.0 (MS-PL؛ nuspec گروه `net11.0-windows7.0`؛ ۲۰۲۶-۱۱-۲۶) | https://github.com/Dirkster99/AvalonDock ؛ https://www.nuget.org/packages/Dirkster.AvalonDock/5.1.0 | ✅ |
+| مدل Layout (Document/Anchorable) | https://github.com/Dirkster99/AvalonDock/wiki/Getting-Started | ✅ |
+| `XmlLayoutSerializer` در بسته‌ی جدا (`AvalonDock.Serializer.Xml`)، تم‌ها `AvalonDock.Themes.Vs2013DarkTheme` | XML-doc بسته‌ها در `~/.nuget/packages/dirkster.avalondock*` و کامپایل واقعی | ✅ |
+| رفتار زنده‌ی AvalonDock (DataContext در پنجره‌ی شناور، `ContentId` بی‌جفت، استثنای فایل XML خراب) | بررسی نشد | ⚠ تأییدنشده |
+| `Enumerable.MinBy` برای مقدارهای مساوی (اولین را نگه می‌دارد) | فقط با تست دیده شد، مستند خوانده نشد | ⚠ تأییدنشده |
+
