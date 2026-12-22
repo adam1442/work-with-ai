@@ -1,10 +1,15 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Xml;
+using AvalonDock.Serializer.Xml;
+using AvalonDock.Themes;
 using OpenTK.Graphics.OpenGL4;
 using OpenTK.Mathematics;
 using OpenTK.Wpf;
 using TreeMaker.Growth;
+using TreeMaker.Models;
 using TreeMaker.Rendering;
 using TreeMaker.Themes;
 using TreeMaker.ViewModels;
@@ -36,6 +41,8 @@ public partial class MainWindow : Window
     private readonly Transform _cube = new() { Position = new(0f, 0.5f, 0f) };
     private readonly Transform _left = new() { Position = new(-1.5f, 0f, 0f) };
     private readonly Transform _right = new() { Position = new(1.5f, 0f, 0f), Scale = new(1f, 1.6f, 1f) };
+    private readonly string _layoutFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TreeMaker", "layout.xml");
+    private byte[] _defaultLayout = []; // the layout as the XAML wrote it: "Reset layout" goes back here
     private Vector3 _background; // GL clear colour: OpenGL cannot read XAML resources
     private bool _ready;
     private Point _lastMouse;
@@ -48,6 +55,8 @@ public partial class MainWindow : Window
         DataContext = _vm; // XAML bindings look here
         _vm.PropertyChanged += OnViewModelChanged; // Observer: we get told when a parameter changes
         Closed += (_, _) => _vm.PropertyChanged -= OnViewModelChanged;
+        Closing += (_, _) => SaveLayout(); // remember where the user put the panels
+        RestoreLayout(); // ... and put them back next time
         ApplyCubeHeight(); // the first value never "changes", so apply it once by hand
         ApplyTheme(); // same rule for the theme
         GlView.Start(new GLWpfControlSettings { MajorVersion = 3, MinorVersion = 3 });
@@ -68,6 +77,7 @@ public partial class MainWindow : Window
     private void ApplyTheme()
     {
         ThemeManager.Apply(_vm.IsDarkTheme); // WPF side: swap the dictionary
+        Dock.Theme = _vm.IsDarkTheme ? new Vs2013DarkTheme() : new Vs2013LightTheme(); // the docking chrome has its own theme (lesson 46)
         _background = ScenePalette.Background(_vm.IsDarkTheme); // GL side: same decision, as numbers
     }
 
@@ -130,9 +140,38 @@ public partial class MainWindow : Window
         _modelDirty = false;
     }
 
+    private byte[] SerializeLayout()
+    {
+        using var stream = new MemoryStream();
+        new XmlLayoutSerializer(Dock).Serialize(stream); // the whole arrangement as XML: panes, tabs, sizes, floating windows
+        return stream.ToArray();
+    }
+
+    private void RestoreLayout()
+    {
+        _defaultLayout = SerializeLayout(); // taken BEFORE anything is restored: this is the layout the XAML wrote
+        if (!File.Exists(_layoutFile)) return;
+        try { new XmlLayoutSerializer(Dock).Deserialize(_layoutFile); }
+        catch (Exception e) when (e is IOException or XmlException or InvalidOperationException) { ResetLayout(); } // an old or damaged file must never stop the app from opening
+    }
+
+    private void ResetLayout()
+    {
+        using var stream = new MemoryStream(_defaultLayout);
+        new XmlLayoutSerializer(Dock).Deserialize(stream);
+    }
+
+    private void OnResetLayout(object sender, RoutedEventArgs e) => ResetLayout();
+
+    private void SaveLayout()
+    {
+        try { Directory.CreateDirectory(Path.GetDirectoryName(_layoutFile)!); new XmlLayoutSerializer(Dock).Serialize(_layoutFile); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // losing a layout is not worth a crash on exit
+    }
+
     private async void OnOpenModel(object sender, RoutedEventArgs e) // an event handler: the one place async void is right
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "OBJ models (*.obj)|*.obj" }; // a dialog is View business
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = ModelLoader.DialogFilter }; // a dialog is View business
         if (dialog.ShowDialog(this) == true) await _vm.LoadModelAsync(dialog.FileName);
     }
 

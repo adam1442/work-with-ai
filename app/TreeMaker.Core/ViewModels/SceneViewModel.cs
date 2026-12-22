@@ -64,7 +64,7 @@ public partial class SceneViewModel : ObservableObject
     public TreeSway Sway { get; } = new(); // the tree's spring; the View asks it for Bend every frame
 
     [ObservableProperty]
-    public partial MeshData? Model { get; set; } // an opened .obj, ready for the GPU; null = none. The View rebuilds its buffers when it changes
+    public partial MeshData? Model { get; set; } // an opened .obj or .glb, ready for the GPU; null = none. The View rebuilds its buffers when it changes
 
     [ObservableProperty]
     public partial string ModelStatus { get; set; } = "No model opened.";
@@ -84,7 +84,7 @@ public partial class SceneViewModel : ObservableObject
     {
         try
         {
-            var result = ObjMesh.FromText(await File.ReadAllTextAsync(path, ct), height: 2f); // a ViewModel: no ConfigureAwait(false) (lesson 38)
+            var result = await ModelLoader.LoadAsync(path, height: 2f, ct); // .obj or .glb; a ViewModel: no ConfigureAwait(false) (lesson 38)
             if (result.Mesh is null) { ModelStatus = result.Error!; return; } // all or nothing: the old model stays
             Model = result.Mesh;
             ModelStatus = $"Opened {Path.GetFileName(path)}: {result.Mesh.VertexCount} vertices, {result.Mesh.Indices.Length / 3} triangles.";

@@ -3,66 +3,83 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:gl="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
         xmlns:controls="clr-namespace:TreeMaker.Controls"
+        xmlns:avalonDock="https://github.com/Dirkster99/AvalonDock"
         Title="TreeMaker" Width="1000" Height="650"
         Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.Text}">
 
-    <DockPanel>
-        <!-- Scene parameters. DockPanel docks in order: this one is first, so it sits at the very bottom. -->
-        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
-            <TextBlock Text="Cube height" Margin="0,0,8,0" />
-            <Slider Width="200" Minimum="0.5" Maximum="3" Value="{Binding CubeHeight}" />
-            <CheckBox Content="Show grid" Margin="16,0,0,0" IsChecked="{Binding ShowGrid}" />
-            <TextBlock Text="Mode" Margin="16,0,8,0" />
-            <ComboBox Width="100" ItemsSource="{Binding RenderModeChoices}" SelectedItem="{Binding Mode}" />
-            <CheckBox Content="Dark theme" Margin="16,0,0,0" IsChecked="{Binding IsDarkTheme}" />
-        </StackPanel>
-
-        <!-- Outside Viewport: dragging the slider must not orbit the camera. -->
-        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8">
-            <TextBlock Text="Cube speed" Margin="0,0,8,0" />
-            <Slider Width="200" Minimum="0" Maximum="180"
-                    Value="{Binding CubeSpeed, Mode=TwoWay}" />
-            <TextBox Width="60" Margin="8,0,0,0"
-                     Text="{Binding CubeSpeed, UpdateSourceTrigger=PropertyChanged}" />
-            <TextBlock Margin="8,0,0,0" Style="{StaticResource RevText}"
-                       Foreground="{Binding CubeSpeed, Converter={StaticResource SpeedToBrush}}"
-                       Text="{Binding RevolutionsPerMinute, Mode=OneWay, StringFormat='{}{0:F1} rev/min'}" />
-            <Button Margin="16,0,0,0"
-                    Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" />
-            <Button Margin="8,0,0,0"
-                    Content="Reset speed" Command="{Binding ResetCommand}" />
-            <TextBlock Margin="12,0,0,0" Text="Paused" Style="{StaticResource PausedBadge}" />
-        </StackPanel>
-
-        <!-- Trunk parameters. Docked after the two rows above, so it sits just above them. -->
-        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
-            <TextBlock Text="Trunk sides" Margin="0,0,8,0" />
-            <Slider Width="200" Minimum="3" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"
-                    Value="{Binding TrunkSegments}" />
-            <TextBlock Margin="8,0,0,0" Text="{Binding TrunkSegments}" />
-        </StackPanel>
-
-        <!-- Model (lesson 43): open a .obj file; the status line says what happened. -->
-        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
-            <Button Content="Open model..." Padding="10,2" Click="OnOpenModel" />
-            <TextBlock Margin="8,0,0,0" Text="{Binding ModelStatus}" />
-        </StackPanel>
-
-        <!-- Wind (lesson 40): the strength of the wind that leans the tree. -->
-        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
-            <TextBlock Text="Wind" Margin="0,0,8,0" />
-            <Slider Width="200" Minimum="0" Maximum="1" Value="{Binding WindStrength}" />
-            <TextBlock Margin="8,0,0,0" Text="{Binding WindStrength, StringFormat=F2}" />
-        </StackPanel>
-
-        <controls:TreePanel DockPanel.Dock="Bottom" /> <!-- depth, spread, shape, seed, jitter, leaves -->
-
-        <!-- Background="Transparent" makes the Grid hit-testable, so it receives mouse events. -->
-        <Grid x:Name="Viewport" Background="Transparent"
-              MouseDown="OnMouseDown"
-              MouseMove="OnMouseMove"
-              MouseWheel="OnMouseWheel">
-            <gl:GLWpfControl x:Name="GlView" />
-        </Grid>
-    </DockPanel>
+    <!-- Lesson 46: AvalonDock. The viewport is the document; the parameters are anchorables you can drag, tab, float and hide. -->
+    <avalonDock:DockingManager x:Name="Dock">
+        <avalonDock:LayoutRoot>
+            <avalonDock:LayoutPanel Orientation="Vertical">
+                <avalonDock:LayoutDocumentPane>
+                    <avalonDock:LayoutDocument ContentId="viewport" Title="Viewport" CanClose="False" CanFloat="False">
+                    <!-- Background="Transparent" makes the Grid hit-testable, so it receives mouse events. -->
+                    <Grid x:Name="Viewport" Background="Transparent"
+                          MouseDown="OnMouseDown"
+                          MouseMove="OnMouseMove"
+                          MouseWheel="OnMouseWheel">
+                        <gl:GLWpfControl x:Name="GlView" />
+                    </Grid>
+                    </avalonDock:LayoutDocument>
+                </avalonDock:LayoutDocumentPane>
+                <avalonDock:LayoutAnchorablePane DockHeight="260">
+                    <avalonDock:LayoutAnchorable ContentId="scene" Title="Scene" CanClose="False">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                    <!-- Wind (lesson 40): the strength of the wind that leans the tree. -->
+                    <StackPanel Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+                        <TextBlock Text="Wind" Margin="0,0,8,0" />
+                        <Slider Width="200" Minimum="0" Maximum="1" Value="{Binding WindStrength}" />
+                        <TextBlock Margin="8,0,0,0" Text="{Binding WindStrength, StringFormat=F2}" />
+                    </StackPanel>
+                    <!-- Model (lesson 43): open a .obj or .glb file (lesson 45); the status line says what happened. -->
+                    <StackPanel Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+                        <Button Content="Open model..." Padding="10,2" Click="OnOpenModel" />
+                        <Button Content="Reset layout" Margin="8,0,0,0" Padding="10,2" Click="OnResetLayout" /> <!-- lesson 46 -->
+                        <TextBlock Margin="8,0,0,0" Text="{Binding ModelStatus}" />
+                    </StackPanel>
+                    <!-- Trunk parameters. -->
+                    <StackPanel Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+                        <TextBlock Text="Trunk sides" Margin="0,0,8,0" />
+                        <Slider Width="200" Minimum="3" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="{Binding TrunkSegments}" />
+                        <TextBlock Margin="8,0,0,0" Text="{Binding TrunkSegments}" />
+                    </StackPanel>
+                    <!-- Outside Viewport: dragging the slider must not orbit the camera. -->
+                    <StackPanel Style="{StaticResource PanelRow}" Margin="8">
+                        <TextBlock Text="Cube speed" Margin="0,0,8,0" />
+                        <Slider Width="200" Minimum="0" Maximum="180"
+                                Value="{Binding CubeSpeed, Mode=TwoWay}" />
+                        <TextBox Width="60" Margin="8,0,0,0"
+                                 Text="{Binding CubeSpeed, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Margin="8,0,0,0" Style="{StaticResource RevText}"
+                                   Foreground="{Binding CubeSpeed, Converter={StaticResource SpeedToBrush}}"
+                                   Text="{Binding RevolutionsPerMinute, Mode=OneWay, StringFormat='{}{0:F1} rev/min'}" />
+                        <Button Margin="16,0,0,0"
+                                Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" />
+                        <Button Margin="8,0,0,0"
+                                Content="Reset speed" Command="{Binding ResetCommand}" />
+                        <TextBlock Margin="12,0,0,0" Text="Paused" Style="{StaticResource PausedBadge}" />
+                    </StackPanel>
+                    <!-- Scene parameters. -->
+                    <StackPanel Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+                        <TextBlock Text="Cube height" Margin="0,0,8,0" />
+                        <Slider Width="200" Minimum="0.5" Maximum="3" Value="{Binding CubeHeight}" />
+                        <CheckBox Content="Show grid" Margin="16,0,0,0" IsChecked="{Binding ShowGrid}" />
+                        <TextBlock Text="Mode" Margin="16,0,8,0" />
+                        <ComboBox Width="100" ItemsSource="{Binding RenderModeChoices}" SelectedItem="{Binding Mode}" />
+                        <CheckBox Content="Dark theme" Margin="16,0,0,0" IsChecked="{Binding IsDarkTheme}" />
+                    </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </avalonDock:LayoutAnchorable>
+                    <avalonDock:LayoutAnchorable ContentId="tree" Title="Tree" CanClose="False">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <controls:TreePanel /> <!-- depth, spread, shape, seed, jitter, leaves -->
+                        </ScrollViewer>
+                    </avalonDock:LayoutAnchorable>
+                </avalonDock:LayoutAnchorablePane>
+            </avalonDock:LayoutPanel>
+        </avalonDock:LayoutRoot>
+    </avalonDock:DockingManager>
 </Window>

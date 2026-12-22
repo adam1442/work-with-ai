@@ -14,6 +14,9 @@
   <!-- Versions are pinned on purpose. See SOURCES.md for how each was checked. -->
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Dirkster.AvalonDock" Version="5.1.0" />
+    <PackageReference Include="Dirkster.AvalonDock.Serializer.Xml" Version="5.1.0" />
+    <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" Version="5.1.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
     <PackageReference Include="OpenTK" Version="4.9.4" />
     <PackageReference Include="OpenTK.GLWpfControl" Version="4.3.6" />
