@@ -9373,6 +9373,600 @@ public void E48_TopPreview_IsTheUpperHalf() => Assert.Equal(new Box(0, 0, 100, 4
     [`Enumerable.MinBy — Microsoft Learn (⚠ رفتار مساوی‌ها را نخواندم)`, `https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.minby`, 'warn'],
     [`Property patterns — Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/patterns#property-pattern`, 'ok']
   ]
+},
+{
+  id: 49, title: `پروفایل: اندازه بگیر، بعد بهینه کن (Meter، Histogram، dotnet-counters)`, minutes: 25, safeAfter: 3,
+  hook: `وقتی کسی می‌گوید «برنامه کند است»، حدس زدن ارزان‌ترین کار است و معمولاً غلط. امروز یاد می‌گیریم عدد بگیریم: در خود برنامه (<code>Meter</code> و <code>Histogram</code>) و از بیرون (<code>dotnet-counters</code>). اول ببین چرا «میانگین ۱۲۰ فریم بر ثانیه» می‌تواند با یک برنامه‌ی لرزان جور باشد: اسلایدرها را بکش.`,
+  hookWidget: 'tail49',
+  recap: `درس ۴۸ را مرور کن: ۱) مختصات نسبی؛ وسط = تب. ۲) <code>DockFile.Read</code> هرگز استثنا نمی‌دهد. ۳) ترمیم فقط وقتی پاسخ درست روشن است. <details><summary>و از درس ۲۳</summary><code>TreeBuilder</code> زمان ساختن درخت را در <b>لاگ</b> می‌نوشت. لاگ برای آدم است؛ امروز همان زمان را برای <b>ابزار</b> ثبت می‌کنیم.</details>`,
+  steps: [
+    {
+      title: `اول عدد، بعد حدس`, minutes: 6,
+      problem: `کاربر می‌گوید «باز کردن مدل بزرگ کند است». کجا باید دست ببری؟`,
+      options: [
+        `<b>حدس:</b> «تجزیه‌ی OBJ کند است؛ بازنویسی‌اش می‌کنم.» ممکن است درست باشد؛ ولی اگر دیسک، یا ساخت بافر GPU کند باشد، یک هفته کار بی‌اثر کرده‌ای.`,
+        `<b>اندازه‌گیری:</b> کجا، چقدر، چند بار، و روی کدام ساخت (Debug یا Release). بعد تصمیم بگیر.`
+      ],
+      choice: `گزینه‌ی دوم. نمونه‌ی من: یک OBJ دست‌ساز (۳٫۲ مگابایت، ۹۰٬۰۰۰ چهارضلعی) را شش بار با <code>ObjMesh.FromText</code> تجزیه کردم. ساخت Release: ۴۶۵، ۲۹۹، ۳۴۴، ۲۴۱، ۲۵۷، ۲۶۹ میلی‌ثانیه. یک اندازه‌گیری یعنی «۴۶۵» یا «۲۴۱»، بسته به شانس! (ابزار اندازه‌گیری فقط یک برنامه‌ی کنسول موقت بیرون از مخزن بود.)`,
+      code: [
+        { file: "TreeBuilder.cs", place: `فایل موجود (درس ۲۳): app/TreeMaker.Core/Growth/TreeBuilder.cs، متد <code>Build</code>`, src: dd(`long start = Stopwatch.GetTimestamp();
+LogBuilt(_logger, strategy.Name, settings.Seed, settings.MaxDepth, branches.Count, leaves.Indices.Length / 6, Stopwatch.GetElapsedTime(start).TotalMilliseconds);`), why: `ساعت را از درس ۲۳ داریم: <code>GetTimestamp</code> در ابتدا و <code>GetElapsedTime</code> در انتها. ولی نتیجه فقط در یک خط لاگ می‌ماند؛ ابزار نمی‌تواند آن را بخواند و جمع بزند.` }
+      ],
+      see: `هیچ کدی عوض نشد؛ فقط اندازه گرفتیم. اگر ساخت Debug را هم بزنی، همان فایل ۳۰۹ تا ۴۹۵ میلی‌ثانیه می‌دهد (بالاتر و پراکنده‌تر).`,
+      errors: [`اجرای اول را «زمان واقعی» گزارش کردن: کامپایل JIT را هم شامل می‌شود.`, `در Debug اندازه گرفتن و نتیجه را برای Release گفتن.`],
+      widgets: ['bench49']
+    },
+    {
+      title: `Meter و Histogram: نام، واحد، نوع`, minutes: 6,
+      problem: `می‌خواهیم زمان فریم، ساختن درخت و بارگذاری مدل را از بیرون ببینیم، بدون اینکه برای هر کدام صفحه‌ی UI بسازیم.`,
+      options: [
+        `<b>فایل متنی یا لاگ:</b> می‌شود، ولی خواندن و جمع‌زدنش با چشم است و فرمان ندارد.`,
+        `<b><code>Meter</code> استاندارد .NET:</b> برنامه عدد را «ثبت» می‌کند؛ هر ابزاری (<code>dotnet-counters</code>، OpenTelemetry) خودش می‌خواند. زمان را <code>Histogram</code> می‌گیرد چون دُم توزیع (p95، p99) مهم‌تر از میانگین است.`
+      ],
+      choice: `گزینه‌ی دوم. نام‌ها با نقطه و حروف کوچک (<code>treemaker.frame.duration</code>)، واحد (<code>ms</code>) و توضیح. <code>Meter</code> یک‌بار و <code>static</code> ساخته می‌شود.`,
+      code: [
+        { file: "TreeMakerMetrics.cs", place: `فایل تازه: app/TreeMaker.Core/Diagnostics/TreeMakerMetrics.cs`, src: dd(`public const string MeterName = "TreeMaker"; // the name you give to dotnet-counters: --counters TreeMaker
+private static readonly Meter Meter = new(MeterName, "1.0.0");
+public static readonly Histogram<double> FrameMs = Meter.CreateHistogram<double>("treemaker.frame.duration", "ms", "Time between two rendered frames");
+public static readonly Histogram<double> TreeBuildMs = Meter.CreateHistogram<double>("treemaker.tree.build.duration", "ms", "CPU time to grow a tree and make its vertex data");
+public static readonly Histogram<double> ModelLoadMs = Meter.CreateHistogram<double>("treemaker.model.load.duration", "ms", "Time to read and parse a model file");`), why: `نام <code>Meter</code> همان چیزی است که به ابزار می‌دهی (<code>--counters TreeMaker</code>). این‌جا فقط تعریف است؛ تا کسی گوش نکند، <code>Record</code> تقریباً هزینه‌ای ندارد (⚠ هزینه را خودم اندازه نگرفتم).` }
+      ],
+      see: `فعلاً چیزی ثبت نمی‌شود؛ فقط ابزارها ساخته شدند. build سبز.`,
+      errors: [`ساختن <code>new Meter(...)</code> داخل متدی که هر فریم صدا زده می‌شود ← باید یک نمونه‌ی static باشد.`, `نام با فاصله و حرف بزرگ ← ابزارها مشکلی ندارند ولی خواندنش سخت است؛ از قاعده‌ی نقطه پیروی کن.`],
+      widgets: ['guess49a']
+    },
+    {
+      title: `Timing: یک خط using`, minutes: 6,
+      problem: `چطور زمان بگیریم که کد را شلوغ نکند و هیچ‌وقت فراموش نکنیم ثبتش کنیم، حتی وقتی استثنا می‌آید؟`,
+      options: [
+        `<b><code>Stopwatch</code> دستی دور هر تکه:</b> سه خط تکراری و یک <code>Record</code> که هنگام استثنا اجرا نمی‌شود.`,
+        `<b>یک <code>struct Timing : IDisposable</code>:</b> با <code>using</code> شروع و در <code>Dispose</code> ثبت می‌شود؛ <code>struct</code> است تا هر فریم حافظه نگیرد.`
+      ],
+      choice: `گزینه‌ی دوم. <b>برچسب (tag)</b> باید چند مقدار ثابت داشته باشد: «obj»، «glb»، «other»؛ هرگز نام فایل! هر مقدار تازه یک سری جدا در ابزار می‌سازد.`,
+      code: [
+        { file: "TreeMakerMetrics.cs", place: `همان فایل`, src: dd(`    public static Timing Time(Histogram<double> histogram, string tag, string value) => new(histogram, tag, value);
+public readonly struct Timing(Histogram<double> histogram, string tag, string value) : IDisposable
+{
+    private readonly long _start = Stopwatch.GetTimestamp();
+
+    public void Dispose() => histogram.Record(Stopwatch.GetElapsedTime(_start).TotalMilliseconds, new KeyValuePair<string, object?>(tag, value));
+}`), why: `<code>Time</code> فقط ساده‌کننده است. <code>Timing</code> با سازنده‌ی اصلی (primary constructor) می‌گیرد؛ <code>_start</code> هنگام ساخته‌شدن مقدار می‌گیرد. (با <code>default(Timing)</code> نساز: <code>histogram</code> تهی است.)` },
+        { file: "ModelLoader.cs", place: `متد <code>LoadAsync</code>، اولین خط بعد از <code>extension</code>`, src: dd(`using var timing = TreeMakerMetrics.Time(TreeMakerMetrics.ModelLoadMs, "format", extension is ".obj" or ".glb" ? extension[1..] : "other"); // few, fixed tag values: never the file name`), why: `کل بارگذاری (دیسک + تجزیه) یک بار ثبت می‌شود؛ پسوند ناشناخته «other» می‌شود.` },
+        { file: "TreeBuilder.cs", place: `ابتدای <code>Build</code>`, src: dd(`using var timing = TreeMakerMetrics.Time(TreeMakerMetrics.TreeBuildMs, "strategy", strategy.Name); // for tools; the log line below is for people`), why: `همان کار، یک خط. لاگ برای آدم می‌ماند، ثبت برای ابزار.` },
+        { file: "MainWindow.xaml.cs", place: `ابتدای <code>OnRender</code>`, src: dd(`TreeMakerMetrics.FrameMs.Record(delta.TotalMilliseconds); // lesson 49: for dotnet-counters`), why: `زمان بین دو فریم از خود <code>GLWpfControl</code> می‌آید؛ نیازی به ساعت دوم نیست.` }
+      ],
+      see: `سه تست تازه (<b>۳۷۰ تست</b>): <code>Timing</code> زمان و برچسب را ثبت می‌کند (<code>MeterListener</code>)، پیش از <code>Dispose</code> هیچ نمی‌نویسد، و <code>ModelLoader</code> برای OBJ برچسب «obj» و برای <code>.fbx</code> «other» می‌زند. 🧪 جهش‌ها: ثبت صفر به‌جای زمان ← تست افتاد؛ بقیه‌ی جهش‌های این اجرا در HANDOFF.`,
+      errors: [`<code>using</code> را نگذاشتن ← هیچ‌وقت ثبت نمی‌شود (تست «پیش از Dispose» همین را نشان می‌دهد).`, `برچسب از ورودی کاربر ← «چند هزار سری» در ابزار.`],
+      widgets: []
+    },
+    {
+      title: `dotnet-counters و RenderDoc`, minutes: 7,
+      problem: `حالا از بیرون ببینیم؛ و برای کارهای GPU (چند draw call؟ چه ورودی‌ای؟) ابزار دیگری لازم است.`,
+      options: [
+        `<b>HUD داخل برنامه:</b> کار بیشتر، و فقط چیزی را نشان می‌دهد که خودمان کشیده‌ایم.`,
+        `<b>ابزار بیرونی:</b> <code>dotnet-counters</code> برای عددهای CPU و runtime (بدون تغییر برنامه)، و <b>RenderDoc</b> برای نگاه به یک فریم GPU.`
+      ],
+      choice: `گزینه‌ی دوم. <code>dotnet-counters</code> هم <code>Meter</code> و هم شمارنده‌های runtime (<code>System.Runtime</code>: GC، حافظه) را می‌خواند. RenderDoc فقط OpenGL <b>core</b> نسخه‌ی ۳٫۲ تا ۴٫۶ را پشتیبانی می‌کند؛ برنامه‌ی ما ۳٫۳ می‌خواهد (⚠ پروفایل پیش‌فرض <code>GLWpfControl</code> را نخوانده‌ام).`,
+      code: [
+        { file: "\u062a\u0631\u0645\u06cc\u0646\u0627\u0644", place: `ترمینال (ویندوز)، همزمان با اجرای برنامه`, src: dd(`dotnet tool install --global dotnet-counters
+dotnet-counters ps
+dotnet-counters monitor -n TreeMaker --counters TreeMaker,System.Runtime`), why: `<code>ps</code> فهرست فرایندها؛ <code>monitor</code> زنده نشان می‌دهد؛ <code>collect --format csv</code> در فایل می‌نویسد. در لینوکس و macOS دو برنامه باید <code>TMPDIR</code> یکسان داشته باشند و با یک کاربر اجرا شوند.` },
+        { file: "\u062a\u0631\u0645\u06cc\u0646\u0627\u0644", place: `ترمینال: همان چیزی که من روی لینوکس اجرا کردم (برنامه‌ی آزمایشی، نه خود TreeMaker)`, src: dd(`dotnet-counters collect --counters TreeMaker --format csv -o out.csv -- dotnet exec bench.dll 12`), why: `بعد از <code>--</code> برنامه با ابزار شروع می‌شود؛ خروجی را در بخش «چه باید ببینی» ببین.` }
+      ],
+      see: `روی لینوکس با <code>dotnet-counters</code> نسخه‌ی <b>11.0.756701</b> و runtime نسخه‌ی 11.0.101 در CSV دیدم: <code>treemaker.model.load.duration (ms)[format=obj;Percentile=50]</code> = ۲۵۰، ۲۶۹، ۲۷۲… و همین‌طور <code>Percentile=95</code> و <code>99</code>، و <code>treemaker.gpu.live ({object})</code> = ۰. یعنی Histogram خودش p50/p95/p99 را به‌ازای هر برچسب می‌دهد. ⚠ <b>روی ویندوز و خود TreeMaker (WPF) اجرا نشد</b>؛ RenderDoc هم اجرا نشد (⚠ اینکه GLWpfControl با interop سازگار ثبت می‌شود تأییدنشده است).`,
+      errors: [`روی لینوکس <code>monitor</code> بی‌پاسخ می‌ماند ← <code>TMPDIR</code> دو فرایند یکی نیست.`, `RenderDoc می‌گوید capture کار نکرد ← context سازگار (compatibility) یا نسخه‌ی کمتر از ۳٫۲.`],
+      widgets: ['guess49b'], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: برچسب راهبرد`,
+    task: `تستی بنویس که ثابت کند <code>TreeBuilder.Build</code> یک اندازه‌گیری روی <code>treemaker.tree.build.duration</code> ثبت می‌کند و برچسبش <b>نام راهبرد</b> است.`,
+    hints: [
+      `در <code>MetricsTests</code> یک تابع <code>Listen</code> داری که فهرست <code>Seen</code> را پر می‌کند.`,
+      `<code>CompositionRoot.Build()</code> ← <code>GetRequiredService&lt;TreeBuilder&gt;()</code> و راهبرد اول <code>SceneViewModel.Strategies</code>.`,
+      `تست‌های دیگر هم همزمان ثبت می‌کنند؛ با <code>Assert.Contains</code> بر اساس برچسب بسنج، نه <code>Single</code>.`
+    ],
+    answerFile: "MetricsTests.cs",
+    answer: dd(`
+[Fact]
+public void E49_Build_RecordsOneMeasurement_TaggedWithTheStrategyName()
+{
+    var seen = new List<Seen>();
+    using var listener = Listen(seen);
+    using var provider = CompositionRoot.Build();
+    var strategy = provider.GetRequiredService<SceneViewModel>().Strategies[0];
+
+    provider.GetRequiredService<TreeBuilder>().Build(strategy, new GrowthSettings(MaxDepth: 2));
+
+    Assert.Contains(seen, s => s.Name == "treemaker.tree.build.duration" && s.Tag == strategy.Name);
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود (با <code>using</code> برای <code>Microsoft.Extensions.DependencyInjection</code>، <code>TreeMaker.Growth</code> و <code>TreeMaker.ViewModels</code>).`
+  },
+  quiz: [
+    { q: `چرا زمان را با <code>Histogram</code> می‌گیریم و نه فقط میانگین؟`, o: [`میانگین پرش‌های نادر را پنهان می‌کند؛ p95 و p99 آن‌ها را نشان می‌دهند`, `چون Histogram سریع‌تر است`, `چون میانگین را نمی‌شود حساب کرد`], a: 0, e: `یک فریم ۸۰ میلی‌ثانیه‌ای در میان ۳۰ فریم، میانگین را فقط کمی بالا می‌برد ولی کاربر آن را حس می‌کند.` },
+    { q: `چرا برچسب <code>format</code> را «obj» می‌گذاریم و نه مسیر فایل؟`, o: [`هر مقدار تازه یک سری جدا می‌سازد؛ برچسب باید چند مقدار ثابت داشته باشد`, `چون مسیر طولانی است`, `چون ابزار مسیر را نمی‌خواند`], a: 0, e: `به این مشکل «کاردینالیتی» می‌گویند؛ حافظه‌ی ابزار با تعداد سری‌ها بالا می‌رود.` },
+    { q: `یک اندازه‌گیری تکی چه ایرادی دارد؟`, o: [`اجرای اول JIT دارد و بین اجراها پراکندگی هست؛ چند بار بگیر و میانه/کمینه را ببین`, `هیچ ایرادی`, `فقط روی لینوکس غلط است`], a: 0, e: `در اندازه‌گیری من اجرای اول ۴۶۵ و بقیه ۲۴۱ تا ۳۴۴ میلی‌ثانیه بود.` }
+  ],
+  summary: [
+    `<b>اول اندازه بگیر:</b> چند بار، روی Release، با میانه و کمینه.`,
+    `<b><code>Meter</code> + <code>Histogram</code>:</b> برنامه ثبت می‌کند؛ ابزار می‌خواند (p50/p95/p99).`,
+    `<b><code>Timing</code>:</b> یک <code>using</code> و برچسب ثابت‌مقدار.`,
+    `<b>ابزارها:</b> <code>dotnet-counters</code> (CPU و runtime)، RenderDoc (فریم GPU؛ ⚠ اجرا نشد).`
+  ],
+  next: `درس ۵۰: حافظه — <code>Dispose</code>، منابع GPU و نشت؛ شمارنده‌ی <code>treemaker.gpu.live</code> را همان‌جا می‌سازیم.`,
+  commit: `lesson-49: TreeMakerMetrics (Meter, Histogram, Timing), instrument ModelLoader/TreeBuilder/frame, 370 tests`,
+  tag: 'lesson-49-done',
+  verify: [['ok', `✅ build ۰ خطا و ۰ هشدار؛ ۳۷۰ تست سبز (۳ تازه)`], ['ok', `✅ <code>dotnet-counters</code> 11.0.756701 روی لینوکس: <code>Meter</code> و Histogram با برچسب و p50/p95/p99 در CSV دیده شد`], ['ok', `✅ جهش: ثبت صفر به‌جای زمان ← تست افتاد`], ['warn', `⚠ <b>WPF، ویندوز و RenderDoc اجرا نشد</b>؛ ثبت <code>FrameMs</code> در برنامه‌ی واقعی دیده نشد`], ['warn', `⚠ اعداد زمان (۲۴۱–۴۶۵ ms) از ماشین این اجرا (لینوکس) است؛ روی ماشین تو فرق می‌کند`]],
+  sources: [
+    [`Creating Metrics — Microsoft Learn (انواع instrument، Histogram برای زمان‌سنجی)`, `https://learn.microsoft.com/en-us/dotnet/core/diagnostics/metrics-instrumentation`, 'ok'],
+    [`dotnet-counters — Microsoft Learn (ps، monitor، collect، TMPDIR، فرمت CSV)`, `https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters`, 'ok'],
+    [`RenderDoc: OpenGL support (فقط core 3.2–4.6)`, `https://renderdoc.org/docs/behind_scenes/opengl_support.html`, 'ok'],
+    [`GLWpfControl و RenderDoc (⚠ بررسی نشد)`, `https://github.com/opentk/GLWpfControl`, 'warn']
+  ]
+},
+{
+  id: 50, title: `حافظه: Dispose، منابع GPU و نشت`, minutes: 25, safeAfter: 3,
+  hook: `Garbage Collector حافظه‌ی کارت گرافیک را نمی‌بیند. هر <code>IndexedMesh</code> یک بافر روی GPU است و اگر <code>Dispose</code> نشود، تا بستن برنامه می‌ماند. امروز سه چیز را درست می‌کنیم: Dispose دوباره، «فراموش‌شدن»، و ترتیب «اول بساز، بعد آزاد کن». یک شبیه‌ساز کوچک را امتحان کن.`,
+  hookWidget: 'gpuLedger50',
+  recap: `درس ۴۹ را مرور کن: ۱) اول اندازه بگیر. ۲) <code>Histogram</code> برای زمان. ۳) برچسب باید چند مقدار ثابت داشته باشد. <details><summary>و از درس ۲۳</summary><code>TreeBuilder</code> هیچ‌چیز GL ندارد؛ پس خطایش با <code>try/catch</code> قابل مهار است و GPU را کثیف نمی‌کند.</details>`,
+  steps: [
+    {
+      title: `یک پایه برای همه‌ی منابع GPU`, minutes: 7,
+      problem: `چهار کلاس ما (<code>IndexedMesh</code>، <code>ColoredMesh</code>، <code>Texture2D</code>، <code>ShaderProgram</code>) هر کدام <code>Dispose</code> خودشان را دارند. اگر <code>Dispose</code> دو بار صدا زده شود چه می‌شود؟`,
+      options: [
+        `<b>هر کلاس خودش:</b> مستند Khronos می‌گوید <code>glDeleteBuffers</code> نام‌های نامربوط را بی‌صدا نادیده می‌گیرد؛ پس معمولاً بی‌خطر است. ولی اگر آن نام دوباره به شیء دیگری داده شده باشد (⚠ ندیدم؛ مشخصات اجازه می‌دهد) شیء دیگری پاک می‌شود.`,
+        `<b>پایه‌ی مشترک <code>GpuResource</code>:</b> <code>Dispose</code> یک‌بار اثر می‌کند، و هر شیء در یک «دفتر» (<code>GpuLedger</code>) ثبت می‌شود تا بشود شمرد چند شیء زنده است.`
+      ],
+      choice: `گزینه‌ی دوم: یک قاعده، یک‌جا (DRY)، و <code>Live</code> قابل‌اندازه‌گیری. <code>Release()</code> را زیرکلاس می‌نویسد: فقط همان <code>GL.Delete…</code>.`,
+      code: [
+        { file: "GpuResource.cs", place: `فایل تازه: app/TreeMaker.Core/Diagnostics/GpuResource.cs (بدون GL؛ تست‌پذیر)`, src: dd(`protected abstract void Release(); // the GL.Delete... calls; they run at most once
+public void Dispose()
+{
+    if (Interlocked.Exchange(ref _disposed, 1) == 1) return; // a second delete could remove a handle OpenGL has already given to someone else
+    Release();
+    _ledger.Deleted(_kind);
+    GC.SuppressFinalize(this);
+}`), why: `<code>Interlocked.Exchange</code> تضمین می‌کند حتی از دو نخ هم فقط یک بار <code>Release</code> می‌شود. <code>Deleted</code> دفتر را کم می‌کند.` },
+        { file: "GpuLedger.cs", place: `فایل تازه: app/TreeMaker.Core/Diagnostics/GpuLedger.cs`, src: dd(`public int Live => _live.Values.Sum();
+public int Leaked => Volatile.Read(ref _leaked);
+public int LiveOf(string kind) => _live.GetValueOrDefault(kind);
+internal void Created(string kind) => _live.AddOrUpdate(kind, 1, (_, n) => n + 1);
+internal void Deleted(string kind) => _live.AddOrUpdate(kind, -1, (_, n) => n - 1);
+internal void Forgotten() => Interlocked.Increment(ref _leaked);`), why: `دفتر به‌ازای هر «نوع» (mesh، texture…) می‌شمارد؛ <code>Leaked</code> را بعداً می‌فهمیم.` }
+      ],
+      see: `دو تست: <code>Dispose</code> دو بار ← <code>Release</code> یک بار؛ دفتر بعد از <code>a.Dispose()</code> دو بار هنوز ۲ زنده نشان می‌دهد. 🧪 جهش: حذف نگهبان ← هر دو تست افتادند.`,
+      errors: [`فراموش کردن <code>base("mesh")</code> در سازنده ← خطای کامپایل (سازنده‌ی پایه نوع می‌خواهد).`, `<code>Release</code> را <code>public</code> کردن ← کسی بدون ثبت در دفتر صدایش می‌زند.`],
+      widgets: []
+    },
+    {
+      title: `Finalizer: فقط گزارش می‌دهد`, minutes: 6,
+      problem: `اگر برنامه‌نویس <code>Dispose</code> را فراموش کند، می‌توانیم در <code>~GpuResource()</code> بافر را پاک کنیم؟`,
+      options: [
+        `<b>بله، در finalizer <code>GL.DeleteBuffer</code>:</b> finalizer روی نخ GC اجرا می‌شود؛ آن نخ زمینه‌ی (context) GL ندارد؛ فراخوانی بی‌اثر یا خطرناک است.`,
+        `<b>فقط گزارش:</b> finalizer می‌شمارد (<code>Leaked</code>) تا در Debug یا <code>dotnet-counters</code> بفهمیم. و <code>GC.SuppressFinalize</code> بعد از <code>Dispose</code> تا گزارش دروغ ندهد.`
+      ],
+      choice: `گزینه‌ی دوم. در تست: شیء فراموش‌شده بعد از GC ← <code>Leaked = 1</code> ولی <code>Live</code> هنوز ۱ است، چون شیء GPU واقعاً پاک نشده.`,
+      code: [
+        { file: "GpuResource.cs", place: `پایان فایل و داخل <code>Dispose</code> (همان‌ها که در قدم قبل دیدی)`, src: dd(`    GC.SuppressFinalize(this);
+~GpuResource() => _ledger.Forgotten(); // the finalizer runs on another thread, where no GL context is current: it can only report`), why: `اگر <code>SuppressFinalize</code> نباشد، هر شیء درست‌Dispose‌شده هم «نشت» گزارش می‌شود (🧪 جهش ← یک تست افتاد).` },
+        { file: "IndexedMesh.cs", place: `فایل موجود: app/TreeMaker/Rendering/IndexedMesh.cs (درس ۴؛ حالا از <code>GpuResource</code> ارث می‌برد)`, src: dd(`public sealed class IndexedMesh : GpuResource
+    protected override void Release()
+    {
+        if (_instancedVao != 0) GL.DeleteVertexArray(_instancedVao);
+        GL.DeleteBuffer(_ebo);
+        GL.DeleteBuffer(_vbo);
+        GL.DeleteVertexArray(_vao);`), why: `به‌جای <code>IDisposable</code> مستقیم، فقط <code>Release</code> می‌نویسیم. ‌<code>ColoredMesh</code>، <code>Texture2D</code> و <code>ShaderProgram</code> همین‌طور عوض شدند.` }
+      ],
+      see: `تست‌های «فراموش‌شده گزارش می‌شود» و «درست‌Dispose‌شده گزارش نمی‌شود». ⚠ هر دو با <code>GC.Collect()</code> و <code>WaitForPendingFinalizers()</code> و تابع <code>NoInlining</code> نوشته شده‌اند تا متغیر محلی تست شیء را زنده نگه ندارد؛ اگر روزی ناپایدار شدند، اول همین را ببین.`,
+      errors: [`finalizer از نخ دیگر <code>GL.DeleteBuffer</code> صدا بزند ← در بهترین حالت بی‌اثر، در بدترین پاک‌کردن بافر دیگری.`, `در تست، شیء را در همان متد بسازی ← GC آن را زنده می‌بیند و «Leaked» صفر می‌ماند.`],
+      widgets: ['guess50a']
+    },
+    {
+      title: `اول بساز، بعد آزاد کن: GpuSlot`, minutes: 6,
+      problem: `<code>RebuildTree</code> اول مش قدیم را <code>Dispose</code> می‌کرد و بعد <code>_builder.Build</code> را صدا می‌زد. اگر <code>Build</code> استثنا بدهد چه می‌شود؟`,
+      options: [
+        `<b>ترتیب قبلی:</b> مش قدیم آزاد شده ولی فیلد هنوز به آن اشاره می‌کند و <code>_treeDirty</code> هنوز <code>true</code> است؛ هر فریم دوباره استثنا.`,
+        `<b><code>GpuSlot&lt;T&gt;.Replace(create)</code>:</b> اول <code>create()</code>؛ اگر شکست خورد مقدار قدیم دست‌نخورده می‌ماند؛ اگر موفق بود، عوض و بعد قدیم آزاد می‌شود.`
+      ],
+      choice: `گزینه‌ی دوم. الگوی «ساخت جدید ← جابه‌جایی ← آزادسازی قدیم» را یک بار در یک کلاس کوچک و تست‌پذیر نوشتیم. هزینه: لحظه‌ای هر دو در حافظه‌ی GPU‌اند.`,
+      code: [
+        { file: "GpuSlot.cs", place: `فایل تازه: app/TreeMaker.Core/Diagnostics/GpuSlot.cs`, src: dd(`public void Replace(Func<T?> create)
+{
+    var fresh = create(); // if this throws, Value is untouched: the old mesh keeps drawing
+    var old = Value;
+    Value = fresh;
+    old?.Dispose();
+}
+public void Dispose() => Replace(() => null);`), why: `فقط به <code>IDisposable</code> نیاز دارد، پس با <code>Fake</code> در تست هم کار می‌کند.` },
+        { file: "MainWindow.xaml.cs", place: `متد <code>RebuildTree</code> (حالا با اسلات)`, src: dd(`var tree = _builder.Build(_vm.SelectedStrategy, settings); // which algorithm? MainWindow does not know or care. If it throws, no GPU object has been touched
+_treeMesh.Replace(() => new ColoredMesh(PrimitiveType.Lines, tree.Skeleton));
+_leafMesh.Replace(() => tree.Leaves.Indices.Length == 0 ? null : new IndexedMesh(tree.Leaves)); // an empty buffer is not worth a GL object`), why: `اگر <code>Build</code> بپرد، هنوز هیچ شیء GPU لمس نشده است. اسلات‌های <code>_trunkMesh</code>، <code>_leafMesh</code> و <code>_modelMesh</code> هم همین‌طورند.` }
+      ],
+      see: `تست‌ها: هنگام ساخت جدید، قدیمی هنوز زنده است (<code>Live == 1</code>)؛ اگر <code>create</code> بپرد، <code>Value</code> همان قبلی است؛ <code>Dispose</code> دوباره و <code>Replace(() =&gt; null)</code> بی‌خطرند. (<b>۳۷۸ تست</b>.) 🧪 جهش: آزادسازی پیش از ساخت ← دو تست افتاد.`,
+      errors: [`<code>Replace(new X())</code> (نه لامبدا) ← <code>X</code> پیش از ورود به <code>Replace</code> ساخته می‌شود؛ اگر پرتاب کند، همان مشکل قدیم.`, `در پنجره‌ی بسته‌شده <code>Dispose</code> اسلات‌ها را صدا زدن ← ⚠ زمینه‌ی GL شاید دیگر نباشد؛ این‌جا نمی‌کنیم (پایان فرایند همه را آزاد می‌کند).`],
+      widgets: ['slot50']
+    },
+    {
+      title: `نشت مدیریت‌شده: رویداد، و دیدن در ابزار`, minutes: 6,
+      problem: `همه‌ی نشت‌ها GPU نیستند. <code>MainWindow</code> به <code>PropertyChanged</code> یک ViewModel گوش می‌دهد که تا پایان برنامه زنده است. اگر گوش‌دادن را قطع نکنیم؟`,
+      options: [
+        `<b>فقط <code>+=</code>:</b> رویداد، پنجره را (و هر مش و بافری که به آن وصل است) تا پایان برنامه زنده نگه می‌دارد.`,
+        `<b><code>+=</code> و در <code>Closed</code> یک <code>-=</code>:</b> ناشر و مشترک هم‌عمر می‌شوند. این را از قبل در <code>MainWindow</code> داریم.`
+      ],
+      choice: `گزینه‌ی دوم. حالا برای دیدن، شمارنده‌ها را به <code>Meter</code> می‌دهیم: <code>treemaker.gpu.live</code> باید هنگام کشیدن اسلایدر <b>ثابت</b> بماند. برای سمت مدیریت‌شده: در <code>dotnet-counters</code> شمارنده‌ی <code>dotnet.gc.last_collection.heap.size</code> (برای نسل‌های gen0 تا loh و poh) را ببین.`,
+      code: [
+        { file: "MainWindow.xaml.cs", place: `سازنده‌ی <code>MainWindow</code>`, src: dd(`_vm.PropertyChanged += OnViewModelChanged; // Observer: we get told when a parameter changes
+Closed += (_, _) => _vm.PropertyChanged -= OnViewModelChanged;`), why: `خط دوم همان <code>-=</code> است: وقتی پنجره بسته شد، ViewModel دیگر به آن اشاره نمی‌کند.` },
+        { file: "TreeMakerMetrics.cs", place: `همان فایل متریک‌ها`, src: dd(`public static readonly ObservableUpDownCounter<int> GpuLive = Meter.CreateObservableUpDownCounter("treemaker.gpu.live", () => GpuLedger.Default.Live, "{object}", "GPU objects made and not yet deleted");
+public static readonly ObservableCounter<int> GpuLeaked = Meter.CreateObservableCounter("treemaker.gpu.leaked", () => GpuLedger.Default.Leaked, "{object}", "GPU objects the GC found without a Dispose");`), why: `«Observable»: خود ابزار مقدار را می‌پرسد؛ ما فقط یک لامبدا می‌دهیم که <code>GpuLedger.Default.Live</code> را برمی‌گرداند.` }
+      ],
+      see: `تست: مشترکی که <code>-=</code> نزده بعد از GC زنده است و مشترکی که <code>-=</code> زده جمع‌آوری شده. (<code>WeakReference</code>) ⚠ <b>اجرای واقعی نشد:</b> نمی‌دانم <code>treemaker.gpu.live</code> در برنامه‌ی WPF با کشیدن اسلایدر واقعاً ثابت می‌ماند (فقط منطق و دفتر تست شد).`,
+      errors: [`<code>+=</code> با لامبدا ← نمی‌توان بعداً <code>-=</code> زد (نمونه‌ی دیگری است)؛ متد نام‌دار بنویس.`, `نشت را فقط با «کار می‌کند» تأیید کردن؛ بدون شمارنده نمی‌دانی.`],
+      widgets: ['weak50'], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: اسلات دوبار Dispose`,
+    task: `تستی بنویس که ثابت کند اگر <code>GpuSlot</code> دو بار <code>Dispose</code> شود، مقدارش فقط یک بار <code>Release</code> می‌شود.`,
+    hints: [
+      `در <code>GpuResourceTests</code> کلاس <code>Fake</code> هست که <code>Releases</code> را می‌شمارد.`,
+      `<code>slot.Replace(() =&gt; fake)</code>، بعد دو بار <code>slot.Dispose()</code>.`
+    ],
+    answerFile: "GpuResourceTests.cs",
+    answer: dd(`
+[Fact]
+public void E50_SlotDisposedTwice_ReleasesTheValueOnce()
+{
+    var fake = new Fake(new GpuLedger());
+    var slot = new GpuSlot<Fake>();
+    slot.Replace(() => fake);
+
+    slot.Dispose();
+    slot.Dispose();
+
+    Assert.Equal(1, fake.Releases);
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.`
+  },
+  quiz: [
+    { q: `چرا finalizer نمی‌تواند <code>GL.DeleteBuffer</code> را صدا بزند؟`, o: [`روی نخ دیگری اجرا می‌شود که زمینه‌ی GL ندارد`, `چون finalizer هیچ کدی اجرا نمی‌کند`, `چون GL فقط در Debug کار می‌کند`], a: 0, e: `OpenGL به نخ و زمینه‌ی جاری بسته است؛ finalizer فقط می‌تواند گزارش دهد.` },
+    { q: `چرا <code>GpuSlot.Replace</code> اول می‌سازد و بعد آزاد می‌کند؟`, o: [`اگر ساختن بپرد، مش قدیم دست‌نخورده می‌ماند`, `چون سریع‌تر است`, `چون GL این را می‌خواهد`], a: 0, e: `در ترتیب قبلی، شکست ساختن یعنی هیچ مشی برای رسم نمی‌ماند.` },
+    { q: `کدام نشت را فقط <code>GpuLedger</code> نمی‌بیند؟`, o: [`پنجره‌ای که با یک رویداد زنده مانده (حافظه‌ی مدیریت‌شده)`, `بافر فراموش‌شده`, `Dispose دوباره`], a: 0, e: `دفتر فقط شیء‌های GPU را می‌شمارد؛ برای حافظه‌ی GC شمارنده‌های runtime و <code>WeakReference</code> لازم است.` }
+  ],
+  summary: [
+    `<b><code>GpuResource</code>:</b> <code>Dispose</code> یک‌بار اثر دارد؛ ثبت در <code>GpuLedger</code>.`,
+    `<b>Finalizer:</b> فقط گزارش (<code>Leaked</code>)؛ زمینه‌ی GL ندارد.`,
+    `<b><code>GpuSlot</code>:</b> اول بساز، بعد آزاد کن؛ شکست ساختن چیزی را خراب نمی‌کند.`,
+    `<b>رویداد:</b> هر <code>+=</code> یک <code>-=</code>؛ با <code>WeakReference</code> تست می‌شود.`
+  ],
+  next: `درس ۵۱: Instancing برای جنگل — یک مش، هزاران درخت، با <code>treemaker.draw.calls</code> برای مقایسه.`,
+  commit: `lesson-50: GpuResource, GpuLedger, GpuSlot; meshes, textures and shaders derive from GpuResource; gpu.live metric, 378 tests`,
+  tag: 'lesson-50-done',
+  verify: [['ok', `✅ build ۰ خطا و ۰ هشدار؛ ۳۷۸ تست سبز (۸ تازه)`], ['ok', `✅ جهش‌ها: نگهبان Dispose، SuppressFinalize، ترتیب Replace ← تست افتاد`], ['warn', `⚠ <b>هیچ GL اجرا نشد</b>: <code>IndexedMesh</code> و بقیه فقط build شدند؛ <code>Live</code> در برنامه‌ی واقعی دیده نشد`], ['warn', `⚠ اینکه درایور واقعی نام آزادشده را دوباره می‌دهد بررسی نشد؛ شبیه‌ساز «بدترین حالت» است`], ['warn', `⚠ آزادسازی در <code>Closed</code> انجام نمی‌شود (زمینه‌ی GL ممکن است رفته باشد)؛ رفتار AvalonDock/GLWpfControl در بستن بررسی نشد`]],
+  sources: [
+    [`glDeleteBuffers — Khronos OpenGL Refpages (نام‌های نامربوط بی‌صدا نادیده گرفته می‌شوند)`, `https://github.com/KhronosGroup/OpenGL-Refpages/blob/main/gl4/glDeleteBuffers.xml`, 'ok'],
+    [`Finalizers — Microsoft Learn (⚠ نخ finalizer را از مستند نخواندم؛ رفتار با تست دیده شد)`, `https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/finalizers`, 'warn'],
+    [`Metrics: ObservableUpDownCounter — Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/core/diagnostics/metrics-instrumentation`, 'ok'],
+    [`dotnet-counters: شمارنده‌های System.Runtime (<code>dotnet.gc.last_collection.heap.size</code>)`, `https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters`, 'ok']
+  ]
+},
+{
+  id: 51, title: `Instancing: یک مش، هزاران درخت`, minutes: 25, safeAfter: 3,
+  hook: `یک جنگل ۲۰۰۰ درختی را اگر درخت‌به‌درخت بکشیم، هر فریم ۴۰۰۰ draw call و ده‌ها هزار <code>Set…</code> داریم. با instancing همان جنگل «دو» draw call است: مش یک بار، ماتریس هر درخت در یک بافر. اسلایدر را بکش و فراخوانی‌ها را بشمار.`,
+  hookWidget: 'instancing51',
+  recap: `درس ۵۰ را مرور کن: ۱) <code>GpuResource</code>: Dispose یک‌بار. ۲) <code>GpuSlot</code>: اول بساز، بعد آزاد کن. ۳) هر <code>+=</code> یک <code>-=</code>. <details><summary>و از درس ۴۹</summary>اندازه بگیر؛ امروز شمارنده‌ی <code>treemaker.draw.calls</code> را به <code>TreeMakerMetrics</code> اضافه می‌کنیم تا «قبل و بعد» را ببینی.</details>`,
+  steps: [
+    {
+      title: `هر درخت کجا بایستد؟ Forest.Scatter`, minutes: 6,
+      problem: `جنگل یعنی N ماتریس. چطور جای درخت‌ها را بچینیم که یکنواخت باشد، تکرارپذیر باشد (درس ۱۷)، و جلوی دوربین (محوطه‌ی خالی) درخت نیفتد؟`,
+      options: [
+        `<b>شبکه‌ی منظم یا تصادفی خالص:</b> شبکه ردیف‌های مصنوعی می‌دهد؛ تصادفی خالص جاهایی می‌چسبد و جاهایی خالی است. اضافه‌کردن یک درخت هم همه را عوض می‌کند.`,
+        `<b>مارپیچ آفتاب‌گردان:</b> درخت <i>i</i> در شعاع <code>spacing·√(first+i)</code> و زاویه‌ی <code>i × زاویه‌ی طلایی</code>؛ چگالی همه‌جا یکسان، و یک لرزش (jitter) کوچک با <code>SeededRandom</code>. درخت <i>i</i> فقط به <i>i</i> بستگی دارد.`
+      ],
+      choice: `گزینه‌ی دوم: <code>first</code> مارپیچ را از لبه‌ی محوطه‌ی خالی شروع می‌کند. خروجی <code>Matrix4[]</code> است و از <code>Transform</code> درس ۳ می‌آید؛ هیچ GL نیست، پس تست می‌شود.`,
+      code: [
+        { file: "Forest.cs", place: `فایل تازه: app/TreeMaker.Core/Rendering/Forest.cs، متد <code>Scatter</code>`, src: dd(`public static Matrix4[] Scatter(int count, float spacing, float clearRadius, int seed)
+    var random = new SeededRandom((ulong)seed);
+    var result = new Matrix4[Math.Max(count, 0)];
+    float first = MathF.Pow(clearRadius / spacing, 2); // the spiral starts outside the clearing
+        float radius = spacing * MathF.Sqrt(first + i), angle = i * GoldenAngle; // the density of a sunflower: the same everywhere
+        var jitter = new Vector3(random.Range(-1f, 1f), 0f, random.Range(-1f, 1f)) * (0.3f * spacing);
+        var at = new Vector3(MathF.Cos(angle) * radius, 0f, MathF.Sin(angle) * radius) + jitter;
+        result[i] = new Transform { Position = at, YawDegrees = random.Range(0f, 360f), Scale = Vector3.One * random.Range(0.8f, 1.2f) }.ToMatrix();`), why: `هر درخت دقیقاً چهار عدد تصادفی مصرف می‌کند (دو برای jitter، یکی برای جهت، یکی برای مقیاس)؛ برای همین افزودن درخت، قبلی‌ها را جابه‌جا نمی‌کند (تمرین).` }
+      ],
+      see: `۷ تست تازه: تعداد دقیق (و منفی ← خالی)، سید یکسان ← جنگل یکسان، محوطه‌ی خالی، هیچ دو درختی روی هم نیست، مقیاس بین ۰٫۸ و ۱٫۲، و <code>Pack</code>. 🧪 جهش‌ها: حذف محوطه‌ی خالی ← تست افتاد؛ بازه‌ی مقیاس ۱٫۵ ← تست افتاد. (<b>۳۸۵ تست</b>.)`,
+      errors: [`همه‌ی درخت‌ها یک‌جا ← <code>seed</code> یا <code>spacing</code> صفر.`, `ردیف‌های مصنوعی ← زاویه‌ی ثابت به‌جای زاویه‌ی طلایی.`],
+      widgets: ['forest51']
+    },
+    {
+      title: `ماتریس‌ها روی GPU: ۱۶ عدد، سطر یا ستون؟`, minutes: 7,
+      problem: `N ماتریس را باید در یک بافر بگذاریم. <code>Matrix4</code> در OpenTK سطر به سطر در حافظه است؛ GLSL ستون به ستون می‌خواند. اگر نادیده بگیریم؟`,
+      options: [
+        `<b>هر ماتریس را پیش از ارسال ترانهاده کنیم:</b> کار CPU برای هر درخت، و فراموش‌کردنش بی‌صدا خراب می‌کند.`,
+        `<b>همان ۱۶ عدد را بفرست و در شیدر از چپ ضرب کن (<code>aInstance * v</code>):</b> خواندن سطرها به‌عنوان ستون‌ها همان ترانهاده است. برای uniform این را با <code>transpose: true</code> حل کرده بودیم؛ برای ویژگی رأس آن پرچم نیست.`
+      ],
+      choice: `گزینه‌ی دوم. بافر نمونه‌ها یک <code>float[]</code> ساده است؛ <code>MemoryMarshal.Cast</code> مستقیم از <code>Matrix4[]</code> (که <code>StructLayout.Sequential</code> است؛ از سورس OpenTK دیدم) می‌سازدش.`,
+      code: [
+        { file: "Forest.cs", place: `همان فایل`, src: dd(`// Matrix4 is 16 floats in a row: Row0, Row1, Row2, Row3. We hand them to the GPU as they are.
+public static float[] Pack(ReadOnlySpan<Matrix4> matrices) => MemoryMarshal.Cast<Matrix4, float>(matrices).ToArray();`), why: `تست: ماتریس انتقال <code>(1,2,3)</code> ← عددهای ۱۲ تا ۱۵ برابر <code>[1,2,3,1]</code>؛ همین چهار عدد در GPU «ستون آخر» می‌شوند.` },
+        { file: "InstanceBuffer.cs", place: `فایل تازه: app/TreeMaker/Rendering/InstanceBuffer.cs (از <code>GpuResource</code> ارث می‌برد)`, src: dd(`// A mat4 input takes FOUR attribute locations, one per column. Divisor 1: the value moves on once per instance, not once per vertex.
+public void SetAttributes(int firstLocation)
+{
+    GL.BindBuffer(BufferTarget.ArrayBuffer, _vbo);
+    for (int column = 0; column < 4; column++)
+    {
+        GL.VertexAttribPointer(firstLocation + column, 4, VertexAttribPointerType.Float, false, FloatsPerMatrix * sizeof(float), column * 4 * sizeof(float));
+        GL.EnableVertexAttribArray(firstLocation + column);
+        GL.VertexAttribDivisor(firstLocation + column, 1);
+    }
+}`), why: `یک <code>mat4</code> چهار «مکان» ویژگی می‌گیرد (⚠ از GL Wiki/مشخصات خوانده‌ام ولی متن آن را این‌جا نیاوردم)؛ هر ستون یک <code>vec4</code> است. <code>VertexAttribDivisor(…, 1)</code>: به‌جای هر رأس، با هر <b>نمونه</b> جلو برو (Khronos).` }
+      ],
+      see: `فقط build و تست‌های <code>Pack</code>. ⚠ بافر روی GPU ساخته و خوانده نشد.`,
+      errors: [`درختان همه در مبدأ ← ضرب <code>v * aInstance</code> به‌جای <code>aInstance * v</code> (دمو را ببین).`, `دو ماتریس درهم ← <code>stride</code> غیر از <code>16 * sizeof(float)</code>.`],
+      widgets: ['matrix51']
+    },
+    {
+      title: `شیدر: mat4 به‌عنوان ورودی`, minutes: 6,
+      problem: `شیدر رأس باید ماتریس نمونه را بخواند و باد (درس ۴۱) هم هنوز کار کند. ولی باد در فضای <b>جهان</b> می‌وزد، نه در فضای درخت چرخیده.`,
+      options: [
+        `<b>همان <code>sway(aPos)</code> پیش از ماتریس نمونه:</b> درختی که ۹۰ درجه چرخیده، به سمت دیگری خم می‌شود.`,
+        `<b>خمش را بعد از ماتریس اضافه کن:</b> <code>sway(aPos) - aPos</code> همان اختلاف خمش است؛ آن را به موقعیت جهان اضافه می‌کنیم.`
+      ],
+      choice: `گزینه‌ی دوم. ⚠ <b>تقریب:</b> مقیاس نمونه (۰٫۸ تا ۱٫۲) خمش را مقیاس نمی‌کند؛ و حالت «یک درخت در هر draw call» هنوز خمش را در فضای درخت می‌دهد، پس دو حالت از نظر جهت خمش دقیقاً یکی نیستند.`,
+      code: [
+        { file: "Shaders.cs", place: `فایل موجود: app/TreeMaker/Rendering/Shaders.cs، شیدر تازه‌ی <code>LitInstancedVertex</code>`, src: dd(`layout(location = 3) in mat4 aInstance;
+    vNormal = mat3(aInstance) * aNormal; // the fragment shader normalizes, so a uniform scale does no harm
+    vec3 flap = aNormal * sin(uTime * 7.0 + dot(aPos, vec3(1.7, 2.3, 1.1))) * uFlutter;
+    vec3 world = (aInstance * vec4(aPos + flap, 1.0)).xyz + (sway(aPos) - aPos);
+    gl_Position = vec4(world, 1.0) * uMvp;`), why: `ماتریس نرمال لازم نیست: چرخش و مقیاس یکنواخت، و شیدر قطعه <code>normalize</code> می‌کند. <code>uMvp</code> این‌جا فقط <code>view × projection</code> است.` }
+      ],
+      see: `شیدرهای رأس (دو تای تازه) را با <b>glslangValidator</b> (Khronos) کامپایل‌چک کردم: هر شش شیدر پروژه OK. ⚠ روی GPU واقعی اجرا نشد.`,
+      errors: [`<code>layout(location = 3)</code> ولی <code>InstanceLocation = 2</code> در C# ← داده‌ی ستون اشتباه.`, `ماتریس نرمال هنوز در شیدر ولی در C# نفرستادی ← <code>-1</code> بی‌صدا (درس ۵۲).`],
+      widgets: ['guess51']
+    },
+    {
+      title: `رسم: UseInstances و DrawInstanced`, minutes: 6,
+      problem: `مش و بافر نمونه‌ها دو شیء جدا هستند؛ VAO یک مش به <b>یک</b> بافر نمونه اشاره می‌کند. جنگل عوض شد یا مش تازه ساخته شد؛ چه کنیم؟`,
+      options: [
+        `<b>هر فریم بافر را دوباره وصل کن:</b> چند فراخوانی اضافه در هر فریم؛ ساده ولی همان هدر رفتنی که می‌خواهیم حذف کنیم.`,
+        `<b>یک VAO دوم، یک بار:</b> <code>UseInstances</code> آن را (دوباره) می‌سازد؛ <code>Draw</code> همان VAO قبلی را می‌کشد و <code>DrawInstanced</code> VAO دوم را.`
+      ],
+      choice: `گزینه‌ی دوم. هر دو سمت (مش تازه یا بافر تازه) <code>AttachForest</code> را صدا می‌زنند. حالت «بدون instancing» را نگه داشتیم تا بتوانی با <code>treemaker.draw.calls</code> مقایسه کنی.`,
+      code: [
+        { file: "IndexedMesh.cs", place: `فایل موجود: app/TreeMaker/Rendering/IndexedMesh.cs`, src: dd(`public void UseInstances(InstanceBuffer? instances)
+{
+    if (_instancedVao != 0) GL.DeleteVertexArray(_instancedVao); // it still points at the old buffer
+    _instancedVao = 0;
+    _instanceCount = 0;
+    if (instances is null) return;
+    _instancedVao = GL.GenVertexArray();
+    GL.BindVertexArray(_instancedVao);
+    GL.BindBuffer(BufferTarget.ArrayBuffer, _vbo);
+    GL.BindBuffer(BufferTarget.ElementArrayBuffer, _ebo);
+    SetVertexAttributes(); // the same three inputs as always
+    instances.SetAttributes(InstanceLocation); // plus the matrix: locations 3, 4, 5, 6
+    _instanceCount = instances.Count;
+}`), why: `همان سه ویژگی مش (<code>SetVertexAttributes</code>) به‌اضافه‌ی چهار مکان ماتریس. VAO قدیم را حذف می‌کنیم چون به بافر قدیم اشاره می‌کند.` },
+        { file: "IndexedMesh.cs", place: `همان فایل`, src: dd(`public void DrawInstanced()
+{
+    if (_instancedVao == 0) throw new InvalidOperationException("Call UseInstances first.");
+    TreeMakerMetrics.DrawCalls.Add(1); // one call, however many trees
+    GL.BindVertexArray(_instancedVao);
+    GL.DrawElementsInstanced(PrimitiveType.Triangles, _indexCount, DrawElementsType.UnsignedInt, IntPtr.Zero, _instanceCount);`), why: `یک فراخوانی، هر چند درخت؛ <code>DrawCalls.Add(1)</code> فقط یک بار شمرده می‌شود. <code>ColoredMesh</code> همین‌طور است (<code>DrawArraysInstanced</code>).` },
+        { file: "MainWindow.xaml.cs", place: `متد <code>DrawForest</code>، حالت instancing`, src: dd(`if (_vm.UseInstancing) // two draw calls for the whole forest: one for the branches, one for the leaves
+{
+    DrawSkeleton(Matrix4.Identity, viewProj, _shaderInstanced, instanced: true); // Identity: the instance matrix is the model
+    if (_leafMesh.Value is { } leaves) DrawLit(leaves, Matrix4.Identity, viewProj, Materials.Leaf, windy: true, instanced: true);
+    return;`), why: `دو draw call برای کل جنگل: شاخه‌ها و برگ‌ها. <code>Matrix4.Identity</code> چون ماتریس هر نمونه از بافر می‌آید.` },
+        { file: "MainWindow.xaml.cs", place: `همان متد، حالت «قبل»`, src: dd(`foreach (var model in _forestMatrices) // the "before" picture: two draw calls and a pile of uniforms per tree
+{
+    DrawSkeleton(model, viewProj, _shader);
+    if (_leafMesh.Value is { } leaves) DrawLit(leaves, model, viewProj, Materials.Leaf, windy: true);
+}`), why: `به‌ازای هر درخت دو draw call و ده‌ها <code>Set…</code>: برای مقایسه.` }
+      ],
+      see: `build سبز، ۳۸۵ تست. ⚠ <b>هیچ‌چیز روی GPU رسم نشد.</b> اسلایدر «Forest trees» و جعبه‌ی «Instancing» در <code>TreePanel</code> هستند؛ مقایسه‌ی زمان واقعی (<code>treemaker.frame.duration</code>) با ۵۰۰۰ درخت را هنوز کسی انجام نداده است.`,
+      errors: [`فقط درخت اول (یا هیچ) ← <code>UseInstances</code> بعد از ساخت مش تازه صدا زده نشده.`, `همه روی هم ← <code>divisor</code> صفر (دمو را ببین).`],
+      widgets: [], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: افزودن یک درخت، دیگران را تکان نمی‌دهد`,
+    task: `تستی بنویس که ثابت کند اگر <code>count</code> را از ۱۰۰ به ۱۰۱ ببری، ۱۰۰ ماتریس اول همان می‌مانند.`,
+    hints: [
+      `دو بار <code>Forest.Scatter</code> با همان <code>spacing</code>، <code>clearRadius</code> و <code>seed</code>.`,
+      `برش آرایه: <code>more[..100]</code>.`,
+      `<code>Assert.Equal</code> روی آرایه‌ی <code>Matrix4</code> مقدارها را می‌سنجد.`
+    ],
+    answerFile: "ForestTests.cs",
+    answer: dd(`
+[Fact]
+public void E51_AddingATree_DoesNotMoveTheOthers()
+{
+    var hundred = Forest.Scatter(100, 3f, 8f, seed: 7);
+    var more = Forest.Scatter(101, 3f, 8f, seed: 7);
+
+    Assert.Equal(hundred, more[..100]);
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.`
+  },
+  quiz: [
+    { q: `<code>VertexAttribDivisor(loc, 1)</code> چه می‌کند؟`, o: [`ویژگی را به‌جای هر رأس، با هر نمونه جلو می‌برد`, `ویژگی را غیرفعال می‌کند`, `تعداد نمونه‌ها را ۱ می‌کند`], a: 0, e: `مستند Khronos: مقسوم‌علیه صفر ← هر رأس؛ غیر صفر ← هر <i>divisor</i> نمونه یک‌بار.` },
+    { q: `چرا ماتریس را در شیدر به‌صورت <code>aInstance * v</code> ضرب می‌کنیم؟`, o: [`سطرهای OpenTK به‌عنوان ستون‌های GLSL خوانده می‌شوند: ماتریس ترانهاده است`, `چون GLSL ضرب را از چپ می‌کند`, `برای سرعت`], a: 0, e: `برای uniform پرچم <code>transpose</code> داشتیم؛ برای ویژگی رأس نه.` },
+    { q: `instancing چه چیزی را کم می‌کند، و چه چیزی را تضمین نمی‌کند؟`, o: [`تعداد draw call و uniform را کم می‌کند؛ سریع‌تر شدن را تضمین نمی‌کند (باید اندازه گرفت)`, `همیشه ۱۰ برابر سریع‌تر`, `فقط حافظه‌ی GPU`], a: 0, e: `شمارش فراخوانی با زمان یکی نیست؛ درس ۴۹: اندازه بگیر.` }
+  ],
+  summary: [
+    `<b>چیدمان:</b> مارپیچ آفتاب‌گردان + jitter با <code>SeededRandom</code>؛ درخت <i>i</i> فقط به <i>i</i> وابسته.`,
+    `<b>ماتریس:</b> ۱۶ عدد سطری؛ در GLSL ستونی؛ پس <code>aInstance * v</code>.`,
+    `<b>شیدر:</b> <code>mat4</code> = چهار مکان؛ <code>divisor 1</code>؛ خمش باد بعد از ماتریس.`,
+    `<b>VAO دوم:</b> <code>UseInstances</code> (هر دو سمت عوض شد ← دوباره وصل کن) و <code>DrawInstanced</code>.`
+  ],
+  next: `درس ۵۲: تست یکپارچه و دیباگ مشکلات رایج OpenGL — آخرین درس ROADMAP.`,
+  commit: `lesson-51: Forest (spiral scatter, Pack), InstanceBuffer, instanced draw for IndexedMesh/ColoredMesh, instanced shaders, forest slider, 385 tests`,
+  tag: 'lesson-51-done',
+  verify: [['ok', `✅ build ۰ خطا و ۰ هشدار؛ ۳۸۵ تست سبز (۷ تازه)`], ['ok', `✅ شیدرها با glslangValidator (Khronos) کامپایل‌چک شدند`], ['ok', `✅ جهش‌ها: محوطه‌ی خالی، بازه‌ی مقیاس ← تست افتاد`], ['warn', `⚠ <b>هیچ‌چیز روی GPU اجرا نشد</b>: ترتیب ماتریس، <code>VertexAttribDivisor</code>، VAO دوم و ظاهر جنگل فقط از روی مستند و کامپایل`], ['warn', `⚠ «ماتریس = چهار مکان» از GL Wiki/مشخصات: متن را نخواندم؛ فقط «ورودی غیرماتریسی = یک مکان» را در GLSL 4.60 دیدم`], ['warn', `⚠ دو حالت (instancing/بدون) در جهت خمش باد دقیقاً یکی نیستند؛ زمان واقعی اندازه‌گیری نشد`]],
+  sources: [
+    [`glVertexAttribDivisor — Khronos OpenGL Refpages`, `https://github.com/KhronosGroup/OpenGL-Refpages/blob/main/gl4/glVertexAttribDivisor.xml`, 'ok'],
+    [`glDrawElementsInstanced — Khronos (نسخه‌ی ۳٫۱ به بالا)`, `https://github.com/KhronosGroup/OpenGL-Refpages/blob/main/gl4/glDrawElementsInstanced.xml`, 'ok'],
+    [`OpenTK Matrix4 (StructLayout.Sequential، Row0…)`, `https://github.com/opentk/opentk/blob/master/src/OpenTK.Mathematics/Matrix/Matrix4.cs`, 'ok'],
+    [`GLSL 4.60 spec: ورودی‌های رأس و مکان‌ها`, `https://github.com/KhronosGroup/OpenGL-Registry/blob/main/specs/gl/GLSLangSpec.4.60.html`, 'warn']
+  ]
+},
+{
+  id: 52, title: `تست یکپارچه و دیباگ مشکلات رایج OpenGL`, minutes: 25, safeAfter: 3,
+  hook: `OpenGL کم‌حرف است: بدون هیچ خطایی صفحه سیاه می‌شود، uniform اشتباه بی‌صدا نادیده گرفته می‌شود و اندیس بیرون از دامنه ممکن است هیچ‌چیز یا هر چیزی بدهد. امروز آخرین درس ROADMAP است: یک تست یکپارچه برای کل مسیر CPU، یک اعتبارسنج مش، <code>glGetError</code> در Debug، و دیدن «<code>-1</code>» ساکت. یک نشانه انتخاب کن و فهرست بررسی‌اش را ببین.`,
+  hookWidget: 'doctor52',
+  recap: `درس ۵۱ را مرور کن: ۱) مارپیچ آفتاب‌گردان برای جنگل. ۲) <code>aInstance * v</code> چون سطرها ستون می‌شوند. ۳) <code>divisor 1</code> و VAO دوم. <details><summary>و از درس ۵۰</summary>هر <code>Dispose</code> یک‌بار اثر دارد و <code>treemaker.gpu.live</code> باید هنگام کشیدن اسلایدر ثابت بماند.</details>`,
+  steps: [
+    {
+      title: `تست یکپارچه: تا مرز GL`, minutes: 7,
+      problem: `تست‌های واحد هر کلاس را جدا می‌سنجند. ولی باگ‌ها بین کلاس‌ها می‌نشینند: راهبرد × سید × عمق ← <code>TreeBuilder</code> ← مش ← آماده برای GPU.`,
+      options: [
+        `<b>فقط تست واحد:</b> هر قطعه سالم است و ترکیبشان نه (مثلاً یک راهبرد با عمق ۰ مشی با ایندکس بد می‌دهد).`,
+        `<b>چند تست یکپارچه تا مرز GL:</b> از <code>CompositionRoot</code> (همان ریشه‌ی ترکیب برنامه) شروع، همه‌ی راهبردها و چند سید و عمق را می‌سازد، و خروجی را با یک اعتبارسنج می‌سنجد. خود GL را نمی‌توان در تست اجرا کرد؛ تا لحظه‌ی آپلود می‌شود.`
+      ],
+      choice: `گزینه‌ی دوم. اعتبارسنج را در قدم بعد می‌نویسیم؛ این‌جا فقط می‌بینی چطور به‌کار می‌رود. وقتی راهبرد تازه اضافه شود، <code>Strategies</code> آن را خودکار می‌گیرد و تست همان را هم می‌سنجد.`,
+      code: [
+        { file: "IntegrationTests.cs", place: `فایل تازه: app/TreeMaker.Tests/IntegrationTests.cs`, src: dd(`public void EveryStrategy_Seed_AndDepth_GivesDataTheGpuCanDraw()
+{
+    using var provider = CompositionRoot.Build();
+    var builder = provider.GetRequiredService<TreeBuilder>();
+    foreach (var strategy in provider.GetRequiredService<SceneViewModel>().Strategies)
+        foreach (int seed in new[] { 1, 7, 99 })
+            foreach (int depth in new[] { 0, 3, 6 })
+            {
+                var tree = builder.Build(strategy, new GrowthSettings(MaxDepth: depth, Seed: seed));
+                var what = $"{strategy.Name}, seed {seed}, depth {depth}";
+                AssertDrawable(tree.Leaves, what + " (leaves)");
+                Assert.Equal(0, tree.Skeleton.Length % 6); // x,y,z,r,g,b per line end
+                Assert.All(tree.Skeleton, v => Assert.True(float.IsFinite(v), what + " (skeleton)"));
+            }
+}`), why: `<code>AssertDrawable</code> پیام را با نام ترکیب (راهبرد، سید، عمق) می‌نویسد، تا شکست «کدام ترکیب» را بگوید. پوست تست‌های دیگر: مکعب، استوانه با ۳، ۱۲ و ۶۴ ضلع، یک OBJ چهارضلعی (از <code>ModelLoader</code>)، یک مثلث GLB، و جنگل ۱۰۰۰ درختی.` }
+      ],
+      see: `۵ تست تازه (<b>۴۰۸ تست</b> در پایان درس). همه از همان اول سبز بودند؛ پس باید ثابت کنم ضعیف نیستند. 🧪 جهش: در <code>Leaves</code> شماره‌ی رأس اول هر کارت را یکی جابه‌جا کردم (<code>+ 1</code>) ← تست یکپارچه افتاد (و یک تست واحد).`,
+      errors: [`مسیر فایل واقعی در تست ← از <code>Path.GetTempPath()</code> بساز و پاک کن.`, `سید ثابت یک ترکیب را می‌پوشاند ← چند سید و عمق، از جمله عمق ۰ (لبه).`],
+      widgets: []
+    },
+    {
+      title: `MeshValidator: چیزهایی که OpenGL نمی‌گوید`, minutes: 6,
+      problem: `ایندکس بیرون از دامنه، NaN یا نرمال بی‌اندازه، <b>خطای GL نمی‌دهند</b>. چطور بفهمیم داده‌ی ما سالم است؟`,
+      options: [
+        `<b>رسم کن و ببین:</b> سیاه یعنی هر چیزی.`,
+        `<b>اعتبارسنج خالص:</b> یک تابع روی <code>MeshData</code> که فهرست مشکلات به زبان آدمی بدهد. بدون GL؛ پس هم در تست و هم هنگام بارگذاری مدل کاربر قابل‌استفاده است.`
+      ],
+      choice: `گزینه‌ی دوم. هر ایراد یک جمله، با عدد: «۳ نرمال طول واحد ندارند». NaN فقط یک‌بار گزارش می‌شود (نه دوباره به‌عنوان نرمال بد).`,
+      code: [
+        { file: "MeshValidator.cs", place: `فایل تازه: app/TreeMaker.Core/Diagnostics/MeshValidator.cs`, src: dd(`public static IReadOnlyList<string> Check(MeshData mesh)
+{
+    var problems = new List<string>();
+    if (mesh.Vertices.Length % MeshData.FloatsPerVertex != 0) problems.Add($"{mesh.Vertices.Length} vertex floats: not a multiple of {MeshData.FloatsPerVertex}.");
+    if (mesh.Indices.Length % 3 != 0) problems.Add($"{mesh.Indices.Length} indices: triangles need a multiple of 3.");
+    int past = mesh.Indices.Count(i => i >= mesh.VertexCount);
+    if (past > 0) problems.Add($"{past} indices point past the last vertex ({mesh.VertexCount} vertices).");
+    int broken = mesh.Vertices.Count(v => !float.IsFinite(v));
+    if (broken > 0) problems.Add($"{broken} vertex values are NaN or infinite.");
+    int skewed = Enumerable.Range(0, mesh.VertexCount).Count(v => !IsUnit(mesh.Vertices.AsSpan(v * MeshData.FloatsPerVertex + 3, 3)));
+    if (skewed > 0) problems.Add($"{skewed} normals are not unit length.");
+    return problems;
+}`), why: `فقط می‌شمارد و می‌گوید. تصمیم (نشان‌دادن به کاربر؟ رد کردن مدل؟) با فراخواننده است. تلورانس نرمال ۱٪.` }
+      ],
+      see: `۹ تست: مش سالم، مش خالی (ایرادی نیست؛ فقط چیزی کشیده نمی‌شود)، ایندکس بیرون، ۵ ایندکس، ۱۹ عدد، NaN، نرمال طول ۲، و تلورانس (۱٫۰۰۹ می‌گذرد، ۱٫۰۲ نه). 🧪 جهش <code>&gt;=</code> ← <code>&gt;</code> در ایندکس ← تست افتاد.`,
+      errors: [`نرمال صفر (مش بدون نرمال) ← «طول واحد ندارد»؛ درست است: شیدر <code>normalize(0)</code> می‌کند.`, `تلورانس خیلی تنگ ← خطای گرد کردن در <code>float</code> هشدار الکی می‌دهد.`],
+      widgets: ['validator52']
+    },
+    {
+      title: `glGetError: در حلقه، و فقط در Debug`, minutes: 6,
+      problem: `برای اشتباه‌های وضعیت (VAO اشتباه، بافر نبسته‌ایم، بافت ناقص) OpenGL یک «پرچم خطا» می‌گذارد؛ باید خودمان بپرسیم.`,
+      options: [
+        `<b>بعد از هر فراخوانی بپرس:</b> کد شلوغ، و (در برخی درایورها ⚠) هر پرسش هزینه دارد.`,
+        `<b>یک تابع <code>[Conditional("DEBUG")]</code> که چند نقطه‌ی کلیدی (پایان <code>CreateScene</code>، پایان فریم) را می‌پرسد:</b> در Release حذف می‌شود. و چون چند پرچم می‌تواند هم‌زمان باشد، تا <code>NoError</code> در حلقه می‌خوانیم (Khronos).`
+      ],
+      choice: `گزینه‌ی دوم. اسم‌گذاری عدد در Core (تست‌پذیر) و خود فراخوانی GL در پروژه‌ی WPF می‌ماند. اگر خطا دیدی، نقطه‌ها را کوچک‌تر کن (باینری سرچ) تا خط مقصر پیدا شود.`,
+      code: [
+        { file: "GlError.cs", place: `فایل تازه: app/TreeMaker.Core/Diagnostics/GlError.cs`, src: dd(`public static string Describe(int code) => code switch
+{
+    0x0000 => "NO_ERROR",
+    0x0500 => "INVALID_ENUM: an enum argument is not allowed in this call",
+    0x0501 => "INVALID_VALUE: a number is out of range (a negative size? a texture unit that does not exist?)",
+    0x0502 => "INVALID_OPERATION: not allowed in the current state (wrong program or VAO bound? no buffer bound?)",`), why: `کدها از مستند Khronos: <code>0x0500</code> تا <code>0x0506</code> و <code>0</code>. توضیح بعد از نام، حدس‌های رایج را می‌دهد.` },
+        { file: "GlCheck.cs", place: `فایل تازه: app/TreeMaker/Rendering/GlCheck.cs`, src: dd(`[Conditional("DEBUG")] // in a Release build the call, and its argument, are not compiled at all
+public static void Errors(string where)
+{
+    ErrorCode code;
+    while ((code = GL.GetError()) != ErrorCode.NoError) // several flags can be set: read until it says NoError
+        Debug.WriteLine($"GL error after {where}: {GlError.Describe((int)code)}");
+}`), why: `خروجی در پنجره‌ی Output ویژوال استودیو می‌آید. در <code>MainWindow</code> پایان <code>CreateScene</code> و پایان <code>OnRender</code> صدایش می‌زنند.` }
+      ],
+      see: `تست: هر هشت کد، نامش را می‌دهد؛ کد ناشناخته به‌صورت hex دیده می‌شود. ⚠ <b><code>GlCheck.Errors</code> هرگز با GL واقعی اجرا نشد</b>؛ نام <code>ErrorCode.NoError</code> را کامپایلر OpenTK 4.9.4 پذیرفت و همین.`,
+      errors: [`خطا را «در جای دیگر» می‌بینی ← پرچم تا خوانده نشود می‌ماند؛ خطای فریم قبل را هم دیده‌ای.`, `فراخوانی در Release ← در این پروژه حذف می‌شود، ولی فقط چون نماد <code>DEBUG</code> در پروژه‌ی فراخواننده (WPF) تعریف است.`],
+      widgets: ['guess52b']
+    },
+    {
+      title: `«-1» ساکت: کش uniform و هشدار`, minutes: 6,
+      problem: `اگر نام uniform را غلط بنویسی (<code>"uHieght"</code>) یا کامپایلر آن را حذف کرده باشد (چون شیدر استفاده‌اش نمی‌کند)، <code>GetUniformLocation</code> مقدار <code>-1</code> می‌دهد و <code>glUniform*</code> آن را <b>بی‌صدا</b> نادیده می‌گیرد. <code>GetError</code> هم چیزی نمی‌گوید.`,
+      options: [
+        `<b>همان‌طور بماند:</b> «اسلایدر اثر ندارد» و یک ساعت شکار.`,
+        `<b>نگاه‌داشتن مکان‌ها در یک دیکشنری (یک‌بار پرسیدن) و یک خط هشدار برای <code>-1</code> در Debug.</b> اثر جانبی خوب: دیگر هر فریم ده‌ها بار نام را به درایور نمی‌دهیم (⚠ سود را اندازه نگرفتم؛ مدرک ندارم که گلوگاه بود).`
+      ],
+      choice: `گزینه‌ی دوم. شیدر نمونه‌ی ما (<code>LitInstancedVertex</code>) عمداً <code>uNormalMatrix</code> ندارد؛ برای همین <code>DrawLit</code> آن را فقط در حالت غیرنمونه‌ای می‌فرستد، تا هشدار الکی نیاید.`,
+      code: [
+        { file: "ShaderProgram.cs", place: `فایل موجود: app/TreeMaker/Rendering/ShaderProgram.cs (درس ۲؛ همه‌ی <code>Set…</code> حالا از <code>Location</code> می‌گذرند)`, src: dd(`// Lesson 52: GL ignores a call whose location is -1 (a misspelt name, or a uniform the compiler removed). Say so once, in Debug.
+private int Location(string name)
+{
+    if (_locations.TryGetValue(name, out int location)) return location;
+    location = GL.GetUniformLocation(_handle, name);
+    if (location < 0) Debug.WriteLine($"Shader uniform \\"{name}\\" was not found: calls that set it are silently ignored.");
+    return _locations[name] = location;
+}`), why: `مقدار <code>-1</code> هم کش می‌شود، پس هشدار فقط یک بار می‌آید (نه هر فریم).` },
+        { file: "MainWindow.xaml.cs", place: `متد <code>DrawLit</code>`, src: dd(`if (!instanced) lit.SetMatrix3("uNormalMatrix", Transform.NormalMatrixOf(model)); // not "model": see lesson 41`), why: `شیدر نمونه‌ای ماتریس نرمال ندارد؛ نفرستادنش، هشدار را ساکت می‌کند و دقیقاً همان است که «-1 ساکت» را به یک تصمیم آگاهانه تبدیل می‌کند.` }
+      ],
+      see: `build سبز، <b>۴۰۸ تست</b>. ⚠ <b>هشدار <code>Debug.WriteLine</code> را هیچ‌وقت روی ویندوز ندیدم</b>؛ فقط کامپایل شد. KHR_debug (<code>GL.DebugMessageCallback</code>) را عمداً وصل نکردم: در OpenGL 3.3 فقط به‌صورت افزونه است و در دسترس‌بودنش را بررسی نکرده‌ام؛ کار بعدی.`,
+      errors: [`نام را در C# و شیدر یکی ننوشتن ← هشدار Debug را بخوان.`, `uniform ای که شیدر استفاده نمی‌کند ← کامپایلر حذفش می‌کند و <code>-1</code> می‌شود؛ خطا نیست.`],
+      widgets: ['guess52a'], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: دو نرمال خراب`,
+    task: `تستی بنویس که برای مشی با <b>دو</b> نرمال به طول ۲ و یک نرمال درست، دقیقاً یک پیام بدهد: <code>"2 normals are not unit length."</code>`,
+    hints: [
+      `<code>MeshData</code> هشت عدد به‌ازای هر رأس می‌خواهد: x y z nx ny nz u v.`,
+      `سه رأس، ایندکس <code>[0, 1, 2]</code>.`,
+      `<code>Assert.Equal</code> روی فهرست یک‌عضوی.`
+    ],
+    answerFile: "MeshValidatorTests.cs",
+    answer: dd(`
+[Fact]
+public void E52_TwoBadNormals_AreCountedTogether()
+{
+    var mesh = new MeshData(
+        [0, 0, 0, 0, 0, 2, 0, 0,
+         1, 0, 0, 0, 0, 2, 1, 0,
+         0, 1, 0, 0, 0, 1, 0, 1], [0, 1, 2]);
+
+    Assert.Equal(["2 normals are not unit length."], MeshValidator.Check(mesh));
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.`
+  },
+  quiz: [
+    { q: `چرا <code>glGetError</code> را در حلقه تا <code>NoError</code> می‌خوانیم؟`, o: [`چند پرچم خطا می‌تواند هم‌زمان باشد و هر بار یکی برمی‌گردد`, `چون یک بار خواندن کار نمی‌کند`, `برای سرعت`], a: 0, e: `Khronos: «glGetError should always be called in a loop, until it returns GL_NO_ERROR».` },
+    { q: `<code>shader.SetFloat("uHieght", 1f)</code> (غلط املایی) چه می‌کند؟`, o: [`بی‌صدا نادیده گرفته می‌شود (مکان <code>-1</code>)`, `GL_INVALID_VALUE می‌دهد`, `استثنای C#`], a: 0, e: `مستند <code>glUniform</code>: مکان <code>-1</code> بی‌صدا نادیده گرفته می‌شود.` },
+    { q: `تست یکپارچه ما تا کجا می‌رود و کجا نمی‌رسد؟`, o: [`تا آپلود به GPU؛ وضعیت GL، لینک شیدر و ترتیب رسم را نمی‌سنجد`, `همه‌چیز را از جمله GPU می‌سنجد`, `فقط ریاضی ماتریس`], a: 0, e: `برای آن بخش‌ها: <code>GlCheck</code>، هشدار <code>-1</code> و ابزارهای بیرونی (RenderDoc ⚠).` }
+  ],
+  summary: [
+    `<b>تست یکپارچه:</b> کل مسیر CPU از <code>CompositionRoot</code> تا مش؛ مرز = GL.`,
+    `<b>MeshValidator:</b> ایرادهایی که GL ساکت می‌ماند (ایندکس، NaN، نرمال).`,
+    `<b>GlCheck:</b> <code>[Conditional("DEBUG")]</code> و خواندن در حلقه.`,
+    `<b>-1:</b> کش مکان‌ها و هشدار؛ نفرستادن uniform مورد نیاز نیست را آگاهانه کن.`
+  ],
+  next: `ROADMAP تمام شد (۵۲ درس). کارهای پیشنهادی (در ROADMAP، «ایده‌های بعدی»): نمای WPF برای داکینگ خودمان، KHR_debug، نمونه‌ی مدل glTF واقعی، بهینه‌سازی تجزیه‌ی OBJ پس از اندازه‌گیری.`,
+  commit: `lesson-52: MeshValidator, GlError/GlCheck (Debug), uniform location cache with -1 warning, integration tests, 408 tests`,
+  tag: 'lesson-52-done',
+  verify: [['ok', `✅ build ۰ خطا و ۰ هشدار؛ ۴۰۸ تست سبز (۲۳ تازه در این درس)`], ['ok', `✅ جهش‌ها: <code>&gt;=</code> ← <code>&gt;</code> در اعتبارسنج، و ایندکس <code>+ 1</code> در <code>Leaves</code> ← تست افتاد (یکپارچه هم)`], ['warn', `⚠ <b><code>GlCheck</code> و کش uniform با GL واقعی اجرا نشدند</b> (لینوکس)؛ فقط کامپایل`], ['warn', `⚠ رفتار ایندکس بیرون از دامنه در درایور واقعی (هیچ؟ خراب؟ crash؟) تأییدنشده؛ در دمو با ⚠ آمده`], ['warn', `⚠ KHR_debug و RenderDoc روی برنامه‌ی واقعی بررسی نشدند`]],
+  sources: [
+    [`glGetError — Khronos OpenGL Refpages (حلقه تا NO_ERROR؛ کدهای خطا)`, `https://github.com/KhronosGroup/OpenGL-Refpages/blob/main/gl4/glGetError.xml`, 'ok'],
+    [`glUniform — Khronos (location = -1 بی‌صدا نادیده گرفته می‌شود)`, `https://github.com/KhronosGroup/OpenGL-Refpages/blob/main/gl4/glUniform.xml`, 'ok'],
+    [`ConditionalAttribute — C# language specification / Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/attributes/general`, 'ok'],
+    [`RenderDoc: In-application API و دیباگ OpenGL (⚠ اجرا نشد)`, `https://renderdoc.org/docs/behind_scenes/opengl_support.html`, 'warn']
+  ]
 }
 
 ];

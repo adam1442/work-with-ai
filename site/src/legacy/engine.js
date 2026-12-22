@@ -46,7 +46,7 @@ export const ROAD = [
   ['I — باد', ['۳۹ فنر و گام ثابت|39', '۴۰ باد و فنرِ درخت|40', '۴۱ شیدر رأس و ماتریس نرمال|41']],
   ['J — لود مدل', ['۴۲ OBJ: parser|42', '۴۳ OBJ: مثلث، جوش، صحنه|43', '۴۴ glTF (۱): GLB و accessor|44', '۴۵ glTF (۲): نودها و Open model|45']],
   ['K — داکینگ', ['۴۶ AvalonDock|46', '۴۷ داکینگ خودمان ۱: مدل|47', '۴۸ داکینگ خودمان ۲: رها کردن و JSON|48']],
-  ['L — پرفورمنس', ['۴۹ پروفایل', '۵۰ حافظه', '۵۱ Instancing', '۵۲ دیباگ']]
+  ['L — پرفورمنس', ['۴۹ پروفایل: اندازه بگیر|49', '۵۰ حافظه: Dispose و نشت|50', '۵۱ Instancing برای جنگل|51', '۵۲ تست یکپارچه و دیباگ OpenGL|52']]
 
 ];
 
@@ -1917,6 +1917,129 @@ W.layoutFile48 = () => {
     ex('نسخه‌ی ۲', { Version: 2, Root: null }), ex('نسبت ۱٫۵', { Version: 1, Root: { Kind: 'split', Axis: 'Vertical', Ratio: 1.5, First: T(['a']), Second: T(['b']) } }), ex('تب فعال خراب', { Version: 1, Root: T(['viewport', 'scene', 'tree'], 9) }), ex('غیر JSON', 'not json')), out);
   ta.value = JSON.stringify({ Version: 1, Root: T(['viewport', 'old', 'scene']) }, null, 1); run(); return box;
 };
+
+/* L49: average vs tail; one measurement vs many (real numbers from the author's sandbox) */
+W.tail49 = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: میانگین دروغ می‌گوید'), hint('۱۲۰ فریم می‌کشیم؛ فریم عادی ۸ میلی‌ثانیه است. هر چند فریم یک بار یک «پرش» داریم (کار سنگین، GC، بارگذاری). ببین «میانگین» چه می‌گوید و «بدترین» چه.'));
+  let every = 30, spike = 80;
+  const bars = h('div', { style: 'display:flex;align-items:flex-end;gap:1px;height:110px;direction:ltr;margin:6px 0' }), out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const draw = () => {
+    const f = Array.from({ length: 120 }, (_, i) => (i + 1) % every === 0 ? spike : 8), avg = f.reduce((a, b) => a + b, 0) / f.length, s = [...f].sort((a, b) => a - b);
+    bars.replaceChildren(...f.map(v => h('div', { style: `flex:1;height:${Math.max(4, Math.min(100, v / 1.2))}%;background:${v > 33 ? '#e5534b' : 'var(--accent)'}` })));
+    out.textContent = `average: ${avg.toFixed(1)} ms  = ${(1000 / avg).toFixed(0)} fps   <- "looks fine"\np99:     ${s[Math.ceil(.99 * f.length) - 1]} ms\nworst:   ${s.at(-1)} ms   <- the stutter you feel (red = over 33 ms)`;
+  };
+  box.append(sliderRow('هر چند فریم یک پرش', 5, 120, 5, every, v => { every = v; draw(); }), sliderRow('اندازه‌ی پرش (ms)', 8, 200, 4, spike, v => { spike = v; draw(); }), bars, out);
+  draw(); return box;
+};
+W.bench49 = () => {
+  const data = { Release: [465.3, 299.3, 344.0, 241.4, 257.3, 268.9], Debug: [463.3, 369.2, 495.1, 363.3, 359.6, 309.0] };
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: یک اندازه‌گیری یا چند تا؟'), hint('زمان <code>ObjMesh.FromText</code> روی یک OBJ دست‌ساز (۳٫۲ مگابایت، ۹۰٬۰۰۰ چهارضلعی) روی <b>ماشین من</b> (محیط لینوکس این اجرا). ماشین تو فرق دارد؛ نکته الگوست نه عدد. چند اجرا را حساب کنی، چه می‌گوید؟'));
+  let cfg = 'Release', k = 1; const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const draw = () => { const a = data[cfg].slice(0, k); out.textContent = `runs used: ${a.map(v => v.toFixed(0)).join(', ')}\nfirst only: ${a[0].toFixed(0)} ms\nmean:   ${(a.reduce((x, y) => x + y, 0) / a.length).toFixed(0)} ms\nmedian: ${med(a).toFixed(0)} ms\nmin:    ${Math.min(...a).toFixed(0)} ms   max: ${Math.max(...a).toFixed(0)} ms`; };
+  box.append(selectRow('ساخت', ['Release', 'Debug'], v => { cfg = ['Release', 'Debug'][v]; draw(); }), sliderRow('تعداد اجراها', 1, 6, 1, k, v => { k = v; draw(); }), out,
+    h('p', { class: 'muted', style: 'margin:6px 0 0', html: 'اجرای اول شامل کامپایل JIT است؛ بین اجراهای بعدی هم ۲۰٪ پراکندگی هست. پس: چند بار اندازه بگیر، میانه و کمینه را ببین، و فقط ساخت <b>Release</b> را مقایسه کن.' })); draw(); return box;
+};
+W.guess49a = () => guessWidget('کدام ابزار؟', '// "how long did loading the model take?"\n// each load gives ONE number; we want p50 / p95 / p99', 'برای زمان بارگذاری مدل کدام نوع ابزار <code>Meter</code> درست است؟', ['<code>Histogram&lt;double&gt;</code>', '<code>Counter&lt;long&gt;</code>', '<code>ObservableUpDownCounter&lt;int&gt;</code>'], 0, 'مستند Microsoft: برای زمان‌سنجی معمولاً Histogram، چون دُم توزیع (p95، p99) مهم‌تر از میانگین است. Counter فقط بالا می‌رود (تعداد)، و ObservableUpDownCounter مقداری است که بالا و پایین می‌رود (مثل شمار شیء زنده).');
+W.guess49b = () => guessWidget('خروجی را حدس بزن', '// You measure "open a 3 MB model" in a Debug build,\n// fix the slowest part, and ship a Release build.', 'اندازه‌ی ساخت Debug چقدر به کار تو می‌آید؟', ['برای مقایسه‌ی «قبل و بعد» روی همان ساخت مفید است؛ برای گفتن «کاربر چقدر صبر می‌کند» نه', 'کاملاً معتبر است: کد یکی است', 'بی‌فایده است: هرگز نباید Debug را اندازه گرفت'], 0, 'در اندازه‌گیری من Debug حدود ۱۰ تا ۴۰٪ کندتر بود (۳۱۰–۴۹۵ ms در برابر ۲۴۰–۳۴۴ ms). هر دو ساخت JIT و بهینه‌سازی متفاوت دارند؛ عدد مطلق را از Release بگیر.');
+
+/* L50: GPU handles, finalizers, slots, event leaks */
+W.gpuLedger50 = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: Dispose دوباره، فراموش‌شده و دفتر'), hint('یک شبیه‌ساز کوچک از نام‌های GL (بدترین حالت: درایور نام آزادشده را فوراً دوباره می‌دهد؛ ⚠ درایور واقعی را ندیدم). چند مش بساز، Dispose کن، دوباره Dispose کن، یا فراموش‌شان کن.'));
+  let objs = [], once = false, leaked = 0, used = new Set(); const view = h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px;direction:ltr' }), out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const gen = () => { let n = 1; while (used.has(n)) n++; used.add(n); return n; };
+  const draw = () => {
+    view.replaceChildren(...objs.map(o => h('div', { style: 'border:1px solid #888;border-radius:6px;padding:4px 8px' }, h('b', null, o.id), ` buffer #${o.name} `, o.forgot ? '👻 forgotten' : o.broken ? '💥 deleted behind its back' : o.disposed ? '🗑 disposed' : '✅ alive', h('br'),
+      h('button', { class: 'btn', type: 'button', disabled: o.forgot, onclick: () => { if (o.disposed && once) { out.textContent = `${o.id}.Dispose() again: ignored (already disposed)`; return; } if (o.disposed) { const v = objs.find(x => x !== o && x.name === o.name && !x.disposed && !x.forgot); if (v) { v.broken = true; out.textContent = `${o.id}.Dispose() again: glDeleteBuffers(${o.name}) removed ${v.id}'s buffer!`; draw(); return; } out.textContent = `${o.id}.Dispose() again: deleted nothing (the name was free) — harmless, this time`; return; } o.disposed = true; used.delete(o.name); out.textContent = `${o.id}.Dispose(): glDeleteBuffers(${o.name})`; draw(); } }, 'Dispose'),
+      h('button', { class: 'btn', type: 'button', disabled: o.forgot || o.disposed, onclick: () => { o.forgot = true; leaked++; out.textContent = `${o.id} was garbage collected without Dispose: the finalizer only reports; buffer #${o.name} stays on the GPU`; draw(); } }, 'forget'))));
+    stats.textContent = `ledger.Live = ${used.size}   ledger.Leaked = ${leaked}`;
+  }; const stats = h('pre', { class: 'log', style: 'direction:ltr;text-align:left' });
+  const chk = h('input', { type: 'checkbox', onchange: e => { once = e.target.checked; } });
+  box.append(h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { const id = String.fromCharCode(65 + objs.length % 26); objs.push({ id, name: gen() }); draw(); } }, 'new IndexedMesh()'), h('button', { class: 'btn', type: 'button', onclick: () => { objs = []; used = new Set(); leaked = 0; out.textContent = ''; draw(); } }, 'reset'), h('label', null, chk, ' Dispose فقط یک‌بار اثر دارد (GpuResource)')), view, stats, out);
+  draw(); return box;
+};
+W.guess50a = () => guessWidget('خروجی را حدس بزن', 'MakeAndForget(ledger);   // new Fake(ledger); never Disposed\nGC.Collect(); GC.WaitForPendingFinalizers();\nConsole.WriteLine($"{ledger.Leaked} {ledger.Live}");', 'چه چاپ می‌شود؟', ['<code>1 1</code>: گزارش شد، ولی شیء GPU هنوز زنده است', '<code>1 0</code>: finalizer شیء را پاک کرد', '<code>0 0</code>: GC همه‌چیز را پاک می‌کند'], 0, 'Finalizer روی نخ دیگری اجرا می‌شود که زمینه‌ی GL ندارد؛ پس فقط می‌تواند «گزارش» بدهد (<code>Leaked</code>). <code>Live</code> پایین نمی‌آید چون هیچ‌کس <code>glDelete…</code> را صدا نزد. همین را تست می‌کند.');
+W.slot50 = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: اول بساز، بعد آزاد کن'), hint('«Rebuild tree» را بزن. گزینه‌ی «ساخت جدید شکست می‌خورد» یعنی مثلاً <code>Build</code> استثنا می‌دهد. ترتیب را عوض کن و ببین روی صفحه چه می‌ماند.'));
+  let order = 'new-first', fail = false, cur = 'tree #1', n = 1; const screen = h('div', { style: 'border:2px solid #888;border-radius:8px;padding:12px;text-align:center;font-size:1.1rem;margin:6px 0' }), log = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const paint = (t = '') => { screen.textContent = cur ? '🌳 ' + cur + ' is drawn' : '⬛ nothing to draw'; log.textContent = t; };
+  const go = () => { const lines = []; const make = () => { if (fail) throw new Error('boom'); n++; lines.push(`created tree #${n}`); return `tree #${n}`; };
+    try { if (order === 'old-first') { lines.push(`disposed ${cur}`); cur = null; cur = make(); } else { const f = make(); lines.push(`disposed ${cur}`); cur = f; } }
+    catch (e) { lines.push('create() threw: ' + e.message + (cur ? `  -> ${cur} still alive` : '  -> the old one is already gone')); }
+    paint(lines.join('\n')); };
+  box.append(selectRow('ترتیب', ['اول بساز، بعد آزاد کن (GpuSlot)', 'اول آزاد کن، بعد بساز'], v => { order = ['new-first', 'old-first'][v]; }), h('label', { class: 'row' }, h('input', { type: 'checkbox', onchange: e => { fail = e.target.checked; } }), ' ساخت جدید شکست می‌خورد'), h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', onclick: go }, 'Rebuild tree')), screen, log); paint(); return box;
+};
+W.weak50 = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: چه کسی پنجره را زنده نگه می‌دارد؟'), hint('ViewModel تا آخر برنامه زنده است. پنجره به رویداد <code>PropertyChanged</code> آن گوش می‌دهد. چند بار پنجره را باز و بسته کن؛ بعد GC را بزن.'));
+  let unsub = false, windows = []; const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const paint = (t = '') => { out.textContent = `windows still in memory: ${windows.length}\n` + windows.map(w => `  window #${w.id} ${w.closed ? '(closed, but the ViewModel event still points at it)' : '(open)'}`).join('\n') + (t ? '\n' + t : ''); };
+  let n = 0;
+  box.append(h('label', { class: 'row' }, h('input', { type: 'checkbox', onchange: e => { unsub = e.target.checked; } }), ' در Closed بنویس: ', h('code', null, '_vm.PropertyChanged -= OnViewModelChanged')),
+    h('div', { class: 'row' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { windows.push({ id: ++n, closed: false, subscribed: true }); const w = windows.at(-1); w.closed = true; if (unsub) w.subscribed = false; paint('window opened and closed'); } }, 'باز و بسته کردن پنجره'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { const before = windows.length; windows = windows.filter(w => w.subscribed); paint(`GC: ${before - windows.length} window(s) collected`); } }, 'GC.Collect()')), out); paint(); return box;
+};
+
+/* L51: instancing */
+W.instancing51 = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: شمردن فراخوانی‌ها در هر فریم'), hint('هر درخت = یک مش شاخه + یک مش برگ. این‌ها <b>شمارش از روی کد</b> هستند (نه میلی‌ثانیه): ' + '<code>DrawSkeleton</code> چهار <code>Set…</code> دارد، <code>DrawLit</code> سیزده تا (بدون ماتریس نرمال: دوازده).'));
+  let N = 1000; const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const draw = () => { const per = { draws: 2 * N, sets: 17 * N }, inst = { draws: N ? 2 : 0, sets: N ? 16 : 0 };
+    out.textContent = `trees: ${N}\n                  draw calls/frame   Set* calls/frame   draw calls/second @60 fps\none per tree      ${String(per.draws).padEnd(17)}${String(per.sets).padEnd(19)}${per.draws * 60}\ninstanced         ${String(inst.draws).padEnd(17)}${String(inst.sets).padEnd(19)}${inst.draws * 60}`; };
+  box.append(sliderRow('تعداد درخت', 0, 5000, 50, N, v => { N = v; draw(); }), out, h('p', { class: 'muted', style: 'margin:6px 0 0', html: 'تعداد فراخوانی همان زمان نیست؛ ولی هر فراخوانی هزینه‌ی راه‌اندازی دارد. برای زمان واقعی بعداً <code>treemaker.draw.calls</code> و <code>treemaker.frame.duration</code> را کنار هم ببین (روی GPU واقعی اجرا نشد ⚠).' })); draw(); return box;
+};
+W.forest51 = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: چیدمان آفتاب‌گردانی'), hint('همان فرمول <code>Forest.Scatter</code> (نمای از بالا؛ اعداد تصادفی با <code>SeededRandom</code> فرق دارند). درخت شماره‌ی <i>i</i> در فاصله‌ی <code>spacing·√(first+i)</code> و زاویه‌ی <code>i·۱۳۷٫۵°</code> می‌نشیند.'));
+  let n = 200, spacing = 3, clear = 9, jit = .3; const c = h('canvas', { width: 320, height: 320, style: 'width:100%;max-width:320px;display:block;margin:6px auto;border:1px solid #888;border-radius:8px' }), out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const rnd = (() => { let s = 12345; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
+  const draw = () => {
+    let st = 12345; const r = () => { st = (st * 1664525 + 1013904223) >>> 0; return st / 4294967296; };
+    const pts = [], first = (clear / spacing) ** 2;
+    for (let i = 0; i < n; i++) { const rad = spacing * Math.sqrt(first + i), a = i * 2.3999632; pts.push([Math.cos(a) * rad + (r() * 2 - 1) * jit * spacing, Math.sin(a) * rad + (r() * 2 - 1) * jit * spacing]); }
+    let min = Infinity; for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) min = Math.min(min, Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]));
+    const ctx = c.getContext && c.getContext('2d'); if (ctx) { const R = Math.max(clear, ...pts.map(p => Math.hypot(p[0], p[1]))) * 1.05, k = 160 / R; ctx.clearRect(0, 0, 320, 320); ctx.strokeStyle = '#888'; ctx.beginPath(); ctx.arc(160, 160, clear * k, 0, 7); ctx.stroke(); ctx.fillStyle = cssv('--accent'); pts.forEach(p => { ctx.beginPath(); ctx.arc(160 + p[0] * k, 160 + p[1] * k, 2.5, 0, 7); ctx.fill(); }); }
+    out.textContent = `trees: ${n}   closest pair: ${pts.length > 1 ? min.toFixed(2) : '-'} m   (spacing ${spacing} m)`; };
+  box.append(sliderRow('تعداد', 10, 600, 10, n, v => { n = v; draw(); }), sliderRow('spacing (m)', 1, 6, .5, spacing, v => { spacing = v; draw(); }), sliderRow('شعاع محوطه‌ی خالی (m)', 0, 15, 1, clear, v => { clear = v; draw(); }), sliderRow('jitter (× spacing)', 0, .5, .05, jit, v => { jit = v; draw(); }), c, out, h('p', { class: 'muted', style: 'margin:6px 0 0', html: 'نکته: درخت <i>i</i> فقط به <i>i</i> بستگی دارد؛ پس با کشیدن اسلایدر «تعداد»، درخت‌های قبلی جابه‌جا نمی‌شوند (تمرین درس).' })); draw(); return box;
+};
+W.matrix51 = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: سطر یا ستون؟'), hint('<code>Matrix4.CreateTranslation(tx, 0, tz)</code> در حافظه ۱۶ عدد <b>سطر به سطر</b> است. GPU همان ۱۶ عدد را <b>ستون به ستون</b> می‌خواند. نقطه‌ی <code>(0,1,0)</code> (بالای درخت) را با دو ترتیب ضرب کن.'));
+  let tx = 5, tz = 2, how = 0; const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const draw = () => {
+    const f = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tx, 0, tz, 1], A = (c, r) => f[c * 4 + r]; // GLSL: column c = floats 4c..4c+3
+    const v = [0, 1, 0, 1]; const colMul = [0, 1, 2, 3].map(r => v.reduce((s, x, c) => s + A(c, r) * x, 0)), rowMul = [0, 1, 2, 3].map(c => v.reduce((s, x, r) => s + x * A(c, r), 0));
+    const res = how === 0 ? colMul : rowMul;
+    out.textContent = `floats in memory: [${f.join(', ')}]\nlast four (12..15) = [${f.slice(12).join(', ')}]  -> GLSL column 3\n\n${how === 0 ? 'aInstance * vec4(p, 1.0)' : 'vec4(p, 1.0) * aInstance'}  =  (${res.slice(0, 3).join(', ')})\n${res[0] === tx && res[2] === tz ? '✅ the tree stands at its place' : '❌ the translation is lost: every tree stays at the origin'}`; };
+  box.append(sliderRow('tx', -10, 10, 1, tx, v => { tx = v; draw(); }), sliderRow('tz', -10, 10, 1, tz, v => { tz = v; draw(); }), selectRow('ترتیب ضرب در شیدر', ['aInstance * v (ستون‌بردار)', 'v * aInstance (سطربردار)'], v => { how = v; draw(); }), out); draw(); return box;
+};
+W.guess51 = () => guessWidget('خروجی را حدس بزن', 'GL.VertexAttribDivisor(3 + column, 0); // we wrote 0 instead of 1\n// ...\nGL.DrawElementsInstanced(PrimitiveType.Triangles, n, DrawElementsType.UnsignedInt, IntPtr.Zero, 500);', 'چه می‌بینی؟', ['هر <b>رأس</b> ماتریس خودش را می‌گیرد (رأس k ← ماتریس k)، و هر ۵۰۰ نمونه یک‌جور می‌افتند: یک درخت پاره‌پاره', 'پانصد درخت درست، فقط کندتر', 'خطای کامپایل شیدر'], 0, 'مستند Khronos: مقسوم‌علیه صفر یعنی ویژگی «به‌ازای هر رأس» جلو می‌رود؛ غیر صفر یعنی «هر divisor نمونه یک‌بار». بدون ۱، شمارنده‌ی نمونه روی ماتریس اثری ندارد.');
+
+/* L52: integration and debugging */
+W.doctor52 = () => {
+  const table = [
+    ['صفحه سیاه است و هیچ خطایی نیست', [['رنگ پاک‌کردن را موقتاً صورتی کن: سیاه از «رسم نشد» می‌آید یا از «سیاه رسم شد»؟', 'GL'], ['<code>MeshValidator.Check(mesh)</code>: ایندکس بیرون از دامنه، NaN', 'تست'], ['<code>GlCheck.Errors</code> در Debug: خطایی ثبت شد؟', 'Debug'], ['ترتیب ماتریس‌ها <code>Model * View * Projection</code> (درس ۲) و نزدیک/دور', 'کد'], ['RenderDoc: آیا اصلاً draw call هست؟ ورودی رأس چیست؟ ⚠', 'RenderDoc']]],
+    ['شکل هست ولی تخت یا تیره است', [['حالت «Normals» (درس ۲۷): رنگ‌ها منطقی‌اند؟', 'برنامه'], ['<code>MeshValidator</code>: «normals are not unit length»', 'تست'], ['خروجی Debug: «uniform … was not found»', 'Debug']]],
+    ['اسلایدر را می‌کشم و هیچ اتفاقی نمی‌افتد', [['Debug: نام uniform را اشتباه نوشته‌ای؟ (مقدار <code>-1</code> بی‌صدا نادیده گرفته می‌شود)', 'Debug'], ['<code>PropertyChanged</code> با نام درست و پرچم <code>Dirty</code> (درس ۱۱)', 'کد'], ['آیا مش تازه ساخته شد؟ (<code>GpuSlot.Replace</code>)', 'کد']]],
+    ['همه‌ی درخت‌های جنگل یک‌جا روی هم افتاده‌اند', [['<code>VertexAttribDivisor</code> برابر ۱ است؟', 'کد'], ['ضرب <code>aInstance * v</code>، نه <code>v * aInstance</code> (ماتریس ترانهاده شده)', 'کد'], ['<code>Pack</code>: تعداد اعداد = ۱۶ × تعداد درخت (تست)', 'تست']]],
+    ['با هر بار کشیدن اسلایدر حافظه بالاتر می‌رود', [['<code>dotnet-counters monitor --counters TreeMaker</code>: <code>treemaker.gpu.live</code> بالا می‌رود؟', 'ابزار'], ['کدام مش با <code>GpuSlot</code> نیست و دستی <code>Dispose</code> می‌شود؟', 'کد'], ['<code>-=</code> برای هر رویدادی که <code>+=</code> شده؟', 'کد']]]
+  ];
+  const box = h('div', { class: 'widget' }, h('h4', null, '🩺 دمو: نشانه ← فهرست بررسی'), hint('نشانه را انتخاب کن. بررسی‌ها را از <b>ارزان‌ترین</b> به گران‌ترین مرتب کرده‌ام؛ هر کدام را که انجام دادی تیک بزن.'));
+  const list = h('div'); let cur = 0;
+  const draw = () => list.replaceChildren(h('ol', { style: 'margin:6px 0;padding-inline-start:22px' }, table[cur][1].map(([t, tag]) => h('li', { style: 'margin:4px 0' }, h('label', null, h('input', { type: 'checkbox' }), ' ', h('span', { html: t }), ' ', h('span', { class: 'muted', style: 'font-size:.8rem' }, `[${tag}]`))))));
+  box.append(selectRow('نشانه', table.map(t => t[0]), v => { cur = v; draw(); }), list); draw(); return box;
+};
+W.validator52 = () => {
+  const good = [0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1];
+  const cases = [['سالم', good.slice(), [0, 1, 2], 'drawn'], ['ایندکس ۳ (فقط ۳ رأس داریم)', good.slice(), [0, 1, 3], 'undefined: nothing, garbage or a crash, depending on the driver ⚠'], ['۴ ایندکس', good.slice(), [0, 1, 2, 0], 'the last index is ignored (an incomplete triangle is not drawn)'],
+    ['NaN در موقعیت', good.map((v, i) => i === 0 ? NaN : v), [0, 1, 2], 'a vertex at NaN: the triangle usually vanishes ⚠'], ['نرمال به طول ۲', good.map((v, i) => i === 5 ? 2 : v), [0, 1, 2], 'drawn, but lit too bright or too dark: no error at all'], ['۱۹ عدد در آرایه', good.slice(0, 19), [0, 1, 2], 'the last vertex is incomplete: undefined']];
+  let cur = 1; const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const check = (v, ix) => { const p = [], vc = Math.floor(v.length / 8); if (v.length % 8) p.push(`${v.length} vertex floats: not a multiple of 8.`); if (ix.length % 3) p.push(`${ix.length} indices: triangles need a multiple of 3.`);
+    const past = ix.filter(i => i >= vc).length; if (past) p.push(`${past} indices point past the last vertex (${vc} vertices).`); const bad = v.filter(x => !Number.isFinite(x)).length; if (bad) p.push(`${bad} vertex values are NaN or infinite.`);
+    let sk = 0; for (let i = 0; i < vc; i++) { const n = v.slice(i * 8 + 3, i * 8 + 6), s = n[0] + n[1] + n[2]; if (!Number.isNaN(s) && Math.abs(Math.hypot(...n) - 1) > .01) sk++; } if (sk) p.push(`${sk} normals are not unit length.`); return p; };
+  const draw = () => { const [, v, ix, gl] = cases[cur], p = check(v, ix); out.textContent = `vertices: ${Math.floor(v.length / 8)}   indices: [${ix.join(', ')}]\n\nMeshValidator.Check:\n${p.length ? p.map(s => '  ✗ ' + s).join('\n') : '  ✓ no problems'}\n\nwhat OpenGL does: ${gl}\n(GL.GetError: ${cur === 4 ? 'NO_ERROR' : cur === 0 ? 'NO_ERROR' : 'usually NO_ERROR too ⚠'})`; };
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: آزمایشگاه MeshValidator'), hint('یک مش یک‌مثلثی را خراب کن و ببین اعتبارسنج چه می‌گوید، و OpenGL (که ساکت می‌ماند) چه می‌کند.'));
+  box.append(selectRow('خرابی', cases.map(c => c[0]), v => { cur = v; draw(); }, cur), out); draw(); return box;
+};
+W.guess52a = () => guessWidget('خروجی را حدس بزن', 'shader.SetFloat("uHieght", 2f); // typo: the shader declares uHeight\nvar error = GL.GetError();', 'چه می‌شود؟', ['<code>NoError</code>؛ مقدار بی‌صدا نادیده گرفته می‌شود (مکان <code>-1</code>)', '<code>InvalidValue</code>', 'استثنای C# با نام uniform'], 0, 'مستند Khronos (<code>glUniform</code>): «If location is equal to -1, the data passed in will be silently ignored». پس <code>GetError</code> هم کمک نمی‌کند؛ برای همین <code>ShaderProgram.Location</code> در Debug هشدار می‌نویسد.');
+W.guess52b = () => guessWidget('خروجی را حدس بزن', '[Conditional("DEBUG")]\npublic static void Errors(string where) { ... }\n\nGlCheck.Errors(ExpensiveDescription()); // in a Release build', 'در ساخت Release چه می‌شود؟', ['فراخوانی، با ارزیابی آرگومان‌هایش، حذف می‌شود (خود متد در IL می‌ماند)', 'فراخوانی می‌شود ولی متد بی‌کار برمی‌گردد', 'خطای کامپایل'], 0, 'مشخصات C#: اگر نماد تعریف نشده باشد، «فراخوانی (شامل ارزیابی گیرنده و پارامترها) حذف می‌شود». مهم: نماد <code>DEBUG</code> در پروژه‌ی <b>فراخواننده</b> (<code>MainWindow</code>) سنجیده می‌شود، نه جایی که متد تعریف شده.');
 
 /* L36: a tiny model of GraphFile.Read (version 1) */
 const NT36 = { Number: { i: [], o: 'N' }, Add: { i: 'NN', o: 'N' }, Multiply: { i: 'NN', o: 'N' }, Output: { i: 'NN', o: '' }, Vector: { i: 'NNN', o: 'V' }, Length: { i: 'V', o: 'N' } };

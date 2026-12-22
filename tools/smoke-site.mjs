@@ -11,7 +11,7 @@ const errs=[]; const mk=async(w,h,scheme='dark')=>{const c=await b.newContext({v
 let p = await mk(1440,900);
 await p.goto(url+'#/home'); await p.addStyleTag({content:'html{scroll-behavior:auto!important}'});
 const rows=[];
-for (let n=1;n<=43;n++){
+for (let n=1;n<=52;n++){
   await p.goto(url+'#/lesson/'+n); await p.waitForTimeout(120);
   const r = await p.evaluate(async()=>{
     const secs=document.querySelectorAll('#app .sec').length, widgets=document.querySelectorAll('#app .widget').length, pre=document.querySelectorAll('#app pre').length;
