@@ -3,6 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:graph="clr-namespace:TreeMaker.Graph;assembly=TreeMaker.Core">
 
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </UserControl.Resources>
+
     <!-- DataContext is inherited: it is the GraphViewModel (the window sets it). -->
     <DockPanel>
     <TextBlock DockPanel.Dock="Bottom" Margin="8,4" Text="{Binding Status}" Foreground="{DynamicResource Brush.Muted}" />
@@ -41,7 +45,7 @@
                         <Border Width="{x:Static graph:GraphGeometry.NodeWidth}" Background="{DynamicResource Brush.Node}" CornerRadius="4">
                             <StackPanel>
                                 <!-- A Thumb reports DragDelta and captures the mouse by itself: no manual capture needed. -->
-                                <Thumb Height="{x:Static graph:GraphGeometry.HeaderHeight}" Cursor="SizeAll" DragDelta="OnNodeDragDelta">
+                                <Thumb Height="{x:Static graph:GraphGeometry.HeaderHeight}" Cursor="SizeAll" DragDelta="OnNodeDragDelta" DragCompleted="OnGestureCompleted">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
                                             <Border CornerRadius="4,4,0,0" Background="{DynamicResource Brush.NodeHeader}">
@@ -56,6 +60,11 @@
                                         <ColumnDefinition />
                                         <ColumnDefinition />
                                     </Grid.ColumnDefinitions>
+                                    <!-- A Number node has no inputs, so the left cell of its only row is free: the slider lives there and the node keeps its height. -->
+                                    <Slider Minimum="0" Maximum="100" Margin="8,0,4,0" VerticalAlignment="Top" Height="{x:Static graph:GraphGeometry.RowHeight}"
+                                            Visibility="{Binding IsNumber, Converter={StaticResource BoolToVis}}"
+                                            Value="{Binding Value, Mode=OneWay}" ValueChanged="OnSliderChanged"
+                                            Thumb.DragCompleted="OnGestureCompleted" LostKeyboardFocus="OnGestureCompleted" />
                                     <!-- A port row is exactly RowHeight tall; the ellipse centre sits on the node edge = the anchor. -->
                                     <ItemsControl ItemsSource="{Binding Inputs}">
                                         <ItemsControl.ItemTemplate>

@@ -16,7 +16,15 @@ public partial class GraphView : UserControl
 
     private void OnNodeDragDelta(object sender, DragDeltaEventArgs e)
     {
-        if (((FrameworkElement)sender).DataContext is NodeViewModel node) node.MoveBy(e.HorizontalChange, e.VerticalChange);
+        if (((FrameworkElement)sender).DataContext is NodeViewModel node) Vm.MoveNode(node, e.HorizontalChange, e.VerticalChange);
+    }
+
+    private void OnGestureCompleted(object sender, RoutedEventArgs e) => Vm.EndGesture(); // mouse released or focus left: close the gesture
+
+    private void OnSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (sender is not Slider { DataContext: NodeViewModel node } slider) return;
+        if (slider.IsMouseCaptureWithin || slider.IsKeyboardFocusWithin) Vm.SetValue(node, e.NewValue); // only the user's own moves, not binding updates
     }
 
     private void OnPortMouseDown(object sender, MouseButtonEventArgs e)

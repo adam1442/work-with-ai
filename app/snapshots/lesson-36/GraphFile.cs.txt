@@ -1,0 +1,64 @@
+using System.Text.Json;
+using TreeMaker.Graph;
+
+namespace TreeMaker.Persistence;
+
+// The file's shape. Plain data with names a human can read; NOT the model's own types (those hold lambdas).
+public sealed record NodeDto(int Id, string Type, double Value, double X, double Y);
+public sealed record EdgeDto(int From, int FromPort, int To, int ToPort);
+public sealed record GraphDocument(int Version, List<NodeDto> Nodes, List<EdgeDto> Edges);
+
+/// <summary>What reading a file gives back: a graph with its places, or the reason it could not be read.</summary>
+public sealed record LoadResult(NodeGraph? Graph, IReadOnlyDictionary<int, Point2> Places, string? Error)
+{
+    public static LoadResult Fail(string error) => new(null, new Dictionary<int, Point2>(), error);
+}
+
+/// <summary>Graph &lt;-&gt; JSON text. Pure: no files, so it tests on any OS. Added in lesson 36.</summary>
+public static class GraphFile
+{
+    public const int CurrentVersion = 1;
+
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,        // a diff in git stays readable
+        RespectNullableAnnotations = true, // "nodes": null is an error, not a surprise later
+        RespectRequiredConstructorParameters = true, // a missing constructor argument is an error too
+    };
+
+    public static string Write(NodeGraph graph, IReadOnlyDictionary<int, Point2> places)
+    {
+        var nodes = graph.Nodes.Select(n => new NodeDto(n.Id, n.Type.Name, n.Value, places[n.Id].X, places[n.Id].Y)).ToList();
+        var edges = graph.Edges.Select(e => new EdgeDto(e.FromNode, e.FromPort, e.ToNode, e.ToPort)).ToList();
+        return JsonSerializer.Serialize(new GraphDocument(CurrentVersion, nodes, edges), Options);
+    }
+
+    public static LoadResult Read(string json)
+    {
+        GraphDocument? doc;
+        try { doc = JsonSerializer.Deserialize<GraphDocument>(json, Options); }
+        catch (JsonException e) { return LoadResult.Fail($"Not a graph file: {e.Message}"); } // a bad file is expected, not a crash
+        if (doc is null) return LoadResult.Fail("The file is empty.");
+        if (doc.Version != CurrentVersion) return LoadResult.Fail($"Unknown file version {doc.Version}.");
+        return Build(doc);
+    }
+
+    private static LoadResult Build(GraphDocument doc)
+    {
+        var graph = new NodeGraph();
+        var places = new Dictionary<int, Point2>();
+        foreach (var n in doc.Nodes)
+        {
+            var type = NodeTypes.All.FirstOrDefault(t => t.Name == n.Type);
+            if (type is null) return LoadResult.Fail($"Unknown node type '{n.Type}'.");
+            if (!graph.Restore(new Node(n.Id, type, n.Value))) return LoadResult.Fail($"Node id {n.Id} is invalid or repeated.");
+            places[n.Id] = new Point2(n.X, n.Y);
+        }
+        foreach (var e in doc.Edges)
+        {
+            var result = graph.Connect(e.From, e.FromPort, e.To, e.ToPort); // the same guardian as the editor: a hand-edited file cannot smuggle in a cycle
+            if (result != ConnectResult.Ok) return LoadResult.Fail($"Wire {e.From} -> {e.To}: {ConnectMessages.Describe(result)}");
+        }
+        return new LoadResult(graph, places, null);
+    }
+}

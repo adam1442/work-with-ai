@@ -1,0 +1,57 @@
+namespace TreeMaker.Undo;
+
+/// <summary>One reversible action. Do and Undo must be exact opposites. Added in lesson 34.</summary>
+public interface IUndoable
+{
+    string Name { get; }
+    void Do();
+    void Undo();
+}
+
+/// <summary>The smallest command: a name and two lambdas.</summary>
+public sealed class UndoableCommand(string name, Action @do, Action undo) : IUndoable
+{
+    public string Name { get; } = name;
+    public void Do() => @do();
+    public void Undo() => undo();
+}
+
+/// <summary>Two stacks: what can be undone, and what was undone (so it can be redone).</summary>
+public sealed class UndoStack
+{
+    private readonly Stack<IUndoable> _done = new();
+    private readonly Stack<IUndoable> _undone = new();
+
+    public event EventHandler? Changed; // buttons listen to this to enable or disable themselves
+
+    public bool CanUndo => _done.Count > 0;
+    public bool CanRedo => _undone.Count > 0;
+    public string? UndoName => _done.TryPeek(out var c) ? c.Name : null;
+    public string? RedoName => _undone.TryPeek(out var c) ? c.Name : null;
+
+    public void Execute(IUndoable command)
+    {
+        command.Do();       // first: if Do throws, the stacks have not changed
+        _done.Push(command);
+        _undone.Clear();    // a new action ends the old "future"
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public bool Undo()
+    {
+        if (!_done.TryPop(out var command)) return false;
+        command.Undo();
+        _undone.Push(command);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    public bool Redo()
+    {
+        if (!_undone.TryPop(out var command)) return false;
+        command.Do();
+        _done.Push(command);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+}

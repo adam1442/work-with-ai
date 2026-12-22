@@ -7287,6 +7287,870 @@ public void ThreeFourZero_HasLengthFive()
     ['Explore union types in C# — آموزش (boxing و نسخه‌ی دستی) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/tutorials/unions', 'ok'],
     ['What\'s new in .NET 11: C# 15 پیش‌فرض برای net11.0 است؛ پشتیبانی <code>System.Text.Json</code> از union (بررسی نشده) — .NET Blog', 'https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/', 'warn']
   ]
+},
+
+{
+  id: 34, title: `Undo/Redo با الگوی Command`, minutes: 22, safeAfter: 3,
+  hook: `ویرایشگر گراف حالا سیم می‌کشد و پاک می‌کند، و هر اشتباهی یعنی «دوباره از اول». کاربر انتظار Ctrl+Z دارد. امروز یک عمل را به <b>شیء</b> تبدیل می‌کنیم که می‌داند چطور انجام شود و چطور برگردد. در دمو ببین دو پشته چطور کار می‌کنند، و چرا یک عمل تازه «آینده» را پاک می‌کند.`,
+  hookWidget: 'undoSim',
+  recap: `درس ۳۳ را مرور کن: ۱) <code>PortValue</code> یک union است و <code>default</code> آن «خالی» است. ۲) تست قرارداد روی همه‌ی نوع‌ها، فراموشی را به تست می‌دهد. <details><summary>و از درس ۸ (مهم)</summary>آن‌جا «Command» یعنی <code>RelayCommand</code>: چیزی که دکمه صدا می‌زند. امروز «Command» یعنی <b>یک کار قابل‌برگشت</b>. نام یکی است، نقش دو تا؛ این دو را قاطی نکن.</details>`,
+  steps: [
+    {
+      title: `مسئله: چطور یک کار را برگردانیم؟`, minutes: 6,
+      problem: `کاربر سیمی وصل می‌کند. اگر Ctrl+Z بزند باید سیم برود. اگر بعد Ctrl+Y بزند باید برگردد. این را چطور بسازیم؟`,
+      options: [
+        `<b>عکس از کل وضعیت (Memento):</b> قبل از هر کار یک نسخه از کل گراف نگه دار. ساده است؛ ولی حالت ما دو تکه است (مدل <i>و</i> ViewModel با مختصات) و هر نسخه همه چیز را کپی می‌کند.`,
+        `<b>هر عمل، ضدِ خودش را بداند (Command):</b> «سیم را اضافه کن» ↔ «همان سیم را بردار». کم‌حافظه و دقیق؛ ولی باید برای هر عمل دو سمت را درست بنویسی.`,
+        `<b>همه‌ی کارها را از اول دوباره اجرا کن:</b> ذخیره‌ی فهرست کارها کافی است؛ ولی کند می‌شود و هر کار باید تکرارپذیر باشد.`
+      ],
+      choice: `گزینه‌ی دوم. این الگوی <b>Command</b> است. هزینه‌اش: اگر <code>Do</code> و <code>Undo</code> دقیقاً ضدِ هم نباشند، خطا بی‌صدا جمع می‌شود. برای همین تست خواهیم نوشت که «هر کار، Undo شود، به وضعیت قبل برگردد».`,
+      code: [
+        { file: 'UndoStack.cs', place: `فایل تازه: app/TreeMaker.Core/Undo/UndoStack.cs`, src: dd(`
+public interface IUndoable
+{
+    string Name { get; }
+    void Do();
+    void Undo();
+}`), why: `یک کار قابل‌برگشت: نام (برای «Undone: Connect»)، انجام، و برگرداندن.` },
+        { file: 'UndoStack.cs', place: `همان فایل، زیر اینترفیس`, src: dd(`
+public sealed class UndoableCommand(string name, Action @do, Action undo) : IUndoable
+{
+    public string Name { get; } = name;
+    public void Do() => @do();
+    public void Undo() => undo();
+}`), why: `کوچک‌ترین Command: یک نام و دو lambda. برای عمل‌های ساده کافی است؛ در درس ۳۵ کلاس‌های حالت‌دار می‌آیند.` }
+      ],
+      see: `build سبز؛ هنوز کسی از آن استفاده نمی‌کند.`,
+      errors: [`<code>Action @do</code>: <code>do</code> کلیدواژه است و <code>@</code> فقط اجازه‌ی استفاده از آن به‌عنوان نام را می‌دهد.`],
+      widgets: []
+    },
+    {
+      title: `دو پشته: Execute، Undo، Redo`, minutes: 6,
+      problem: `Undo باید «آخرین کار» را برگرداند و Redo باید «آخرین کارِ برگردانده‌شده» را دوباره انجام دهد. چه ساختاری؟`,
+      options: [
+        `<b>یک فهرست و یک شماره‌ی «کجا هستیم»:</b> کار می‌کند؛ ولی «برش دادن آینده» موقع عمل تازه را باید خودت یادت بماند.`,
+        `<b>دو پشته (<code>Stack</code>):</b> «انجام‌شده‌ها» و «برگردانده‌شده‌ها». آخرین‌وارد = اولین‌خارج، دقیقاً همان رفتاری که می‌خواهیم.`
+      ],
+      choice: `دو پشته. دو قاعده‌ی مهم: (۱) <code>Do</code> <b>اول</b> اجرا شود؛ اگر استثنا داد پشته‌ها دست نخورده بمانند. (۲) عمل تازه، پشته‌ی Redo را <b>خالی</b> می‌کند (آینده‌ی قبلی دیگر با واقعیت جور نیست).`,
+      code: [
+        { file: 'UndoStack.cs', place: `فایل: UndoStack.cs، کلاس <code>UndoStack</code>`, src: dd(`
+private readonly Stack<IUndoable> _done = new();
+private readonly Stack<IUndoable> _undone = new();
+public event EventHandler? Changed; // buttons listen to this to enable or disable themselves`),
+          why: `<code>Changed</code>: دکمه‌های Undo/Redo باید بدانند چه زمانی فعال یا غیرفعال شوند.` },
+        { file: 'UndoStack.cs', place: `همان کلاس`, src: dd(`
+public void Execute(IUndoable command)
+{
+    command.Do();       // first: if Do throws, the stacks have not changed
+    _done.Push(command);
+    _undone.Clear();    // a new action ends the old "future"
+    Changed?.Invoke(this, EventArgs.Empty);
+}`), why: `ترتیب خط‌ها معنا دارد؛ در ویجت زیر امتحان کن.` },
+        { file: 'UndoStack.cs', place: `همان کلاس`, src: dd(`
+public bool Undo()
+{
+    if (!_done.TryPop(out var command)) return false;
+    command.Undo();
+    _undone.Push(command);
+    Changed?.Invoke(this, EventArgs.Empty);
+    return true;
+}`), why: `<code>TryPop</code> به‌جای <code>Pop</code>: پشته‌ی خالی استثنا نمی‌دهد، <code>false</code> می‌دهد. <code>Redo</code> قرینه‌ی همین است.` }
+      ],
+      see: `build سبز. تست‌های <code>UndoStackTests</code>: ۵ تست (ترتیب، پشته‌ی خالی، پایان آینده، استثنای <code>Do</code>، رویداد <code>Changed</code>). 🧪 جهش: خط <code>_undone.Clear()</code> را حذف کردم ← <code>ANewAction_EndsTheOldFuture</code> افتاد؛ <code>Push</code> را پیش از <code>Do</code> بردم ← <code>WhenDoThrows_NothingIsRecorded</code> افتاد.`,
+      errors: [
+        `<code>InvalidOperationException: Stack empty</code> ← <code>Pop</code> به‌جای <code>TryPop</code> گذاشته‌ای.`,
+        `Redo بعد از یک عمل تازه هنوز فعال است ← <code>_undone.Clear()</code> جا افتاده.`
+      ],
+      widgets: ['order34']
+    },
+    {
+      title: `اولین استفاده: Connect و Disconnect (اول بپرس، بعد اجرا کن)`, minutes: 8,
+      problem: `<code>TryConnect</code> الان مستقیم سیم می‌کشد. اگر قرار است Command باشد: سیمِ <i>ردشده</i> (مثلاً چرخه) نباید در تاریخچه بیاید، چون Undoِ آن معنا ندارد. ولی <code>Connect</code> هم می‌پرسد هم اضافه می‌کند. چه کنیم؟`,
+      options: [
+        `<b>اول <code>Connect</code> را صدا بزن، اگر Ok بود به پشته بده:</b> ولی آن‌وقت <code>Do</code> قبلاً اجرا شده و Redo باید دوباره Connect بزند؛ دو مسیر برای یک کار.`,
+        `<b>اگر نشد، استثنا بینداز از <code>Do</code>:</b> «رد شدن سیم» خطای عادی کاربر است، نه استثنا (قاعده‌ی درس ۲۹).`,
+        `<b>سؤال را از تغییر جدا کن:</b> <code>Check</code> فقط جواب می‌دهد؛ <code>Connect</code> از <code>Check</code> استفاده می‌کند و اضافه می‌کند. ViewModel اول <code>Check</code> را می‌پرسد.`
+      ],
+      choice: `گزینه‌ی سوم (جداکردن پرسش از دستور). هزینه: <code>Sort</code> دو بار اجرا می‌شود (یک‌بار در <code>Check</code> و یک‌بار در <code>Connect</code>)؛ برای گراف‌های کوچک ناچیز است (⚠ برای گراف بزرگ اندازه نگرفته‌ام). یک نگهبان هم می‌گذاریم: اگر بازپخش یک سیم شکست خورد، <b>بلند</b> بگوید؛ یعنی تاریخچه و مدل ناهماهنگ شده‌اند.`,
+      code: [
+        { file: 'NodeGraph.cs', place: `فایل: app/TreeMaker.Core/Graph/NodeGraph.cs، جای <code>Connect</code>`, src: dd(`
+public ConnectResult Connect(int fromNode, int fromPort, int toNode, int toPort)
+{
+    var result = Check(fromNode, fromPort, toNode, toPort);
+    if (result == ConnectResult.Ok) _edges.Add(new Edge(fromNode, fromPort, toNode, toPort));
+    return result;
+}`), why: `بدنه‌ی قبلی <code>Connect</code> (همه‌ی if‌ها) بدون تغییر به متد <code>Check</code> رفت؛ فقط خط آخر (<code>Add</code>) ماند.` },
+        { file: 'GraphViewModels.cs', place: `فایل: GraphViewModels.cs، کلاس <code>GraphViewModel</code>، جای <code>TryConnect</code>`, src: dd(`
+public bool TryConnect(PortViewModel a, PortViewModel b)
+{
+    if (a.IsInput == b.IsInput) { Status = ConnectMessages.SameSide; return false; }
+    var (from, to) = a.IsInput ? (b, a) : (a, b); // the user may drag in either direction
+    var result = _graph.Check(from.Node.Id, from.Index, to.Node.Id, to.Index); // ask first: nothing changes yet
+    Status = ConnectMessages.Describe(result);
+    if (result != ConnectResult.Ok) return false; // a refused wire is not an action: nothing to undo
+    _history.Execute(new UndoableCommand("Connect", () => AddWire(from, to), () => RemoveWire(from, to)));
+    return true;
+}`), why: `ViewModel اول می‌پرسد؛ فقط وقتی جواب Ok است یک Command می‌سازد. دو lambda: انجام و ضدِ آن.` },
+        { file: 'GraphViewModels.cs', place: `همان کلاس، دو متد خصوصی تازه`, src: dd(`
+private void AddWire(PortViewModel from, PortViewModel to) // the one place that adds a wire to model AND view
+{
+    var result = _graph.Connect(from.Node.Id, from.Index, to.Node.Id, to.Index);
+    if (result != ConnectResult.Ok) throw new InvalidOperationException($"Replaying a wire failed: {result}."); // history and model disagree: a bug
+    Edges.Add(new EdgeViewModel(from, to));
+}`), why: `یک جا که هم مدل و هم نما را عوض می‌کند. <code>RemoveWire</code> قرینه‌اش است. <code>Disconnect</code> همین دو را <i>برعکس</i> به Command می‌دهد.` }
+      ],
+      see: `build سبز و <b>۱۸۲ تست</b> (۱۷۲ + ۱۰). تست تصادفی <code>ManyRandomGestures…</code>: ۶۰ سیم‌کشی و پاک‌کردن با <code>SeededRandom</code>؛ بعد همه Undo می‌شوند و در هر قدم مدل و نما هم‌خوان‌اند؛ بعد همه Redo می‌شوند. (محافظ «<code>done &gt; 5</code>» تا تست بی‌اثر نشود.) 🧪 جهش: شرط <code>if (result != Ok) return false</code> را برداشتم ← سه تست افتاد.`,
+      errors: [
+        `<code>Replaying a wire failed: InputTaken</code> ← کسی بیرون از Command گراف را عوض کرده؛ تاریخچه دیگر درست نیست.`,
+        `Undo یک سیم را از مدل برمی‌دارد ولی در نما می‌ماند ← <code>RemoveWire</code> فقط یکی از دو جا را عوض کرده.`
+      ],
+      widgets: ['guess34a']
+    },
+    {
+      title: `دکمه‌ها و Ctrl+Z`, minutes: 4,
+      problem: `منطق آماده است؛ کاربر باید بتواند آن را صدا بزند و دکمه وقتی کاری نیست خاموش باشد.`,
+      options: [
+        `<b>دو متد معمولی و کدنویسی دستی فعال/غیرفعال:</b> هر بار که پشته عوض شد یادت باشد دکمه را خاموش کنی.`,
+        `<b><code>[RelayCommand(CanExecute = …)]</code> + رویداد <code>Changed</code>:</b> دکمه و <code>KeyBinding</code> هر دو به یک Command وصل‌اند و خودشان خاموش می‌شوند.`
+      ],
+      choice: `گزینه‌ی دوم؛ همان <code>RelayCommand</code> درس ۸ (نقش «دکمه صدا می‌زند»). <code>Changed</code> به <code>NotifyCanExecuteChanged</code> وصل می‌شود.`,
+      code: [
+        { file: 'GraphViewModels.cs', place: `کلاس <code>GraphViewModel</code>`, src: dd(`
+[RelayCommand(CanExecute = nameof(CanUndo))]
+private void Undo()
+{
+    string? name = _history.UndoName;
+    if (_history.Undo()) Status = $"Undone: {name}";
+}`), why: `<code>UndoCommand</code> (و قرینه‌اش <code>RedoCommand</code>) تولید می‌شود. نام را پیش از Undo می‌گیریم، چون بعدش دیگر روی پشته نیست.` },
+        { file: 'GraphViewModels.cs', place: `سازنده‌ی <code>GraphViewModel</code>`, src: dd(`
+_history.Changed += (_, _) => { UndoCommand.NotifyCanExecuteChanged(); RedoCommand.NotifyCanExecuteChanged(); };`),
+          why: `هر تغییر پشته ← دکمه‌ها دوباره می‌پرسند «فعال باشم؟».` },
+        { file: 'GraphWindow.xaml', place: `داخل <code>Window</code>`, src: dd(`
+<Window.InputBindings>
+    <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
+    <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}" />
+</Window.InputBindings>`), why: `Ctrl+Z و Ctrl+Y همان Commandِ دکمه‌ها هستند؛ Command خاموش یعنی میان‌بُر هم خاموش.` }
+      ],
+      see: `build سبز (<code>dotnet build app/TreeMaker/TreeMaker.csproj -p:EnableWindowsTargeting=true</code> روی لینوکس: ۰ هشدار). ⚠ <b>اجرا روی ویندوز دیده نشد:</b> این‌که <code>KeyBinding</code> در پنجره‌ای که <code>DataContext</code> را در کد می‌گیرد کار کند، و ظاهر دکمه‌ها. اگر Ctrl+Z کار نکرد، اول دکمه را امتحان کن.`,
+      errors: [
+        `Ctrl+Z هیچ‌کاری نمی‌کند ولی دکمه کار می‌کند ← ⚠ <code>DataContext</code> پنجره هنوز <code>null</code> است هنگام ساخت <code>KeyBinding</code>؛ کنسول Output را برای خطای Binding ببین.`,
+        `دکمه همیشه خاموش است ← <code>Changed</code> به <code>NotifyCanExecuteChanged</code> وصل نشده.`
+      ],
+      widgets: [], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: بعد از Undo، ورودی آزاد است`,
+    task: `تستی بنویس که ثابت کند: بعد از <code>Connect</code> و <code>Undo</code>، همان ورودی دوباره آزاد است (<code>Check</code> می‌گوید <code>Ok</code>) و بعد از <code>Redo</code> پر است (<code>InputTaken</code>).`,
+    hints: [
+      `از <code>Fresh</code>-مانند: یک <code>NodeGraph</code> با یک <code>Number</code> و یک <code>Add</code>؛ <code>new GraphViewModel(g)</code>.`,
+      `<code>vm.TryConnect(...)</code> بعد <code>vm.UndoCommand.Execute(null)</code> و <code>g.Check(1, 0, 2, 0)</code>.`,
+      `بعد <code>vm.RedoCommand.Execute(null)</code> و دوباره <code>Check</code>.`
+    ],
+    answerFile: 'GraphUndoTests.cs',
+    answer: dd(`
+[Fact]
+public void UndoFreesTheInput_RedoTakesItAgain()
+{
+    var g = new NodeGraph();
+    g.AddNode(NodeTypes.Number, 1);
+    g.AddNode(NodeTypes.Add);
+    var vm = new GraphViewModel(g);
+    vm.TryConnect(vm.Nodes[0].Outputs[0], vm.Nodes[1].Inputs[0]);
+    vm.UndoCommand.Execute(null);
+    Assert.Equal(ConnectResult.Ok, g.Check(1, 0, 2, 0));
+    vm.RedoCommand.Execute(null);
+    Assert.Equal(ConnectResult.InputTaken, g.Check(1, 0, 2, 0));
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.`
+  },
+  quiz: [
+    { q: `چرا در <code>Execute</code> اول <code>command.Do()</code> می‌آید و بعد <code>Push</code>؟`, o: [`اگر <code>Do</code> استثنا بدهد، کاری که اجرا نشده در تاریخچه نمی‌ماند`, `چون <code>Push</code> کند است`, `چون پشته باید خالی باشد`], a: 0, e: `ثبتِ کاری که نشده، Undoِ بی‌معنا می‌سازد. تست <code>WhenDoThrows_NothingIsRecorded</code> همین را نگه می‌دارد.` },
+    { q: `چرا <code>TryConnect</code> سیمِ ردشده را به <code>Execute</code> نمی‌دهد؟`, o: [`چون ردشدن یک «کار» نیست؛ چیزی عوض نشده که بشود برگرداند`, `چون <code>Execute</code> فقط یک‌بار صدا زده می‌شود`, `چون Command نمی‌تواند <code>false</code> برگرداند`], a: 0, e: `تاریخچه فقط تغییرهای واقعی را نگه می‌دارد. همان وقتی که کاربر اشتباه می‌کند نباید یک Undo بی‌اثر روی پشته بنشیند.` },
+    { q: `Undo، Redo را دو بار برگرداند و بعد کاربر یک سیم تازه کشید. Redo چه می‌شود؟`, o: [`خاموش (پشته‌ی Redo خالی شد)`, `همچنان فعال و دو کار را برمی‌گرداند`, `فقط آخرین کار را برمی‌گرداند`], a: 0, e: `آینده‌ی قبلی با وضعیت تازه جور نیست؛ مثل git که بعد از commit روی شاخه‌ی قدیمی، commitهای «جلو» را گم می‌کنی.` }
+  ],
+  summary: [
+    `<b>Command = عملِ قابل‌برگشت:</b> <code>Do</code> و <code>Undo</code> ضدِ هم‌اند، با نام برای پیام.`,
+    `<b>دو پشته:</b> <code>Execute</code> (اول <code>Do</code>، بعد ثبت، Redo خالی)، <code>Undo</code>، <code>Redo</code>.`,
+    `<b>اول بپرس، بعد اجرا کن:</b> <code>Check</code> جدا از <code>Connect</code>؛ سیم ردشده تاریخچه نمی‌سازد.`,
+    `<b>نام تکراری، نقش دیگر:</b> Command درس ۸ دکمه را صدا می‌زند؛ Command امروز کار را برمی‌گرداند. هر دو در Undo می‌آیند.`
+  ],
+  next: `درس ۳۵: جابه‌جایی نود و اسلایدر. هر <code>DragDelta</code> اگر یک Command شود، یک کشیدن ۲۰۰ مرحله Undo می‌شود! باید حرکت‌های پیاپی یک ژست را در <b>یک</b> Command ادغام کنیم.`,
+  commit: `lesson-34: undo/redo with the Command pattern (IUndoable, UndoStack, Check before Connect, UndoCommand/RedoCommand, Ctrl+Z), 182 tests`,
+  tag: 'lesson-34-done',
+  verify: [['ok', `✅ build ۰ خطا/۰ هشدار (Core، Tests و برنامه‌ی WPF با <code>EnableWindowsTargeting</code>)؛ ۱۸۲ تست سبز؛ SDK ‏11.0.101`], ['ok', `✅ سه جهش (<code>Clear</code>، ترتیب <code>Do</code>/<code>Push</code>، شرط ردشدن) ← تست مربوط افتاد`], ['ok', `✅ <code>[RelayCommand]</code> و <code>CanExecute</code> در مستندات Community Toolkit خوانده شد`], ['warn', `⚠ <code>KeyBinding</code> و دکمه‌ها روی ویندوز اجرا نشد`], ['warn', `⚠ هزینه‌ی دوبار <code>Sort</code> (در <code>Check</code> و <code>Connect</code>) برای گراف بزرگ اندازه‌گیری نشد`]],
+  sources: [
+    [`RelayCommand attribute، <code>CanExecute</code> و دستور async — Community Toolkits (Microsoft Learn)`, `https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/relaycommand`, 'ok'],
+    [`Stack&lt;T&gt;.TryPop / TryPeek — Microsoft Learn (⚠ صفحه در این اجرا باز نشد؛ رفتار را با تست خودم دیدم)`, `https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.stack-1.trypop`, 'warn'],
+    [`KeyBinding کلاس — Microsoft Learn (⚠ باز نشد)`, `https://learn.microsoft.com/en-us/dotnet/api/system.windows.input.keybinding`, 'warn']
+  ]
+},
+
+{
+  id: 35, title: `ادغام تغییرهای پیاپی: کشیدن و اسلایدر`, minutes: 22, safeAfter: 3,
+  hook: `یک کشیدنِ ساده‌ی نود، چند ده رویداد <code>DragDelta</code> می‌فرستد. اگر هر رویداد یک Command باشد، کاربر برای برگرداندن یک کشیدن باید ۵۰ بار Ctrl+Z بزند. در دمو اسلایدر را بکش و تاریخچه را ببین؛ بعد ادغام را روشن کن.`,
+  hookWidget: 'mergeSim',
+  recap: `درس ۳۴ را مرور کن: ۱) <code>Execute</code> اول <code>Do</code> را اجرا می‌کند و بعد ثبت. ۲) عمل تازه Redo را خالی می‌کند. ۳) <code>Check</code> پیش از <code>Connect</code>. <details><summary>و از درس ۳۲</summary>ژست ← <code>Thumb</code> رویدادها را می‌فرستد و ViewModel تصمیم می‌گیرد؛ این‌جا هم View فقط «ژست تمام شد» را خبر می‌دهد.</details>`,
+  steps: [
+    {
+      title: `مسئله: یک کشیدن = یک Undo`, minutes: 7,
+      problem: `<code>MoveBy</code> برای هر <code>DragDelta</code> صدا زده می‌شود. چه چیزی «یک کار» است؟`,
+      options: [
+        `<b>هر رویداد یک Command:</b> ساده؛ ولی تاریخچه پر از قدم‌های ریز می‌شود و Undo ناامیدکننده.`,
+        `<b>با زمان:</b> رویدادهای نزدیک (مثلاً کمتر از ۰٫۵ ثانیه) ادغام شوند. کار می‌کند؛ ولی به ساعت وابسته است و تست‌اش سخت‌تر (⚠ آزموده نشد).`,
+        `<b>با ژست:</b> View می‌گوید «موس رها شد»؛ تا آن موقع رویدادهای هم‌نوع در یک Command جمع می‌شوند.`
+      ],
+      choice: `گزینه‌ی سوم: ادغام با <b>مرز ژست</b>؛ قطعی و بی‌ساعت. دو چیز لازم است: (۱) هر Command بتواند بگوید «می‌توانم بعدی را در خودم بلعم؟» (<code>TryMerge</code>)؛ (۲) پشته بتواند بگوید «تا این‌جا بود» (<code>Seal</code>). یک نکته‌ی طراحی: بعد از <code>Undo</code> و <code>Redo</code> هم باید «بسته» شود، وگرنه عمل بعدی در Commandی ادغام می‌شود که دیگر انتهای تاریخچه نیست.`,
+      code: [
+        { file: 'UndoStack.cs', place: `فایل: app/TreeMaker.Core/Undo/UndoStack.cs، داخل <code>IUndoable</code>`, src: dd(`
+bool TryMerge(IUndoable next) => false; // lesson 35: "can I absorb the next command?"; most commands say no`),
+          why: `<b>متد پیش‌فرض اینترفیس</b> (قابلیت C#): <code>UndoableCommand</code> درس ۳۴ بدون هیچ تغییری همان «نه» را می‌گیرد.` },
+        { file: 'UndoStack.cs', place: `کلاس <code>UndoStack</code>`, src: dd(`
+private bool _sealed; // true: the newest command is closed, the next one must not merge into it`), why: `پرچم «آخرین Command بسته است».` },
+        { file: 'UndoStack.cs', place: `جای <code>Execute</code>`, src: dd(`
+command.Do();       // first: if Do throws, the stacks have not changed
+bool merged = !_sealed && _done.TryPeek(out var top) && top.TryMerge(command);
+if (!merged) _done.Push(command);
+_sealed = false;    // the newest command is open: a following step of the same gesture may merge into it
+_undone.Clear();    // a new action ends the old "future"`),
+          why: `<code>Do</code> همچنان اول می‌آید (نود واقعاً حرکت می‌کند). بعد یا ادغام می‌شود یا ثبت. <code>Seal()</code> فقط <code>_sealed = true</code> می‌گذارد.` }
+      ],
+      see: `build سبز و تست‌های قبلی سبز. <b>اگر <code>_sealed = true</code> را از <code>Undo</code> برداری:</b> تست <code>AfterAnUndo_TheNextEdit_NeverMergesIntoAnOlderCommand</code> می‌افتد.`,
+      errors: [`ادغام بین دو کشیدن جدا ← <code>Seal</code> بعد از رها شدن موس صدا زده نمی‌شود (قدم ۳).`],
+      widgets: []
+    },
+    {
+      title: `<code>PropertyEdit&lt;T&gt;</code>: وضعیت را نگه دار، نه تفاضل را`, minutes: 7,
+      problem: `Command حرکت چه چیزی را ذخیره کند: «۳ پیکسل به چپ» یا «از (۱۰،۱۰) به (۰،۱۰)»؟ مختصات از <code>MoveBy</code> به دیوار (۰) گیر می‌کند.`,
+      options: [
+        `<b>تفاضل (dx, dy):</b> کوچک و طبیعی؛ ولی اگر نود به دیوار خورده باشد، Undo آن را <i>بیش از اندازه</i> برمی‌گرداند (در ویجت ببین).`,
+        `<b>وضعیت قبل و بعد (مطلق):</b> Undo = «برو به وضعیت قبل»، که همیشه دقیق است. ادغام هم ساده: «شروعِ اولی، پایانِ آخری».`
+      ],
+      choice: `گزینه‌ی دوم. و چون اسلایدر هم همین شکل را دارد (قبل/بعد)، <b>یک</b> کلاس عمومی برای هر دو می‌نویسیم: <code>PropertyEdit&lt;T&gt;</code>: «چیزی را از مقدار قدیم به جدید ببر».`,
+      code: [
+        { file: 'PropertyEdit.cs', place: `فایل تازه: app/TreeMaker.Core/Undo/PropertyEdit.cs`, src: dd(`
+public sealed class PropertyEdit<T>(string name, object target, Action<T> set, T oldValue, T newValue) : IUndoable
+{
+    private readonly object _target = target;
+    private T _new = newValue; // moves forward with every merge; oldValue never does
+
+    public string Name { get; } = name;
+    public void Do() => set(_new);
+    public void Undo() => set(oldValue); // the value from BEFORE the whole gesture`),
+          why: `<code>set</code> کاری را که واقعاً باید انجام شود (عوض‌کردن مدل و نما) از بیرون می‌گیرد؛ این کلاس فقط «قبل و بعد» را می‌داند.` },
+        { file: 'PropertyEdit.cs', place: `همان کلاس`, src: dd(`
+public bool TryMerge(IUndoable next)
+{
+    if (next is not PropertyEdit<T> e || !ReferenceEquals(e._target, _target) || e.Name != Name) return false;
+    _new = e._new; // keep the start, take the end
+    return true;
+}`), why: `ادغام فقط برای <b>همان چیز</b> و <b>همان نوع ویرایش</b>. «شروع را نگه دار، پایان را بگیر».` }
+      ],
+      see: `build سبز. ۴ تست <code>UndoMergeTests</code> روی پشته: پنجاه ویرایش = یک Undo؛ <code>Seal</code> دو ژست را جدا می‌کند؛ هدف یا نام متفاوت ادغام نمی‌شود؛ ویرایش پس از Undo هرگز در Commandِ قدیمی نمی‌رود. 🧪 جهش: <code>_new = e._new</code> را حذف کردم ← دو تست افتاد؛ <code>Undo</code> را با <code>set(_new)</code> عوض کردم ← شش تست افتاد.`,
+      errors: [
+        `Undo نود را به جای «شروع ژست» به «یک قدم قبل» می‌برد ← <code>oldValue</code> هر بار عوض می‌شده؛ باید فقط <code>_new</code> جلو برود.`,
+        `ویرایش دو چیز متفاوت ادغام می‌شود ← مقایسه‌ی <code>_target</code> را با <code>ReferenceEquals</code> نگه دار، نه با نام.`
+      ],
+      widgets: ['clampSim']
+    },
+    {
+      title: `وصل‌کردن: <code>MoveNode</code>، <code>SetValue</code> و مرز ژست`, minutes: 8,
+      problem: `حالا ViewModel دو دروازه می‌خواهد (حرکت نود و تغییر مقدار) و View باید «ژست تمام شد» را خبر بدهد. نود <code>Number</code> هم باید اسلایدر داشته باشد.`,
+      options: [
+        `<b>View مستقیم <code>node.MoveBy</code> را صدا بزند:</b> همان که بود؛ تاریخچه از آن خبر ندارد.`,
+        `<b>View فقط رویداد را به ViewModel بدهد:</b> <code>MoveNode(node, dx, dy)</code>، <code>SetValue(node, v)</code> و <code>EndGesture()</code>. قاعده‌ها (دیوار، «بی‌تغییر = بی‌Command») در ViewModel می‌مانند و تست‌پذیرند.`
+      ],
+      choice: `گزینه‌ی دوم. دو تله‌ی واقعی: (۱) <code>Slider</code> هر بار که <b>خودمان</b> مقدارش را با Undo عوض کنیم هم <code>ValueChanged</code> می‌دهد (پژواک) ← <code>SetValue</code> مقدار برابر را نادیده می‌گیرد و View فقط تغییرهای کاربر را می‌فرستد (<code>IsMouseCaptureWithin</code> یا <code>IsKeyboardFocusWithin</code>). (۲) اسلایدر جای ورودیِ خالیِ نود <code>Number</code> می‌نشیند تا ارتفاع نود (و لنگر پورت‌ها) عوض نشود.`,
+      code: [
+        { file: 'GraphViewModels.cs', place: `کلاس <code>GraphViewModel</code>`, src: dd(`
+public void MoveNode(NodeViewModel node, double dx, double dy)
+{
+    var (from, to) = (new Point2(node.X, node.Y), node.Moved(dx, dy)); // absolute places, not the delta
+    if (to == from) return; // pushed against the corner: nothing happened, so nothing to undo
+    _history.Execute(new PropertyEdit<Point2>("Move node", node, node.PlaceAt, from, to));
+}`), why: `<code>Moved</code> همان قاعده‌ی دیوار است که <code>MoveBy</code> هم از آن استفاده می‌کند؛ یک جا نوشته شده.` },
+        { file: 'GraphViewModels.cs', place: `همان کلاس`, src: dd(`
+public void SetValue(NodeViewModel node, double value)
+{
+    if (!node.IsNumber || node.Value == value) return; // the Slider also reports changes WE make (Undo): ignore echoes
+    _history.Execute(new PropertyEdit<double>("Change value", node, v => ApplyValue(node, v), node.Value, value));
+}`), why: `<code>ApplyValue</code> هم مدل (<code>_graph.SetValue</code>) و هم نما را عوض می‌کند؛ <code>Caption</code> خودش به‌روز می‌شود.` },
+        { file: 'GraphView.xaml.cs', place: `کلاس <code>GraphView</code>`, src: dd(`
+private void OnGestureCompleted(object sender, RoutedEventArgs e) => Vm.EndGesture(); // mouse released or focus left: close the gesture
+
+private void OnSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+{
+    if (sender is not Slider { DataContext: NodeViewModel node } slider) return;
+    if (slider.IsMouseCaptureWithin || slider.IsKeyboardFocusWithin) Vm.SetValue(node, e.NewValue); // only the user's own moves, not binding updates
+}`), why: `View هیچ قاعده‌ای ندارد؛ فقط ترجمه می‌کند. در XAML: <code>DragCompleted</code> روی <code>Thumb</code> نود، و <code>Thumb.DragCompleted</code> و <code>LostKeyboardFocus</code> روی <code>Slider</code> به همین متد وصل‌اند.` }
+      ],
+      see: `build سبز و <b>۱۹۱ تست</b> (۱۸۲ + ۹). تست‌های ViewModel: کشیدنِ ۳۰ قدمی به دیوار = یک Undo که دقیقاً به (۱۰،۱۰) برمی‌گردد؛ فشار به گوشه چیزی ثبت نمی‌کند؛ ۲۰ قدم اسلایدر = یک Undo و <code>Caption</code> برمی‌گردد؛ پژواک و نود بدون مقدار نادیده گرفته می‌شوند؛ حرکت و ویرایش دو قدم جدا هستند. ⚠ <b>اسلایدر، <code>Thumb.DragCompleted</code> و پژواک روی ویندوز دیده نشد.</b>`,
+      errors: [
+        `اسلایدر مقدار مدل را بی‌دلیل عوض می‌کند وقتی فایلی با مقدار بیشتر از ۱۰۰ باز شود ← <code>Slider</code> مقدار را در بازه می‌برد و <code>ValueChanged</code> می‌دهد؛ برای همین فقط تغییر «با موس یا صفحه‌کلید روی خودش» را قبول می‌کنیم.`,
+        `Undo اسلایدر هیچ کاری نمی‌کند ← <code>Value="{Binding Value, Mode=OneWay}"</code> را <code>TwoWay</code> نکن؛ آن‌وقت پژواک و ادغام قاطی می‌شوند.`
+      ],
+      widgets: ['guess35a'], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: دو کشیدنِ پشت‌سرهم، دو Undo`,
+    task: `تستی بنویس که دو کشیدنِ جدا (با <code>EndGesture</code> بین‌شان) را روی یک نود شبیه‌سازی کند و ثابت کند دو بار Undo لازم است و بعد از اولی نود در انتهای <b>کشیدن اول</b> است.`,
+    hints: [
+      `نود را با <code>PlaceAt(new Point2(10, 10))</code> بگذار.`,
+      `ژست اول: چند بار <code>vm.MoveNode(node, 5, 0)</code>؛ بعد <code>vm.EndGesture()</code>. ژست دوم: چند بار <code>MoveNode(node, 0, 5)</code>.`,
+      `<code>UndoCommand.Execute(null)</code> یک‌بار ← <code>X</code> و <code>Y</code> پایان ژست اول؛ دوباره ← (۱۰،۱۰).`
+    ],
+    answerFile: 'UndoMergeTests.cs',
+    answer: dd(`
+[Fact]
+public void TwoDrags_AreTwoUndoSteps()
+{
+    var vm = new GraphViewModel(GraphSamples.Tree());
+    var node = vm.Nodes[0];
+    node.PlaceAt(new Point2(10, 10));
+    for (int i = 0; i < 4; i++) vm.MoveNode(node, 5, 0);
+    vm.EndGesture();
+    for (int i = 0; i < 4; i++) vm.MoveNode(node, 0, 5);
+    vm.UndoCommand.Execute(null);
+    Assert.Equal((30, 10), (node.X, node.Y));
+    vm.UndoCommand.Execute(null);
+    Assert.Equal((10, 10), (node.X, node.Y));
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.`
+  },
+  quiz: [
+    { q: `چرا <code>PropertyEdit</code> «قبل و بعد» را نگه می‌دارد و نه تفاضل را؟`, o: [`Undo باید دقیق باشد، حتی وقتی نود به دیوار خورده و واقعاً کمتر از تفاضل حرکت کرده`, `چون تفاضل در <code>double</code> جا نمی‌شود`, `چون ادغام با تفاضل ممکن نیست`], a: 0, e: `«وضعیت» به رفتارِ پیرامونی (دیوار، گرد کردن) وابسته نیست؛ تفاضل است. در تست، کشیدنِ ۳۰ قدمی به دیوار با Undo دقیقاً به (۱۰،۱۰) می‌رسد.` },
+    { q: `چرا بعد از <code>Undo</code> هم <code>_sealed = true</code> می‌شود؟`, o: [`تا ویرایش بعدی در Commandی که دیگر انتهای تاریخچه نیست ادغام نشود`, `تا Redo غیرفعال شود`, `برای سرعت`], a: 0, e: `بعد از Undo، «بالای پشته» یک Command قدیمی است. بدون این پرچم، ویرایش تازه در آن ادغام می‌شد و Undoِ بعدی بیش از حد برمی‌گشت.` },
+    { q: `اسلایدر را با Undo عقب می‌بریم و <code>ValueChanged</code> دوباره می‌آید. چه چیزی جلوی ثبت یک Command اضافه را می‌گیرد؟`, o: [`<code>SetValue</code> مقدار برابر را نادیده می‌گیرد، و View فقط تغییر کاربر را می‌فرستد`, `خودِ WPF پژواک را حذف می‌کند`, `هیچ‌چیز؛ همیشه یک Command اضافه می‌آید`], a: 0, e: `Binding و اسلایدر یک‌دیگر را صدا می‌زنند؛ دو محافظ (برابری مقدار و «کاربر است؟») حلقه را می‌بُرند.` }
+  ],
+  summary: [
+    `<b>ادغام با مرز ژست:</b> <code>TryMerge</code> در Command و <code>Seal</code> در پشته؛ بدون ساعت و تست‌پذیر.`,
+    `<b>وضعیت قبل/بعد، نه تفاضل:</b> Undo دقیق می‌ماند حتی با دیوار.`,
+    `<b>یک کلاس عمومی:</b> <code>PropertyEdit&lt;T&gt;</code> برای حرکت و اسلایدر؛ قاعده‌ها در ViewModel، View فقط ترجمه می‌کند.`,
+    `<b>پژواک:</b> هر Bindingی که دو طرف را عوض می‌کند، محافظ «برابر است؟» می‌خواهد.`
+  ],
+  next: `درس ۳۶ (ذخیره): حالا کار کاربر ارزش دارد؛ باید در فایل بماند. <code>System.Text.Json</code>، یک قالب خوانا، و این پرسش که «فایلِ دست‌خورده را چطور بخوانیم بی‌آن‌که قواعد گراف را دور بزنیم؟»`,
+  commit: `lesson-35: merge consecutive edits (TryMerge, Seal, PropertyEdit<T>), MoveNode/SetValue, slider on Number nodes, 191 tests`,
+  tag: 'lesson-35-done',
+  verify: [['ok', `✅ build ۰ خطا/۰ هشدار (Core، Tests و WPF با <code>EnableWindowsTargeting</code>)؛ ۱۹۱ تست سبز`], ['ok', `✅ چهار جهش (<code>Seal</code> بعد از Undo، <code>_new = e._new</code>، شرط گوشه، <code>Undo</code> با <code>_new</code>) ← تست مربوط افتاد`], ['warn', `⚠ اسلایدر، <code>Thumb.DragCompleted</code> روی <code>Slider</code>، <code>LostKeyboardFocus</code> و محافظ «کاربر است؟» روی ویندوز اجرا نشد`], ['warn', `⚠ ادغام با زمان (گزینه‌ی دوم) آزموده نشد؛ فقط ژست پیاده شد`], ['warn', `⚠ کلیک روی ریل اسلایدر و کلیدهای جهت: <code>IsMouseCaptureWithin</code>/<code>IsKeyboardFocusWithin</code> را فرض کرده‌ام، ندیده‌ام`]],
+  sources: [
+    [`Interfaces — default interface members — C# language reference (Microsoft Learn؛ ⚠ باز نشد؛ کامپایلر را آزمودم)`, `https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/interface`, 'warn'],
+    [`Thumb.DragCompleted (رویداد مسیریابی‌شده) — Microsoft Learn (⚠ باز نشد)`, `https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.primitives.thumb.dragcompleted`, 'warn'],
+    [`Slider.ValueChanged و <code>RangeBase.Value</code> (coerce به بازه) — Microsoft Learn (⚠ باز نشد)`, `https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.primitives.rangebase.valuechanged`, 'warn']
+  ]
+},
+
+{
+  id: 36, title: `ذخیره و بارگذاری با <code>System.Text.Json</code>`, minutes: 24, safeAfter: 3,
+  hook: `کاربر نیم ساعت گراف ساخته و برنامه را بسته است. باید همه‌چیز (نودها، مقدارها، <b>جای</b> نودها و سیم‌ها) در یک فایل خوانا بماند. سخت‌ترین بخش نوشتن نیست؛ <b>خواندن</b> است: فایل را هر کسی می‌تواند با دست خراب کند. در دمو یک فایل را خراب کن و ببین هر خطا کجا گرفته می‌شود.`,
+  hookWidget: 'jsonSim',
+  recap: `درس ۳۵ را مرور کن: ۱) ادغام با مرز ژست. ۲) <code>PropertyEdit&lt;T&gt;</code> وضعیت قبل/بعد را نگه می‌دارد. <details><summary>و از درس ۲۹ و ۳۲</summary>تنها <code>Connect</code> سیم اضافه می‌کند؛ خطای کاربر <code>enum</code> است. امروز همین نگهبان فایل را هم می‌خواند.</details>`,
+  steps: [
+    {
+      title: `چه چیزی ذخیره شود؟ (شکل فایل)`, minutes: 5,
+      problem: `<code>Node</code> یک رکورد است ولی <code>NodeType</code> درونش <b>lambda</b> (<code>Compute</code>) دارد. مختصات هم در مدل نیست (فقط در <code>NodeViewModel</code>). فایل چه شکلی باشد؟`,
+      options: [
+        `<b>مدل را مستقیم سریال کن:</b> کم‌کد؛ ولی lambda سریال نمی‌شود و فایل به نام فیلدهای داخلی گره می‌خورد.`,
+        `<b>رکوردهای ساده‌ی «فقط داده» (DTO):</b> نوع نود با <i>نام</i> (<code>"Add"</code>)، مختصات کنار هر نود، شماره‌ی نسخه در ریشه.`
+      ],
+      choice: `گزینه‌ی دوم. نوع نود را از <code>NodeTypes.All</code> با نام پیدا می‌کنیم. مختصات را کنار هر نود می‌گذاریم و مدل را عوض نمی‌کنیم (تصمیم درس ۳۱: مدل مختصات ندارد). <code>PortValue</code> را اصلاً ذخیره <b>نمی‌کنیم</b>: مقدار خروجی را می‌شود دوباره حساب کرد؛ فقط <code>Value</code> ورودی کاربر می‌ماند. (🧪 آزمودم: <code>JsonSerializer</code> روی union با حالت <code>double</code> می‌نویسد <code>2.5</code> و می‌خواند؛ <code>default</code> می‌شود <code>null</code>؛ ولی حالت <code>Vector3</code> با خطای «cycle» می‌افتد چون ویژگی‌های خودِ <code>Vector3</code> OpenTK به هم برمی‌گردند.)`,
+      code: [
+        { file: 'GraphFile.cs', place: `فایل تازه: app/TreeMaker.Core/Persistence/GraphFile.cs، بالای فایل`, src: dd(`
+public sealed record NodeDto(int Id, string Type, double Value, double X, double Y);
+public sealed record EdgeDto(int From, int FromPort, int To, int ToPort);
+public sealed record GraphDocument(int Version, List<NodeDto> Nodes, List<EdgeDto> Edges);`),
+          why: `سه رکورد، بدون منطق. اسم‌ها همان چیزی است که در فایل می‌بینی. <code>Version</code> از همان روز اول هست (درس ۳۷).` },
+        { file: 'NodeGraph.cs', place: `فایل: NodeGraph.cs، متد تازه`, src: dd(`
+public bool Restore(Node node)
+{
+    if (node.Id < 1 || Find(node.Id) is not null) return false;
+    _nodes.Add(node);
+    _nextId = Math.Max(_nextId, node.Id + 1); // later AddNode calls must not reuse a loaded id
+    return true;
+}`), why: `<code>AddNode</code> خودش شناسه می‌دهد؛ بارگذاری باید شناسه‌ی فایل را نگه دارد (سیم‌ها به آن اشاره می‌کنند). <code>_nextId</code> جلو می‌رود تا شناسه تکرار نشود.` }
+      ],
+      see: `build سبز. هنوز نوشتن و خواندن نیست.`,
+      errors: [`شناسه‌ی تازه پس از بارگذاری با نود قدیمی یکی می‌شود ← <code>_nextId</code> به‌روز نشده (تست <code>ALoadedGraph_NeverReusesAnId</code>).`],
+      widgets: []
+    },
+    {
+      title: `نوشتن: گزینه‌های سخت‌گیر`, minutes: 6,
+      problem: `<code>JsonSerializer.Deserialize</code> با تنظیمات پیش‌فرض خیلی بخشنده است: ویژگیِ گم‌شده <code>null</code> یا صفر می‌شود و خطا بعداً، جای دیگر، می‌ترکد. چه تنظیماتی؟`,
+      options: [
+        `<b>پیش‌فرض:</b> بدون خطا؛ ولی <code>{"version":1}</code> بدون <code>nodes</code> یک <code>NullReferenceException</code> در <code>Build</code> می‌دهد.`,
+        `<b>سخت‌گیر:</b> <code>RespectNullableAnnotations</code> (null برای نوع غیرتهی خطاست) و <code>RespectRequiredConstructorParameters</code> (پارامتر سازنده‌ی بدون مقدار پیش‌فرض اجباری است). هر دو در .NET 9 آمدند و مستندات برای برنامه‌ی تازه توصیه می‌کنند.`
+      ],
+      choice: `گزینه‌ی دوم، به‌اضافه‌ی <code>WriteIndented</code> (تفاوت‌های git خوانا) و پیش‌فرض‌های <code>Web</code> (نام‌های camelCase). <b>دام:</b> من اول <code>RespectRequiredMembers</code> نوشتم (از حافظه) و کامپایلر نپذیرفت؛ نام درست <code>RespectRequiredConstructorParameters</code> است. به همین دلیل RULES §۸ می‌گوید از حافظه ننویس. فرهنگ (culture) هم دخالت ندارد: <code>System.Text.Json</code> همیشه نقطه‌ی اعشار invariant می‌نویسد؛ تست داریم که با فرهنگ «ممیز» هم همان را می‌دهد.`,
+      code: [
+        { file: 'GraphFile.cs', place: `کلاس <code>GraphFile</code>`, src: dd(`
+private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+{
+    WriteIndented = true,        // a diff in git stays readable
+    RespectNullableAnnotations = true, // "nodes": null is an error, not a surprise later
+    RespectRequiredConstructorParameters = true, // a missing constructor argument is an error too
+};`), why: `یک شیء تنظیمات، یک بار ساخته می‌شود (ساخت دوباره‌اش گران است و cache می‌شود).` },
+        { file: 'GraphFile.cs', place: `همان کلاس`, src: dd(`
+public static string Write(NodeGraph graph, IReadOnlyDictionary<int, Point2> places)
+{
+    var nodes = graph.Nodes.Select(n => new NodeDto(n.Id, n.Type.Name, n.Value, places[n.Id].X, places[n.Id].Y)).ToList();
+    var edges = graph.Edges.Select(e => new EdgeDto(e.FromNode, e.FromPort, e.ToNode, e.ToPort)).ToList();
+    return JsonSerializer.Serialize(new GraphDocument(CurrentVersion, nodes, edges), Options);
+}`), why: `خالص: متن می‌دهد، فایل نمی‌نویسد. پس روی هر سیستم‌عاملی تست می‌شود. جای نودها را از بیرون می‌گیرد (ViewModel).` }
+      ],
+      see: `build سبز. فایل نمونه شبیه <code>{"version":1,"nodes":[{"id":1,"type":"Number","value":2,"x":0,"y":0}, …],"edges":[{"from":1,"fromPort":0,"to":3,"toPort":0}, …]}</code> است، با تورفتگی.`,
+      errors: [
+        `<code>JsonSerializerOptions does not contain a definition for 'RespectRequiredMembers'</code> ← نام درست: <code>RespectRequiredConstructorParameters</code>.`,
+        `اعشار با ویرگول در فایل ← نباید پیش بیاید؛ اگر آمد، متن را خودت با <code>ToString()</code> ساخته‌ای نه با serializer.`
+      ],
+      widgets: ['guess36a']
+    },
+    {
+      title: `خواندن: فایل ورودیِ نامطمئن است`, minutes: 8,
+      problem: `فایل را کاربر (یا یک ویرایشگر متن) دست‌کاری کرده. چه چیزهایی ممکن است خراب باشد؟ و کجا بررسی شود؟`,
+      options: [
+        `<b>سازنده‌ی هر کلاس خودش بررسی کند:</b> پراکنده؛ و <code>Connect</code> قاعده‌های خودش را دارد، دوباره نوشتن‌شان خطاست.`,
+        `<b>سیم‌ها را مستقیم در لیست بریز:</b> سریع؛ ولی یک فایل دست‌کاری‌شده چرخه یا دو سیم به یک ورودی می‌سازد، و گراف قراردادش را از دست می‌دهد.`,
+        `<b>نودها را با <code>Restore</code> و سیم‌ها را با <code>Connect</code> بساز:</b> همان نگهبان ویرایشگر؛ هر قاعده یک بار نوشته شده.`
+      ],
+      choice: `گزینه‌ی سوم. نتیجه یک <code>LoadResult</code> است (گراف + جاها، یا متن خطا)، نه استثنا: فایل بد <b>رویدادی عادی</b> است. تنها استثنای گرفته‌شده <code>JsonException</code> است و آن هم فقط برای تبدیل به پیام.`,
+      code: [
+        { file: 'GraphFile.cs', place: `همان کلاس`, src: dd(`
+public static LoadResult Read(string json)
+{
+    GraphDocument? doc;
+    try { doc = JsonSerializer.Deserialize<GraphDocument>(json, Options); }
+    catch (JsonException e) { return LoadResult.Fail($"Not a graph file: {e.Message}"); } // a bad file is expected, not a crash
+    if (doc is null) return LoadResult.Fail("The file is empty.");
+    if (doc.Version != CurrentVersion) return LoadResult.Fail($"Unknown file version {doc.Version}.");
+    return Build(doc);
+}`), why: `سه راه شکست، سه پیام. فقط وقتی همه‌چیز سالم است به <code>Build</code> می‌رسیم.` },
+        { file: 'GraphFile.cs', place: `متد خصوصی <code>Build</code>، حلقه‌ی نودها`, src: dd(`
+foreach (var n in doc.Nodes)
+{
+    var type = NodeTypes.All.FirstOrDefault(t => t.Name == n.Type);
+    if (type is null) return LoadResult.Fail($"Unknown node type '{n.Type}'.");
+    if (!graph.Restore(new Node(n.Id, type, n.Value))) return LoadResult.Fail($"Node id {n.Id} is invalid or repeated.");
+    places[n.Id] = new Point2(n.X, n.Y);
+}`), why: `نوع را با نام پیدا می‌کنیم؛ نامِ ناشناخته یا شناسه‌ی تکراری ← پیام، نه استثنا.` },
+        { file: 'GraphFile.cs', place: `همان متد، حلقه‌ی سیم‌ها`, src: dd(`
+foreach (var e in doc.Edges)
+{
+    var result = graph.Connect(e.From, e.FromPort, e.To, e.ToPort); // the same guardian as the editor: a hand-edited file cannot smuggle in a cycle
+    if (result != ConnectResult.Ok) return LoadResult.Fail($"Wire {e.From} -> {e.To}: {ConnectMessages.Describe(result)}");
+}`), why: `همان <code>ConnectMessages</code> ویرایشگر؛ پیام خطای فایل و خطای موس یکی است.` }
+      ],
+      see: `build سبز. تست‌های <code>PersistenceTests</code> (۱۷ مورد با <code>Theory</code>): رفت‌وبرگشت با همان شناسه‌ها و جاها؛ نه فایل خراب (خالی، <code>null</code>، <code>[]</code>، بدون <code>nodes</code>، نسخه‌ی ناشناخته، نوع ناشناخته، شناسه‌ی تکراری) هیچ‌کدام استثنا نمی‌دهند؛ و فایلِ دست‌کاری‌شده با چرخه رد می‌شود. 🧪 جهش: <code>Connect</code> را دور زدم ← «چرخه» از فایل رد نشد و تست افتاد.`,
+      errors: [
+        `<code>NullReferenceException</code> در <code>Build</code> ← <code>Nodes</code> <code>null</code> است؛ گزینه‌های سخت‌گیر نخوانده یا خاموش شده‌اند.`,
+        `<code>JsonException</code> از برنامه بیرون می‌افتد ← <code>try/catch</code> فقط باید دور <code>Deserialize</code> باشد و در <code>Read</code> بماند.`
+      ],
+      widgets: ['order36']
+    },
+    {
+      title: `وصل‌کردن به ویرایشگر: همه‌چیز را اول بسنج`, minutes: 5,
+      problem: `<code>TryLoad</code> نباید ویرایشگر را نیمه‌خراب رها کند. و تاریخچه‌ی Undo به نودهایی اشاره می‌کند که دیگر وجود ندارند.`,
+      options: [
+        `<b>هر چیز را موقع خواندن جایگزین کن:</b> وسط راه که خطا بیاید، نیمی قدیمی و نیمی تازه.`,
+        `<b>اول بخوان و بسنج؛ فقط اگر همه‌چیز خوب بود جایگزین کن، و تاریخچه را خالی کن.</b>`
+      ],
+      choice: `گزینه‌ی دوم: «همه یا هیچ». تاریخچه را باید پاک کرد؛ هر Command به <code>NodeViewModel</code>های قدیمی اشاره می‌کند و Undo پس از بارگذاری نمای را خراب می‌کرد. (<code>Clear()</code> را به <code>UndoStack</code> اضافه کردیم.) سازنده‌ی ViewModel حالا کارش را به <code>Show(graph, places)</code> سپرده تا همان کد نمای را دوباره بسازد.`,
+      code: [
+        { file: 'GraphViewModels.cs', place: `کلاس <code>GraphViewModel</code>`, src: dd(`
+public string ToJson() => GraphFile.Write(_graph, Nodes.ToDictionary(n => n.Id, n => new Point2(n.X, n.Y)));
+
+public bool TryLoad(string json)
+{
+    var result = GraphFile.Read(json); // everything is checked BEFORE we touch the editor
+    if (result.Graph is null) { Status = result.Error!; return false; }
+    (_graph, _wireStart) = (result.Graph, null);
+    Show(_graph, result.Places);
+    _history.Clear();
+    Status = "Loaded.";
+    return true;
+}`), why: `<code>_wireStart = null</code>: اگر وسط کشیدن سیم فایل باز شود، سیم قدیمی نباید بماند.` }
+      ],
+      see: `build سبز و <b>۲۰۸ تست</b> (۱۹۱ + ۱۷). تست‌ها: فایل بد ویرایشگر را <b>دقیقاً</b> همان‌طور که بود می‌گذارد (<code>ToJson</code> قبل و بعد یکی)؛ بارگذاری تاریخچه را خالی می‌کند؛ پس از بارگذاری، کار تازه همچنان Undo می‌شود. 🧪 جهش: <code>_history.Clear()</code> را برداشتم ← تست افتاد.`,
+      errors: [`Undo پس از Open، نمای را خراب می‌کند ← <code>Clear</code> صدا زده نشده.`, `پیام «Loaded.» با وجود خطا ← <code>return false</code> پیش از آن نیست.`],
+      widgets: [], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: سیم نوع‌ناسازگار در فایل`,
+    task: `فایلی بنویس که یک خروجی <code>Vector</code> را به ورودی عددیِ <code>Add</code> وصل می‌کند، و ثابت کن <code>Read</code> آن را با پیام <code>TypeMismatch</code> رد می‌کند.`,
+    hints: [
+      `دو نود: <code>{"id":1,"type":"Vector",…}</code> و <code>{"id":2,"type":"Add",…}</code> (هر کدام <code>value</code>، <code>x</code>، <code>y</code> دارند).`,
+      `سیم: <code>{"from":1,"fromPort":0,"to":2,"toPort":0}</code>.`,
+      `<code>Assert.Null(result.Graph)</code> و <code>Assert.Contains(ConnectMessages.Describe(ConnectResult.TypeMismatch), result.Error)</code>.`
+    ],
+    answerFile: 'PersistenceTests.cs',
+    answer: dd(`
+[Fact]
+public void AVectorWireIntoANumberInput_IsRefused()
+{
+    string json = """
+        {"version":1,"nodes":[{"id":1,"type":"Vector","value":0,"x":0,"y":0},{"id":2,"type":"Add","value":0,"x":0,"y":0}],
+         "edges":[{"from":1,"fromPort":0,"to":2,"toPort":0}]}
+        """;
+    var result = GraphFile.Read(json);
+    Assert.Null(result.Graph);
+    Assert.Contains(ConnectMessages.Describe(ConnectResult.TypeMismatch), result.Error);
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود (با خواننده‌ی درس ۳۷ هم می‌خواند، چون نسخه‌ی ۱ هنوز پشتیبانی می‌شود).`
+  },
+  quiz: [
+    { q: `چرا <code>Node</code> را مستقیم سریال نمی‌کنیم و DTO می‌سازیم؟`, o: [`<code>NodeType</code> lambda دارد، و فایل نباید به نام فیلدهای داخلی گره بخورد`, `چون <code>record</code> سریال نمی‌شود`, `چون JSON فقط <code>int</code> می‌پذیرد`], a: 0, e: `فایل یک «قرارداد بیرونی» است؛ مدل داخلی آزاد است عوض شود. DTO مرز بین این دو است.` },
+    { q: `چرا سیم‌های فایل از <code>Connect</code> می‌گذرند و مستقیم در لیست ریخته نمی‌شوند؟`, o: [`تا فایل دست‌کاری‌شده نتواند چرخه یا دو سیم به یک ورودی بسازد`, `چون <code>Connect</code> سریع‌تر است`, `چون لیست سیم‌ها فقط‌خواندنی است`], a: 0, e: `هر قاعده یک‌بار و در یک‌جا (SOLID درس ۲۹). تست «چرخه در فایل» همین را نگه می‌دارد.` },
+    { q: `چرا <code>TryLoad</code> قبل از تغییر ویرایشگر همه‌چیز را می‌سنجد؟`, o: [`تا فایل بد ویرایشگر را نیمه‌کاره نگذارد (همه یا هیچ)`, `چون Deserialize کند است`, `چون <code>Status</code> نباید خالی باشد`], a: 0, e: `تست <code>ABadFile_LeavesTheEditorExactlyAsItWas</code> متن <code>ToJson</code> را قبل و بعد مقایسه می‌کند.` }
+  ],
+  summary: [
+    `<b>DTO مرز است:</b> فایل = رکوردهای ساده با نام؛ مدل داخلی آزاد می‌ماند. <code>PortValue</code> ذخیره نمی‌شود.`,
+    `<b>سخت‌گیر بخوان:</b> <code>RespectNullableAnnotations</code> و <code>RespectRequiredConstructorParameters</code> (.NET 9).`,
+    `<b>نگهبان یکی است:</b> سیم‌های فایل از <code>Connect</code> می‌گذرند؛ فایل بد = <code>LoadResult</code> با پیام، نه استثنا.`,
+    `<b>همه یا هیچ:</b> اول بسنج، بعد جایگزین کن، و تاریخچه را پاک کن.`
+  ],
+  next: `درس ۳۷: امروز «نسخه ۱» نوشتیم. ماه دیگر یک پورت جابه‌جا می‌شود و سیم‌های شماره‌دار <b>بی‌صدا</b> به پورت اشتباه می‌روند. چطور فایل‌های قدیمی را زنده نگه داریم؟`,
+  commit: `lesson-36: save and load with System.Text.Json (DTOs, strict options, Read through Connect, TryLoad all-or-nothing, UndoStack.Clear), 208 tests`,
+  tag: 'lesson-36-done',
+  verify: [['ok', `✅ build ۰ خطا/۰ هشدار؛ ۲۰۸ تست سبز؛ چهار جهش (دورزدن <code>Connect</code>، <code>_nextId</code>، <code>Clear</code>، <code>RespectRequiredConstructorParameters</code>) ← تست مربوط افتاد`], ['ok', `✅ نام گزینه‌ها و رفتارشان از «What's new in System.Text.Json in .NET 9» و صفحه‌ی required-properties خوانده شد؛ نام اشتباهِ اول را کامپایلر گرفت`], ['ok', `✅ union در JSON: <code>double</code> رفت‌وبرگشت کرد، <code>default</code> شد <code>null</code> (آزمودم)`], ['warn', `⚠ union با حالت <code>Vector3</code> سریال نشد (cycle در خود <code>Vector3</code>)؛ ادعای .NET Blog درباره‌ی پشتیبانی union را نیازمند بررسی بیشتر می‌دانم`], ['warn', `⚠ اجرای WPF و ذخیره‌ی واقعی روی ویندوز دیده نشد (این درس فقط متن می‌نویسد؛ فایل در درس ۳۸ است)`]],
+  sources: [
+    [`What's new in System.Text.Json in .NET 9 (RespectNullableAnnotations، RespectRequiredConstructorParameters) — .NET Blog`, `https://devblogs.microsoft.com/dotnet/system-text-json-in-dotnet-9/`, 'ok'],
+    [`Required properties — System.Text.Json (Microsoft Learn / dotnet/docs)`, `https://github.com/dotnet/docs/blob/main/docs/standard/serialization/system-text-json/required-properties.md`, 'ok'],
+    [`JsonSerializerOptions.RespectNullableAnnotations — Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/api/system.text.json.jsonserializeroptions.respectnullableannotations`, 'ok'],
+    [`.NET 11: <code>System.Text.Json</code> و union (⚠ آزموده نشد)`, `https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/`, 'warn']
+  ]
+},
+
+{
+  id: 37, title: `نسخه‌ی فایل و مهاجرت`, minutes: 22, safeAfter: 3,
+  hook: `فایل‌های درس ۳۶ سیم‌ها را با <b>شماره‌ی پورت</b> نوشتند: «پورت ۰ از نود ۳». فردا کسی در <code>NodeTypes</code> پورتی را جابه‌جا می‌کند و فایل‌های قدیمی <b>بی‌هیچ خطایی</b> به پورت دیگری وصل می‌شوند. این بدترین نوع خطاست: ساکت. در دمو این اتفاق را ببین و بعد راه‌حل را.`,
+  hookWidget: 'verSim',
+  recap: `درس ۳۶ را مرور کن: ۱) DTO مرز فایل است. ۲) سیم‌های فایل از <code>Connect</code> می‌گذرند. ۳) <code>Read</code> هرگز استثنا نمی‌دهد؛ <code>LoadResult</code>. <details><summary>و از درس ۲۷ (enum)</summary>«افزودن مقدار وسط enum فایل‌های قدیمی را خراب می‌کند» همین خطر در لباس عدد است؛ امروز برای پورت‌ها حلش می‌کنیم.</details>`,
+  steps: [
+    {
+      title: `مسئله: شماره‌ی پورت، پیمان شکننده`, minutes: 6,
+      problem: `فایل نسخه‌ی ۱ می‌گوید <code>"toPort": 0</code>. «صفر» یعنی «اولین ورودی در <code>NodeTypes</code> امروز». اگر فردا ترتیب عوض شود چه؟`,
+      options: [
+        `<b>هیچ‌وقت ترتیب پورت‌ها را عوض نکن:</b> قانون انسانی؛ اولین ناآگاهی آن را می‌شکند و تست هم ندارد.`,
+        `<b>پورت‌ها را با نام بنویس:</b> <code>"toPort": "Depth"</code>. جابه‌جایی پورت‌ها بی‌اثر می‌شود؛ تنها پورتِ حذف‌شده یا تغییرنام‌داده خطا می‌دهد، <b>بلند</b> (<code>UnknownPort</code>)، نه ساکت.`
+      ],
+      choice: `گزینه‌ی دوم: <b>نسخه ۲</b> = پورت با نام. ولی فایل‌های نسخه‌ی ۱ هم وجود دارند و باید خوانده شوند. پس نسخه‌ی ۱ را نگه می‌داریم و به نسخه‌ی ۲ <b>مهاجرت</b> می‌دهیم. (سیم‌ها هنگام ساخت از نام به شماره برمی‌گردند، چون مدل داخلی با شماره کار می‌کند.)`,
+      code: [
+        { file: 'GraphFile.cs', place: `فایل: app/TreeMaker.Core/Persistence/GraphFile.cs، جای <code>EdgeDto</code>`, src: dd(`
+public sealed record EdgeDto(int From, string FromPort, int To, string ToPort); // version 2: ports by NAME`),
+          why: `دو <code>int</code> شد <code>string</code>. <code>CurrentVersion</code> هم می‌شود ۲.` },
+        { file: 'GraphFile.cs', place: `داخل <code>Write</code>، جای خط <code>edges</code>`, src: dd(`
+var edges = graph.Edges.Select(e => new EdgeDto(e.FromNode, graph.Find(e.FromNode)!.Type.Outputs[e.FromPort].Name,
+                                                e.ToNode, graph.Find(e.ToNode)!.Type.Inputs[e.ToPort].Name)).ToList();`),
+          why: `نوشتن: شماره ← نام.` },
+        { file: 'GraphFile.cs', place: `داخل حلقه‌ی سیم‌های <code>Build</code>`, src: dd(`
+int from = IndexOf(graph.Find(e.From)?.Type.Outputs, e.FromPort), to = IndexOf(graph.Find(e.To)?.Type.Inputs, e.ToPort); // names back to positions
+var result = from < 0 || to < 0 ? ConnectResult.UnknownPort : graph.Connect(e.From, from, e.To, to); // the same guardian as the editor`),
+          why: `خواندن: نام ← شماره؛ نام ناشناخته = <code>UnknownPort</code> با همان پیام همیشگی. (<code>IndexOf</code> یک حلقه‌ی ۳ خطی است.)` }
+      ],
+      see: `build سبز؛ تست‌های درس ۳۶ که فایل <i>نسخه‌ی ۱</i> دارند (و <code>"fromPort":0</code>) هنوز نباید بیفتند: در قدم بعد خواننده‌ی قدیمی را اضافه می‌کنیم. تا آن موقع چند تست قرمزند؛ این یک «نقطه‌ی توقف امن» نیست، پس قدم ۲ را هم‌نشست انجام بده.`,
+      errors: [`<code>CS1503: cannot convert from 'int' to 'string'</code> در <code>Write</code> ← <code>EdgeDto</code> عوض شده و <code>Write</code> هنوز عدد می‌دهد.`],
+      widgets: []
+    },
+    {
+      title: `نسخه‌ی ۱ را منجمد کن`, minutes: 7,
+      problem: `برای خواندن فایل نسخه‌ی ۱ باید بدانیم «پورت ۰ از <code>Output</code>» آن روز چه بود. آن را از کجا بیاوریم؟`,
+      options: [
+        `<b>از <code>NodeTypes</code> امروز:</b> همان که امروز خراب می‌کند؛ مهاجرت به کدی بسته که فردا عوض می‌شود.`,
+        `<b>یک جدول منجمد داخل خودِ نسخه‌ی ۱:</b> «در نسخه‌ی ۱، Output پورت ۰ = Depth». هیچ‌وقت عوض نمی‌شود، چون گذشته عوض نمی‌شود.`
+      ],
+      choice: `گزینه‌ی دوم: یک <code>record</code> منجمد، با نوع‌های خودش (<code>GraphDocumentV1</code>) و جدول خودش. هر نسخه‌ی قدیمی = یک نوع کنار گذاشته‌شده با یک متد <code>ToCurrent()</code> که تا <b>سندِ فعلی</b> می‌رود. هزینه: جدول تکراری است. (و همین «تکرارِ عمدی» ارزش دارد؛ کپی است نه ارجاع.) پورتی که اصلاً وجود نداشته به نام <code>"#9"</code> تبدیل می‌شود که با هیچ پورتی نمی‌خواند؛ <code>Build</code> آن را تمیز رد می‌کند.`,
+      code: [
+        { file: 'GraphFileV1.cs', place: `فایل تازه: app/TreeMaker.Core/Persistence/GraphFileV1.cs`, src: dd(`
+public sealed record GraphDocumentV1(int Version, List<NodeDto> Nodes, List<EdgeDtoV1> Edges)
+{
+    // What "port 0" meant in version 1. A copy on purpose: NodeTypes may change later, this table never.
+    private static readonly Dictionary<string, (string[] In, string[] Out)> Ports = new()
+    {
+        ["Number"] = ([], ["Value"]), ["Add"] = (["A", "B"], ["Sum"]), ["Multiply"] = (["A", "B"], ["Product"]),
+        ["Output"] = (["Depth", "Spread"], []), ["Vector"] = (["X", "Y", "Z"], ["Vector"]), ["Length"] = (["Vector"], ["Length"]),
+    };`), why: `جدول به‌صورت tuple: (ورودی‌ها، خروجی‌ها). <code>EdgeDtoV1</code> همان چهار عدد صحیح درس ۳۶ است.` },
+        { file: 'GraphFileV1.cs', place: `همان رکورد`, src: dd(`
+public GraphDocument ToCurrent()
+{
+    string TypeOf(int id) => Nodes.FirstOrDefault(n => n.Id == id)?.Type ?? "";
+    string Name(string[] names, int i) => i >= 0 && i < names.Length ? names[i] : $"#{i}"; // "#5" matches no port: Build refuses it cleanly
+    var edges = Edges.Select(e => new EdgeDto(e.From, Name(Ports.GetValueOrDefault(TypeOf(e.From)).Out ?? [], e.FromPort),
+                                              e.To, Name(Ports.GetValueOrDefault(TypeOf(e.To)).In ?? [], e.ToPort))).ToList();
+    return new GraphDocument(2, Nodes, edges);
+}`), why: `شماره ← نام با جدول منجمد؛ نودها همان می‌مانند.` }
+      ],
+      see: `build سبز. 🧪 جهش: در جدول ترتیب <code>Output</code> را عوض کردم (<code>Spread</code> پیش از <code>Depth</code>) ← سه تست افتاد؛ یعنی جدول واقعاً «حافظه‌ی نسخه‌ی ۱» است.`,
+      errors: [`<code>NullReferenceException</code> برای نوع ناشناخته ← <code>GetValueOrDefault</code> یک tuple با <code>null</code> می‌دهد؛ <code>?? []</code> همان را می‌پوشاند.`],
+      widgets: ['guess37a']
+    },
+    {
+      title: `انتخاب خواننده با شماره‌ی نسخه`, minutes: 6,
+      problem: `<code>Read</code> باید پیش از خواندن بداند فایل کدام نسخه است. اما برای خواندن نسخه به <code>JsonSerializer</code> نیاز دارد، و نوع مناسب به نسخه بستگی دارد. دور تسلسل!`,
+      options: [
+        `<b>اول با <code>JsonNode</code>/<code>JsonDocument</code> فقط نسخه را بخوان:</b> یک نگاه سبک، بعد خواننده‌ی مناسب.`,
+        `<b>نسخه را حدس بزن از شکل فایل:</b> شکننده؛ نسخه‌ی ۳ شاید همان شکل را داشته باشد.`
+      ],
+      choice: `گزینه‌ی اول، با یک <b>دیکشنری از نسخه به خواننده</b>. هر خواننده‌ی قدیمی در انتها به <code>GraphDocument</code> فعلی می‌رسد، پس <code>Build</code> یکی است. فایلِ «تازه‌تر از برنامه» پیام جدا دارد («برنامه را به‌روز کن»): کاربر باید بداند مشکل از فایل نیست.`,
+      code: [
+        { file: 'GraphFile.cs', place: `کلاس <code>GraphFile</code>`, src: dd(`
+private static readonly Dictionary<int, Func<string, GraphDocument?>> Readers = new()
+{
+    [1] = json => JsonSerializer.Deserialize<GraphDocumentV1>(json, Options)?.ToCurrent(),
+    [2] = json => JsonSerializer.Deserialize<GraphDocument>(json, Options),
+};
+
+public static IReadOnlyCollection<int> SupportedVersions => Readers.Keys;`), why: `نسخه‌ی تازه = یک خط در این جدول + یک نوع منجمد. <code>SupportedVersions</code> برای تست قرارداد است.` },
+        { file: 'GraphFile.cs', place: `همان کلاس، جای <code>Read</code>`, src: dd(`
+int version = PeekVersion(json);
+if (!Readers.TryGetValue(version, out var read))
+    return LoadResult.Fail(version > CurrentVersion ? $"This file is version {version}, newer than this program ({CurrentVersion}). Update TreeMaker." : $"File version {version} is not supported.");
+var doc = read(json);
+return doc is null ? LoadResult.Fail("The file is empty.") : Build(doc);`), why: `بقیه‌ی <code>Read</code> (<code>try/catch</code> دور آن) مثل قبل است.` },
+        { file: 'GraphFile.cs', place: `همان کلاس`, src: dd(`
+private static int PeekVersion(string json) // look at the version only; the real reader is chosen by it
+{
+    using var doc = JsonDocument.Parse(json);
+    if (doc.RootElement is { ValueKind: JsonValueKind.Object } root && root.TryGetProperty("version", out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out int version)) return version;
+    throw new JsonException("The file has no version number.");
+}`), why: `<code>ValueKind == Number</code> لازم است؛ <code>"version":"two"</code> بدون آن <code>InvalidOperationException</code> می‌داد (تست پیدایش کرد).` }
+      ],
+      see: `build سبز و تست‌های قرمز قدم ۱ دوباره سبز شدند.`,
+      errors: [`<code>InvalidOperationException</code> برای <code>"version":"two"</code> ← پیش از <code>TryGetInt32</code> نوع مقدار را بسنج.`, `فایلِ نسخه‌ی ۳ پیام «not supported» می‌گیرد، نه «newer» ← شرط <code>version &gt; CurrentVersion</code> برداشته شده (جهش، تست <code>newer</code> افتاد).`],
+      widgets: []
+    },
+    {
+      title: `فایل طلایی و تست قرارداد`, minutes: 5,
+      problem: `چطور مطمئن شویم فایل‌های قدیمی همیشه خوانده می‌شوند؟`,
+      options: [
+        `<b>فقط رفت‌وبرگشت با نوشتنِ خودمان:</b> فایل قدیمی را نمی‌سازد؛ با نسخه‌ی فعلی می‌نویسد.`,
+        `<b>«فایل طلایی» برای هر نسخه:</b> متنی که یک‌بار نوشته شده و <b>هرگز ویرایش نمی‌شود</b>؛ تست می‌خواند و می‌گوید همه همان گراف را می‌سازند. به‌علاوه یک تست قرارداد که اگر <code>CurrentVersion</code> بالا برود و خواننده‌ی نسخه‌ی قبل نیامده باشد، بیفتد.`
+      ],
+      choice: `گزینه‌ی دوم. نکته: فایل طلایی از <b>فایل واقعی همان دوره</b> درآمده (از رفت‌وبرگشت درس ۳۶). اگر کسی «برای تمیزی» آن را ویرایش کند، تست دیگر چیزی را حفاظت نمی‌کند.`,
+      code: [
+        { file: 'MigrationTests.cs', place: `فایل تازه: app/TreeMaker.Tests/MigrationTests.cs`, src: dd(`
+var a = GraphFile.Read(V1);
+var b = GraphFile.Read(V2);
+Assert.Null(a.Error);
+Assert.Null(b.Error);
+Assert.Equal(3, a.Graph!.Edges.Count);
+Assert.Equal(b.Graph!.Edges, a.Graph.Edges); // port 0 of Add and "A" are the same wire
+Assert.Equal(b.Places, a.Places);`), why: `دو فایل (نسخه‌ی ۱ با شماره، نسخه‌ی ۲ با نام) یک گراف می‌سازند.` },
+        { file: 'MigrationTests.cs', place: `همان فایل`, src: dd(`
+[Fact]
+public void EveryVersionUpToTheCurrentOne_HasAReader()
+{
+    // Bumping CurrentVersion without writing the reader for the old one fails HERE, not on a user's machine.
+    Assert.All(Enumerable.Range(1, GraphFile.CurrentVersion), v => Assert.Contains(v, GraphFile.SupportedVersions));
+}`), why: `فراموشی را به تست می‌دهد؛ مثل تست قرارداد <code>ConnectResult</code> در درس ۳۲.` }
+      ],
+      see: `build سبز و <b>۲۱۹ تست</b> (۲۰۸ + ۱۱). موارد: فایل طلایی ۱ و ۲؛ فایل قدیمی با نوشتن دوباره به نسخه‌ی ۲ تبدیل می‌شود؛ نسخه‌های ۰، ۳، «two»، بدون نسخه، آرایه؛ سیم نسخه‌ی ۱ به پورت ۹ رد می‌شود (نه استثنا)؛ معنی نسخه‌ی ۱ در خودش منجمد است.`,
+      errors: [`تست قرارداد «قرمز» می‌شود بعد از بالا بردن <code>CurrentVersion</code> ← خوب است! خواننده‌ی نسخه‌ی قدیمی را اضافه کن.`],
+      widgets: ['guess37b'], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: Multiply ← Output.Spread از فایل نسخه‌ی ۱`,
+    task: `فایل نسخه‌ی ۱ که یک <code>Multiply</code> را به ورودی دوم <code>Output</code> (پورت ۱) وصل می‌کند بنویس و ثابت کن به همان سیم (۱،۰ ← ۲،۱) خوانده می‌شود.`,
+    hints: [
+      `نودها: <code>Multiply</code> با شناسه‌ی ۱ و <code>Output</code> با شناسه‌ی ۲.`,
+      `سیم نسخه‌ی ۱: <code>{"from":1,"fromPort":0,"to":2,"toPort":1}</code>.`,
+      `<code>Assert.Equal(new Edge(1, 0, 2, 1), Assert.Single(result.Graph!.Edges))</code>.`
+    ],
+    answerFile: 'MigrationTests.cs',
+    answer: dd(`
+[Fact]
+public void AVersion1Wire_ToSpread_IsReadAsPort1()
+{
+    string json = """
+        {"version":1,"nodes":[{"id":1,"type":"Multiply","value":0,"x":0,"y":0},{"id":2,"type":"Output","value":0,"x":0,"y":0}],
+         "edges":[{"from":1,"fromPort":0,"to":2,"toPort":1}]}
+        """;
+    var result = GraphFile.Read(json);
+    Assert.Null(result.Error);
+    Assert.Equal(new Edge(1, 0, 2, 1), Assert.Single(result.Graph!.Edges));
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.`
+  },
+  quiz: [
+    { q: `چرا جدول «پورت ۰ یعنی چه» داخل نسخه‌ی ۱ کپی شده و از <code>NodeTypes</code> نمی‌آید؟`, o: [`چون <code>NodeTypes</code> فردا عوض می‌شود و معنی فایل قدیمی نباید عوض شود`, `چون <code>NodeTypes</code> خصوصی است`, `برای کوتاه‌تر شدن کد`], a: 0, e: `مهاجرت «گذشته» را ترجمه می‌کند؛ گذشته ثابت است. وابسته کردنش به کدی که تغییر می‌کند همان باگ را به شکل دیگری برمی‌گرداند.` },
+    { q: `فایل نسخه‌ی ۳ را برنامه‌ی نسخه‌ی ۲ باز می‌کند. بهترین رفتار؟`, o: [`رد کردن با پیام «فایل تازه‌تر از برنامه است؛ به‌روز کن»، بدون دست‌زدن به فایل`, `خواندن به‌عنوان نسخه‌ی ۲ و امید به بهترین‌ها`, `پاک کردن فایل و ساختن یک گراف خالی`], a: 0, e: `حدس‌زدن ممکن است داده‌ی کاربر را خراب کند؛ و ذخیره‌ی بعدی آن را با قالب قدیمی روی فایل تازه‌تر می‌نویسد.` },
+    { q: `تست قرارداد <code>EveryVersionUpToTheCurrentOne_HasAReader</code> چه چیزی را از آدم می‌گیرد؟`, o: [`فراموش‌کردن نوشتن خواننده‌ی نسخه‌ی قبل هنگام بالا بردن <code>CurrentVersion</code>`, `نوشتن فایل طلایی`, `انتخاب نام پورت‌ها`], a: 0, e: `خطا روی ماشین توسعه‌دهنده می‌افتد، نه روی ماشین کاربری که فایل قدیمی دارد.` }
+  ],
+  summary: [
+    `<b>شماره‌ی پورت پیمان شکننده است:</b> نسخه‌ی ۲ پورت را با نام می‌نویسد؛ جابه‌جایی پورت‌ها بی‌اثر.`,
+    `<b>گذشته را منجمد کن:</b> هر نسخه‌ی قدیمی یک رکورد با جدول خودش و <code>ToCurrent()</code>.`,
+    `<b>خواننده با نسخه:</b> یک دیکشنری؛ نسخه‌ی تازه = یک خط + یک نوع. فایل تازه‌تر ← پیام «به‌روز کن».`,
+    `<b>فایل طلایی + تست قرارداد:</b> فایل قدیمی را هرگز ویرایش نکن؛ فراموشی را به تست بده.`
+  ],
+  next: `درس ۳۸: تا حالا فقط متن ساختیم. حالا فایل واقعی: <code>async</code> تا پنجره یخ نزند، <code>CancellationToken</code> برای لغو، و ذخیره‌ی امن (فایل کناری + <code>Move</code>) تا خرابیِ وسط نوشتن فایل قبلی را نابود نکند.`,
+  commit: `lesson-37: file versions (v2 names ports), frozen v1 reader, version-keyed readers, golden files and a reader-per-version contract test, 219 tests`,
+  tag: 'lesson-37-done',
+  verify: [['ok', `✅ build ۰ خطا/۰ هشدار؛ ۲۱۹ تست سبز؛ سه جهش (ترتیب جدول، حذف خواننده‌ی ۲، شرط «newer») ← تست مربوط افتاد`], ['ok', `✅ <code>JsonDocument</code>، <code>TryGetInt32</code>: تست خودم یک استثنای واقعی (<code>"version":"two"</code>) پیدا کرد و درست شد`], ['warn', `⚠ صفحه‌ی رسمی <code>JsonDocument.TryGetProperty</code>/<code>JsonElement.TryGetInt32</code> در این اجرا باز نشد؛ رفتار را با تست دیدم`], ['warn', `⚠ مهاجرت برای فایل‌های بزرگ (سرعت/حافظه) اندازه‌گیری نشد`]],
+  sources: [
+    [`How to use JsonDocument — System.Text.Json (Microsoft Learn؛ ⚠ باز نشد)`, `https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/use-dom`, 'warn'],
+    [`System.Text.Json: required properties and constructor parameters (.NET 9) — dotnet/docs`, `https://github.com/dotnet/docs/blob/main/docs/standard/serialization/system-text-json/required-properties.md`, 'ok'],
+    [`Versioning و فایل طلایی (golden files) — روش مهندسی عمومی؛ منبع رسمی ندارد، به‌عنوان تصمیم طراحی ثبت شد`, `https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview`, 'warn']
+  ]
+},
+
+{
+  id: 38, title: `فایل واقعی: <code>async</code>، لغو و خطا`, minutes: 24, safeAfter: 3,
+  hook: `تا حالا فقط متن ساختیم. فایل واقعی یعنی دیسک: کند، ممکن است پر باشد، قفل باشد، یا وسط نوشتن قطع شود. اگر روی نخ UI بنویسیم پنجره یخ می‌زند؛ اگر وسط نوشتن قطع شود فایل قبلیِ سالم هم می‌رود. در دموها هر دو را ببین.`,
+  hookWidget: 'asyncSim',
+  recap: `درس ۳۷ را مرور کن: ۱) نسخه‌ی ۲ پورت‌ها را با نام می‌نویسد. ۲) نسخه‌ی ۱ منجمد است. ۳) <code>Read</code> و <code>TryLoad</code> خطا را با پیام می‌دهند. <details><summary>و از درس ۸</summary><code>RelayCommand</code> با <code>async Task</code> هم کار می‌کند؛ امروز با <code>CancellationToken</code>.</details>`,
+  steps: [
+    {
+      title: `مسئله: نخ UI و دیسک`, minutes: 6,
+      problem: `<code>File.WriteAllText</code> روی نخ UI صدا زده شود، تا پایان نوشتن پنجره جواب نمی‌دهد. چه کنیم؟`,
+      options: [
+        `<b>همان همگام، ولی روی نخ دیگر (<code>Task.Run</code>):</b> کار می‌کند؛ ولی یک نخ را الکی می‌بندد تا منتظر دیسک بماند.`,
+        `<b>API ناهمگام (<code>File.WriteAllTextAsync</code>) با <code>await</code>:</b> نخی منتظر نمی‌ماند؛ بعد از پایان، ادامه به نخ UI برمی‌گردد (WPF همگام‌سازی را فراهم می‌کند).`
+      ],
+      choice: `گزینه‌ی دوم. و یک قاعده‌ی مهم: <b>کتابخانه</b> (<code>GraphStorage</code>) <code>ConfigureAwait(false)</code> می‌گذارد (به نخ UI نیازی ندارد)؛ <b>ViewModel</b> نمی‌گذارد (بعد از <code>await</code> باید <code>Status</code> را روی نخ UI عوض کند). منبع: «ConfigureAwait FAQ» در .NET Blog.`,
+      code: [
+        { file: 'GraphStorage.cs', place: `فایل تازه: app/TreeMaker.Core/Persistence/GraphStorage.cs`, src: dd(`
+public sealed class GraphStorage(string path)
+{
+    private static readonly UTF8Encoding Strict = new(false, throwOnInvalidBytes: true); // no BOM; refuses text it cannot encode
+
+    public string FilePath { get; } = path;
+
+    public async Task<string?> ReadAsync(CancellationToken ct)
+        => File.Exists(FilePath) ? await File.ReadAllTextAsync(FilePath, Strict, ct).ConfigureAwait(false) : null; // null = nothing saved yet
+}`), why: `فایل نبودن خطا نیست؛ «هنوز چیزی ذخیره نشده» (<code>null</code>). رمزگذاری سخت‌گیر: متنی که نتوان نوشت بی‌صدا به «؟» تبدیل نمی‌شود.` }
+      ],
+      see: `build سبز. قاعده‌ی لغو: <code>ReadAllTextAsync</code> با توکن لغوشده، استثنای <code>OperationCanceledException</code> را داخل Task می‌گذارد (مستندات Microsoft Learn).`,
+      errors: [`پنجره هنگام ذخیره یخ می‌زند ← جایی <code>.Result</code> یا <code>.Wait()</code> روی Task صدا زده‌ای؛ این دو نخ UI را می‌بندند و می‌توانند deadlock بسازند.`],
+      widgets: []
+    },
+    {
+      title: `ذخیره‌ی امن: فایل کناری و <code>Move</code>`, minutes: 7,
+      problem: `اگر وسط نوشتن برق برود یا خطایی رخ دهد، فایل چه می‌شود؟`,
+      options: [
+        `<b>مستقیم روی فایل اصلی بنویس:</b> <code>WriteAllText</code> اول فایل را کوتاه می‌کند؛ قطع وسط راه یعنی نصفه‌ی داده، و قبلی هم رفته.`,
+        `<b>اول در فایل کناری (<code>.tmp</code>) بنویس، بعد با یک <code>File.Move(..., overwrite: true)</code> جایش بگذار:</b> تا پایان کامل نوشتن، فایل قدیمی دست‌نخورده است.`
+      ],
+      choice: `گزینه‌ی دوم. <b>و نباید</b> فایل کناری روی دیسک بماند: <code>finally</code> آن را حذف می‌کند (پس از <code>Move</code> موفق چیزی برای حذف نیست؛ مستندات: حذف فایل ناموجود خطا نیست). ⚠ مستندات تضمین «اتمی‌بودن» <code>Move</code> را نمی‌نویسد؛ فقط می‌گوید راهِ <code>Copy+Delete</code> اتمی نیست. من فرض می‌کنم روی همان درایو جابه‌جایی یک عمل است (آزموده نشد).`,
+      code: [
+        { file: 'GraphStorage.cs', place: `کلاس <code>GraphStorage</code>`, src: dd(`
+public async Task SaveAsync(string json, CancellationToken ct)
+{
+    Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+    string temp = FilePath + ".tmp";
+    try
+    {
+        await File.WriteAllTextAsync(temp, json, Strict, ct).ConfigureAwait(false); // all of it goes to a side file first
+        File.Move(temp, FilePath, overwrite: true);                                 // then one step swaps it in
+    }
+    finally { File.Delete(temp); } // after a successful Move there is nothing to delete; after a failure, no half-file stays
+}`), why: `<code>CreateDirectory</code> اگر پوشه هست کاری نمی‌کند. <code>overwrite: true</code> از .NET Core 3.0 هست.` }
+      ],
+      see: `build سبز. تست «خرابی وسط نوشتن»: متنی با نیمه‌جفتِ ناقص (<code>surrogate</code>) رمزگذار سخت‌گیر را وسط نوشتن می‌اندازد؛ <b>فایل قدیمی سالم می‌ماند و فایل کناری نیست.</b> 🧪 جهش: نوشتن مستقیم روی <code>FilePath</code> ← چهار تست افتاد؛ حذف <code>finally</code> ← همان تست افتاد.`,
+      errors: [`فایل <code>graph.json.tmp</code> کنار فایل مانده ← <code>finally</code> نیست یا <code>Delete</code> به مسیر دیگری اشاره می‌کند.`, `<code>IOException</code> هنگام <code>Move</code> ← مقصد وجود دارد و <code>overwrite</code> نداده‌ای.`],
+      widgets: ['crashSim']
+    },
+    {
+      title: `لغو و خطا در ViewModel`, minutes: 7,
+      problem: `کاربر ذخیره را می‌زند و پشیمان می‌شود. یا دیسک پر است. ViewModel باید چه بگوید و چه نکند؟`,
+      options: [
+        `<b>استثنا را بالا بینداز:</b> برنامه می‌ترکد برای خطایی که کاربر باید فقط بخواند.`,
+        `<b>همه‌چیز را بگیر (<code>catch (Exception)</code>):</b> بی‌صدا؛ ولی باگ‌های واقعی (مثلاً <code>NullReference</code>) هم پنهان می‌شوند.`,
+        `<b>فقط خطاهایی که انتظار داریم را بگیر:</b> لغو (<code>OperationCanceledException</code>)، <code>IOException</code> و <code>UnauthorizedAccessException</code>؛ بقیه بالا می‌روند.`
+      ],
+      choice: `گزینه‌ی سوم. <code>[RelayCommand]</code> روی متدی با <code>CancellationToken</code> خودش توکن را به فرمان می‌دهد، و فرمان async تا پایان اجرا <b>غیرفعال</b> می‌شود (دو ذخیره‌ی هم‌زمان نداریم). متن فایل را همین الان (روی نخ UI) می‌سازیم، پس ویرایش‌های هنگام نوشتن وارد فایل نمی‌شوند.`,
+      code: [
+        { file: 'GraphViewModels.cs', place: `کلاس <code>GraphViewModel</code>`, src: dd(`
+[RelayCommand]
+private async Task SaveAsync(CancellationToken ct)
+{
+    if (_storage is null) return;
+    try
+    {
+        Status = "Saving...";
+        await _storage.SaveAsync(ToJson(), ct); // the text is made NOW; edits while the disk works do not leak into the file
+        Status = "Saved."; // still on the UI thread here: this ViewModel does not use ConfigureAwait(false)
+    }
+    catch (OperationCanceledException) { Status = "Save cancelled. The old file is untouched."; }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Status = $"Could not save: {e.Message}"; }
+}`), why: `<code>SaveCommand</code> تولید می‌شود (پسوند <code>Async</code> حذف می‌شود). <code>OpenAsync</code> مشابه است و به <code>TryLoad</code> می‌رسد.` },
+        { file: 'GraphViewModels.cs', place: `همان کلاس`, src: dd(`
+[RelayCommand]
+private void Cancel()
+{
+    SaveCommand.Cancel(); // each one only signals ITS token; a command that is not running ignores it
+    OpenCommand.Cancel();
+}`), why: `یک دکمه‌ی «Cancel» برای هر دو. (<code>IncludeCancelCommand = true</code> هم هست و برای هر فرمان یک Cancel می‌سازد؛ اینجا یکی کافی است.)` }
+      ],
+      see: `build سبز و <b>۲۲۸ تست</b> (۲۱۹ + ۹). تست‌ها: ذخیره‌ی ویرایشگر و باز کردن در ویرایشگر دیگر (جای نود می‌ماند و تاریخچه خالی است)؛ «هنوز چیزی ذخیره نشده» ویرایشگر را دست‌نخورده می‌گذارد؛ فایل خراب در نوار وضعیت گزارش می‌شود، نه crash؛ ذخیره روی مسیری که یک <b>پوشه</b> است <code>Could not save</code> می‌دهد؛ <code>Cancel</code> بیکار بی‌ضرر است؛ ویرایشگر بدون storage <code>Save</code> را نادیده می‌گیرد. ⚠ <b>لغوِ وسط کار از طریق دکمه تست خودکار ندارد</b> (زمان‌بندی قطعی نیست)؛ جهشِ «catch لغو را عوض کن» جان سالم به در برد. فقط لغو با توکنِ از‌پیش‌لغوشده در تستِ <code>GraphStorage</code> است.`,
+      errors: [`دکمه‌ی Save بعد از یک خطا خاموش می‌ماند ← استثنا از متد بیرون افتاده؛ فرمان تا Task تمام نشود فعال نمی‌شود.`, `پیام «Saved.» حتی وقتی لغو شد ← <code>catch (OperationCanceledException)</code> جا مانده.`],
+      widgets: ['guess38a']
+    },
+    {
+      title: `وصل به پنجره و DI`, minutes: 4,
+      problem: `<code>GraphStorage</code> یک سرویس <b>دارای حالت</b> (مسیر) است. کجا ساخته شود و دکمه‌ها کجا؟`,
+      options: [
+        `<b>ViewModel خودش <code>new GraphStorage(...)</code> کند:</b> تست‌ها فایل واقعی کاربر را می‌خوانند.`,
+        `<b>از ریشه‌ی ترکیب بیاید:</b> ثبت در <code>CompositionRoot</code>؛ تست‌ها مسیر موقت می‌دهند (<code>new GraphViewModel(g, new GraphStorage(temp))</code>).`
+      ],
+      choice: `گزینه‌ی دوم (درس ۲۲). مسیر پیش‌فرض: <code>%AppData%\\TreeMaker\\graph.json</code> (<code>Environment.SpecialFolder.ApplicationData</code>). پارامتر <code>storage</code> اختیاری است: <code>new GraphViewModel(g)</code> درس‌های قبل بدون تغییر کار می‌کند.`,
+      code: [
+        { file: 'CompositionRoot.cs', place: `داخل <code>AddTreeMakerCore</code>`, src: dd(`
+.AddSingleton(_ => GraphSamples.Tree()).AddSingleton(_ => new GraphStorage(GraphStorage.DefaultPath)).AddSingleton<GraphViewModel>(); // the editor's graph and its ViewModel: one of each, they hold state`),
+          why: `یک خط به زنجیره‌ی ثبت‌ها اضافه شد. <code>ValidateOnBuild</code> اگر سازنده‌ی <code>GraphViewModel</code> چیزی بخواهد که ثبت نیست، همین‌جا می‌افتد.` },
+        { file: 'GraphWindow.xaml', place: `نوار بالای پنجره، کنار Undo/Redo`, src: dd(`
+<Button Content="Save" Command="{Binding SaveCommand}" Padding="10,2" Margin="0,0,6,0" />
+<Button Content="Open" Command="{Binding OpenCommand}" Padding="10,2" Margin="0,0,6,0" />
+<Button Content="Cancel" Command="{Binding CancelCommand}" Padding="10,2" />`), why: `سه دکمه، سه فرمان. Save و Open تا پایان اجرا خودکار خاموش‌اند.` }
+      ],
+      see: `build سبز (WPF با <code>EnableWindowsTargeting</code>: ۰ هشدار). ⚠ <b>اجرای واقعی روی ویندوز دیده نشد:</b> ساخت پوشه‌ی <code>%AppData%\\TreeMaker</code>، خاموش‌شدن دکمه‌ها هنگام اجرا، و چرخه‌ی «ذخیره ← بستن ← باز کردن».`,
+      errors: [`<code>InvalidOperationException</code> هنگام شروع برنامه (<code>ValidateOnBuild</code>) ← سازنده‌ی ViewModel چیزی می‌خواهد که ثبت نشده.`],
+      widgets: [], safe: true
+    }
+  ],
+  exercise: {
+    title: `تمرین: دو بار ذخیره، یک فایل`,
+    task: `تستی بنویس که دو بار پشت‌سرهم ذخیره کند و ثابت کند آخرین متن ماند و هیچ فایل کناری نیست.`,
+    hints: [
+      `یک پوشه‌ی موقت: <code>Path.Combine(Path.GetTempPath(), "tm-" + Guid.NewGuid().ToString("N"))</code>.`,
+      `<code>await storage.SaveAsync("first", CancellationToken.None)</code> و بعد <code>"second"</code>.`,
+      `<code>Directory.GetFiles(dir)</code> باید یک عضو داشته باشد؛ آخر کار پوشه را پاک کن.`
+    ],
+    answerFile: 'StorageTests.cs',
+    answer: dd(`
+[Fact]
+public async Task SavingTwice_KeepsTheLatest_AndOneFile()
+{
+    var dir = Path.Combine(Path.GetTempPath(), "tm-" + Guid.NewGuid().ToString("N"));
+    var storage = new GraphStorage(Path.Combine(dir, "g.json"));
+    await storage.SaveAsync("first", CancellationToken.None);
+    await storage.SaveAsync("second", CancellationToken.None);
+    Assert.Equal("second", await storage.ReadAsync(CancellationToken.None));
+    Assert.Single(Directory.GetFiles(dir));
+    Directory.Delete(dir, recursive: true);
+}`),
+    answerNote: `تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.`
+  },
+  quiz: [
+    { q: `چرا <code>GraphStorage</code> <code>ConfigureAwait(false)</code> دارد ولی <code>GraphViewModel</code> ندارد؟`, o: [`کتابخانه به نخ UI نیاز ندارد؛ ViewModel بعد از <code>await</code> باید <code>Status</code> را روی نخ UI بنویسد`, `چون ViewModel async نیست`, `چون <code>ConfigureAwait</code> فقط در Core کار می‌کند`], a: 0, e: `قاعده‌ی .NET Blog: کدِ عمومی/بی‌خبر از UI ← <code>false</code>؛ کدِ برنامه که به UI دست می‌زند ← پیش‌فرض.` },
+    { q: `نوشتن در <code>.tmp</code> و بعد <code>Move</code> چه چیزی را تضمین می‌کند؟`, o: [`تا پایان کامل نوشتن، فایل قدیمی سالم است`, `نوشتن سریع‌تر می‌شود`, `دیگر هرگز خطای IO نداریم`], a: 0, e: `خطا هنوز ممکن است؛ ولی نتیجه‌ی خطا «فایل قبلی سالم» است، نه «نصفه‌ی هیچ‌چیز».` },
+    { q: `چرا فقط <code>IOException</code> و <code>UnauthorizedAccessException</code> گرفته می‌شود و نه <code>Exception</code>؟`, o: [`چون باگ‌های واقعی (مثلاً <code>NullReference</code>) نباید پنهان شوند`, `چون Exception را نمی‌شود گرفت`, `چون پیام آن فارسی نیست`], a: 0, e: `خطاهای «محیط» (دیسک، مجوز) را مدیریت می‌کنیم؛ خطای «برنامه» باید بیرون بیفتد تا دیده و درست شود.` }
+  ],
+  summary: [
+    `<b>async برای دیسک:</b> نخ UI منتظر نمی‌ماند؛ کتابخانه <code>ConfigureAwait(false)</code>، ViewModel بدون آن.`,
+    `<b>ذخیره‌ی امن:</b> فایل کناری، بعد <code>Move(overwrite: true)</code>، و <code>finally</code> پاکسازی می‌کند.`,
+    `<b>لغو و خطا:</b> <code>CancellationToken</code> از <code>[RelayCommand]</code>؛ فقط لغو و خطاهای IO گرفته می‌شوند.`,
+    `<b>سرویس دارای حالت از ریشه‌ی ترکیب:</b> مسیر پیش‌فرض در <code>%AppData%</code>، تست‌ها مسیر موقت می‌دهند.`
+  ],
+  next: `درس ۳۹ (فاز I): نوسان فنر روی شاخه. فاز H تمام شد؛ ویرایشگر حالا Undo، ذخیره و بارگذاری دارد. بعد از این بهتر است <code>GraphEvaluator.ToSettings</code> را به صحنه وصل کنیم (یادداشت درس‌های ۳۰ تا ۳۴ در ROADMAP).`,
+  commit: `lesson-38: async GraphStorage (temp file + Move), SaveCommand/OpenCommand/CancelCommand, error handling, DI, 228 tests`,
+  tag: 'lesson-38-done',
+  verify: [['ok', `✅ build ۰ خطا/۰ هشدار (Core، Tests، WPF با <code>EnableWindowsTargeting</code>)؛ ۲۲۸ تست سبز؛ SDK ‏11.0.101`], ['ok', `✅ <code>File.WriteAllTextAsync</code> (لغو در Task ذخیره می‌شود)، <code>File.Move(overwrite)</code> (از .NET Core 3.0) و «ConfigureAwait FAQ» خوانده شد؛ <code>[RelayCommand]</code> و <code>IncludeCancelCommand</code> از Community Toolkit`], ['ok', `✅ جهش‌ها: نوشتن مستقیم ← ۴ تست افتاد؛ حذف <code>finally</code> ← تست «خرابی وسط نوشتن» افتاد`], ['warn', `⚠ <b>جهش «catch لغو» زنده ماند:</b> لغوِ وسط کار از دکمه تست خودکار ندارد`], ['warn', `⚠ اتمی‌بودن <code>Move</code> در مستندات نیست؛ آزموده نشد`], ['warn', `⚠ <code>UnauthorizedAccessException</code> (ویندوز) و <code>IOException</code> (لینوکس) برای «مقصد پوشه است»؛ فقط لینوکس دیده شد`], ['warn', `⚠ اجرای WPF و %AppData% روی ویندوز دیده نشد`]],
+  sources: [
+    [`File.WriteAllTextAsync — لغو در Task ذخیره می‌شود — Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/api/system.io.file.writealltextasync`, 'ok'],
+    [`File.Move(String, String, Boolean) — overwrite از .NET Core 3.0؛ «Copy+Delete اتمی نیست» — Microsoft Learn`, `https://learn.microsoft.com/en-us/dotnet/api/system.io.file.move`, 'ok'],
+    [`ConfigureAwait FAQ — Stephen Toub، .NET Blog`, `https://devblogs.microsoft.com/dotnet/configureawait-faq/`, 'ok'],
+    [`RelayCommand attribute (IncludeCancelCommand، CancellationToken) — Community Toolkits (Microsoft Learn)`, `https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/relaycommand`, 'ok']
+  ]
 }
 
 
@@ -7301,7 +8165,7 @@ const ROAD = [
   ['E — کنترل‌ها', ['۲۰ UserControl و DataContext|20', '۲۱ CustomControl و DependencyProperty|21', '۲۲ DI و ریشه‌ی ترکیب|22', '۲۳ لاگ و TreeBuilder|23']],
   ['F — متریال و رندر', ['۲۴ UV و رأس هشت‌عددی|24', '۲۵ تکسچر: بارگذاری، wrap، mipmap|25', '۲۶ Cutout و discard|26', '۲۷ حالت‌های رندر (enum)|27', '۲۸ متریال به‌عنوان داده|28']],
   ['G — گراف نود', ['۲۹ مدل گراف|29', '۳۰ ارزیابی گراف|30', '۳۱ ویرایشگر: نمایش|31', '۳۲ ویرایشگر: اتصال|32', '۳۳ مقدار پورت: union (جدید C# 15)|33']],
-  ['H — Undo، ذخیره، بارگذاری', ['۳۴ Undo/Redo', '۳۵ ادغام تغییرات', '۳۶ JSON', '۳۷ نسخه‌ی فایل', '۳۸ async و خطا']],
+  ['H — Undo، ذخیره، بارگذاری', ['۳۴ Undo/Redo (Command)|34', '۳۵ ادغام تغییرات پیاپی|35', '۳۶ ذخیره با JSON|36', '۳۷ نسخه‌ی فایل و مهاجرت|37', '۳۸ async، لغو و خطا|38']],
   ['I — باد', ['۳۹ فنر', '۴۰ باد']],
   ['J — لود مدل', ['۴۱ OBJ', '۴۲ glTF']],
   ['K — داکینگ', ['۴۳ AvalonDock', '۴۴ داکینگ خودمان ۱', '۴۵ داکینگ خودمان ۲']],
@@ -7987,9 +8851,9 @@ W.obsSim = () => {
   paint(); return box;
 };
 W.diag11 = () => diagramWidget('نمودار پروژه‌ها (جهت فلش = «به آن وابسته است»)', [
-  { name: 'TreeMaker.Core', kind: 'کتابخانه (net11.0، جدید)', file: 'app/TreeMaker.Core/', role: '<code>OrbitCamera</code>، <code>Transform</code>، <code>MeshData</code>، <code>Primitives</code>، <code>SceneViewModel</code>: ریاضی و ViewModel.', not: 'نه WPF را می‌شناسد و نه OpenGL و نه برنامه را.', uses: [] },
+  { name: 'TreeMaker.Core', kind: 'کتابخانه (net11.0، جدید)', file: 'app/TreeMaker.Core/', role: '<code>OrbitCamera</code>، <code>Transform</code>، <code>MeshData</code>، <code>Primitives</code>، <code>SceneViewModel</code>، گراف نود، <code>UndoStack</code> و ذخیره‌ی JSON: ریاضی، ViewModel و منطق فایل.', not: 'نه WPF را می‌شناسد و نه OpenGL و نه برنامه را.', uses: [] },
   { name: 'TreeMaker', kind: 'برنامه (net11.0-windows)', file: 'app/TreeMaker/', role: '<code>MainWindow</code>، <code>ShaderProgram</code>، مش‌های GL، <code>Converters</code>.', not: 'منطق ریاضی و ViewModel در آن نیست؛ از Core می‌گیرد.', uses: ['TreeMaker.Core'] },
-  { name: 'TreeMaker.Tests', kind: 'تست (net11.0)', file: 'app/TreeMaker.Tests/', role: '۱۷۲ تست xUnit روی Core.', not: 'نمی‌تواند <code>MainWindow</code> یا Converter را تست کند (WPF).', uses: ['TreeMaker.Core'] }
+  { name: 'TreeMaker.Tests', kind: 'تست (net11.0)', file: 'app/TreeMaker.Tests/', role: '۲۲۸ تست xUnit روی Core.', not: 'نمی‌تواند <code>MainWindow</code> یا Converter را تست کند (WPF).', uses: ['TreeMaker.Core'] }
 ]);
 W.order11 = () => orderWidget('مرتب کن: کشیدن اسلایدر ارتفاع ← مکعب بلندتر', 'اسلایدر از ۱ به ۲ می‌رود. هفت اتفاق را به ترتیب بچین.', [
   { id: 'dr', t: 'user drags the height Slider → Slider.Value = 2' }, { id: 'bd', t: 'Binding sets vm.CubeHeight = 2' }, { id: 'st', t: 'generated setter: field = 2' },
@@ -8793,6 +9657,138 @@ W.caseSim = () => {
 };
 W.guess33a = () => guessWidget('خروجی را حدس بزن', 'PortValue p = new Vector3(1, 2, 3);\\nConsole.WriteLine(p.Number);'.replace(/\\n/g, '\n'), 'چه می‌شود؟', ['<code>InvalidOperationException</code> («Expected a Number…»)', 'چاپ می‌شود ۰', 'خطای کامپایل: <code>p</code> نوع <code>double</code> نیست'], 0, '<code>Number</code> در همه‌ی حالت‌ها کامپایل می‌شود (ویژگی روی union است) و در اجرا حالت را می‌سنجد. چون <code>Connect</code> قبلاً نوع‌ها را سنجیده، رسیدن بردار به ورودی عددی باگ است و باید بلند بگوید.');
 W.guess33b = () => guessWidget('خروجی را حدس بزن', 'PortValue none = default;\\nstring s = none switch { double d => \"n\", Vector3 v => \"v\" };   // no null arm'.replace(/\\n/g, '\n'), 'چه می‌شود؟', ['<code>SwitchExpressionException</code> در اجرا، بدون هشدار کامپایل (آزموده‌ام)', 'هشدار CS8509 هنگام کامپایل', '<code>s</code> برابر «n» می‌شود'], 0, 'union یک struct است: <code>default</code> هیچ حالتی ندارد. برای حالت‌های غیرتهی کامپایلر شاخه‌ی <code>null</code> نمی‌خواهد، ولی اجرا می‌افتد. برای همین <code>ToString</code> ما <code>null =&gt; "(empty)"</code> دارد.');
+/* ---- lessons 34-38 ---- */
+W.undoSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: دو پشته‌ی Undo و Redo'), hint('چند کار انجام بده، چند بار Undo بزن، و بعد <b>یک کار تازه</b> بکن: ببین پشته‌ی Redo چه می‌شود. «دنیا» همان کارهای پشته‌ی <code>_done</code> به ترتیب است.'));
+  let done = [], undone = [], n = 0;
+  const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const show = msg => { out.textContent = `${msg}\n\nworld   = [${done.join(', ')}]\n_done   = [${done.join(', ')}]   (top = right)\n_undone = [${undone.join(', ')}]   (top = right)`; };
+  const act = name => () => { const lost = undone.slice(); done.push(name + (++n)); undone = []; show(`Execute(${name}${n})` + (lost.length ? `\n⚠ _undone.Clear(): [${lost.join(', ')}] can never come back` : '')); };
+  const undo = () => { if (!done.length) return show('Undo(): nothing to undo -> false'); const c = done.pop(); undone.push(c); show(`Undo(): ${c} reversed`); };
+  const redo = () => { if (!undone.length) return show('Redo(): nothing to redo -> false'); const c = undone.pop(); done.push(c); show(`Redo(): ${c} done again`); };
+  const b = (t, f, cls = 'btn') => h('button', { class: cls, type: 'button', onclick: f }, t);
+  box.append(h('div', { class: 'row' }, b('Connect', act('Connect')), b('Move', act('Move')), b('SetValue', act('SetValue'))), h('div', { class: 'row' }, b('Undo', undo, 'btn pri'), b('Redo', redo, 'btn pri')), out);
+  show('start'); return box;
+};
+W.order34 = () => orderWidget('مرتب کن: داخل Undo()', 'این پنج خط بدنه‌ی <code>UndoStack.Undo</code> هستند. به ترتیب اجرا بچین.', [
+  { id: 'ret', t: 'return true;' }, { id: 'chg', t: 'Changed?.Invoke(this, EventArgs.Empty);' }, { id: 'pop', t: 'if (!_done.TryPop(out var command)) return false;' },
+  { id: 'push', t: '_undone.Push(command);' }, { id: 'und', t: 'command.Undo();' }],
+  [['pop', 'und', 'اول از پشته بردار تا Command را داشته باشی.'], ['und', 'push', 'فقط بعد از اینکه Undo واقعاً انجام شد، به پشته‌ی Redo برو.'], ['push', 'chg', 'رویداد وقتی بیاید که پشته‌ها نهایی شده باشند.'], ['chg', 'ret', 'return آخرین خط است.']]);
+W.guess34a = () => guessWidget('کدام کارها باقی می‌مانند؟', 'stack.Execute(A); stack.Execute(B);\nstack.Undo();          // B reversed\nstack.Execute(C);\nstack.Undo(); stack.Undo();', 'در پایان چه چیزی در «دنیا» اجرا شده و چه چیزی با Redo برمی‌گردد؟', ['هیچ؛ و Redo فقط C و A را دارد (B برای همیشه رفت)', 'فقط A؛ و B هنوز با Redo برمی‌گردد', 'A و B؛ با دو Redo همه برمی‌گردند'], 0, 'بعد از Undo، B در پشته‌ی Redo است؛ ولی <code>Execute(C)</code> آن را پاک می‌کند. بعد C و A هر دو Undo می‌شوند: پشته‌ی Redo = [C, A].');
+W.mergeSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: یک کشیدن چند Command می‌سازد؟'), hint('اسلایدر را <b>بکش</b> (چند ده رویداد <code>input</code>)، رها کن، دوباره بکش. گزینه‌ها را عوض کن و تاریخچه را ببین.'));
+  let hist = [], value = 0, sealed = false, merge = true, seal = true;
+  const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const r = h('input', { type: 'range', min: 0, max: 100, step: 1, value: 0, 'aria-label': 'Slider' });
+  const render = () => { out.textContent = `value = ${value}\nhistory (${hist.length}):\n` + (hist.length ? hist.map(e => `  Change value ${e.from} -> ${e.to}`).join('\n') : '  (empty)'); };
+  const exec = v => { if (v === value) return; const top = hist[hist.length - 1]; const e = { from: value, to: v }; value = v; if (merge && !sealed && top) top.to = v; else hist.push(e); sealed = false; render(); };
+  r.addEventListener('input', () => exec(+r.value));
+  r.addEventListener('change', () => { if (seal) sealed = true; });
+  const cm = h('input', { type: 'checkbox', checked: true, onchange: () => { merge = cm.checked; } }), cs = h('input', { type: 'checkbox', checked: true, onchange: () => { seal = cs.checked; } });
+  const undo = h('button', { class: 'btn pri', type: 'button', onclick: () => { const t = hist.pop(); if (t) { value = t.from; r.value = value; sealed = true; } render(); } }, 'Undo');
+  box.append(h('label', { class: 'row' }, cm, h('span', null, 'ادغام (<code>TryMerge</code>) روشن')), h('label', { class: 'row' }, cs, h('span', null, 'بستن ژست (<code>Seal</code>) هنگام رها کردن موس')), h('div', { class: 'row' }, r, undo), out);
+  render(); return box;
+};
+W.clampSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: تفاضل یا وضعیت؟'), hint('نود در x = ۱۰ است و دیوار در ۰. نود را به چپ بکش؛ بعد Undo بزن. Undo با تفاضل و Undo با وضعیت چه می‌کنند؟'));
+  const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const upd = d => { const after = Math.max(0, 10 - d); out.textContent = `drag left by ${d}:  x = max(0, 10 - ${d}) = ${after}\n\nUndo storing the DELTA  : x = ${after} + ${d} = ${after + d}  ${after + d === 10 ? '✅' : '❌ (not 10: the wall ate part of the move)'}\nUndo storing the PLACES : x = 10  ✅`; };
+  box.append(sliderRow('کشیدن به چپ', 0, 40, 1, 25, upd), out); upd(25); return box;
+};
+W.guess35a = () => guessWidget('خروجی را حدس بزن', '// slider drag 1: 0 -> 40.  Mouse released, but EndGesture() is never called\n// slider drag 2: 40 -> 70\nvm.UndoCommand.Execute(null);', 'مقدار اسلایدر پس از یک Undo چیست؟', ['۰ (هر دو کشیدن یک Command شدند)', '۴۰', '۷۰'], 0, 'بدون <code>Seal</code>، ژست دوم هم در Commandِ باز ادغام می‌شود: شروعِ اولی (۰)، پایانِ آخری (۷۰). برای همین <code>LostKeyboardFocus</code> و <code>Thumb.DragCompleted</code> مهم‌اند.');
+/* L36: a tiny model of GraphFile.Read (version 1) */
+const NT36 = { Number: { i: [], o: 'N' }, Add: { i: 'NN', o: 'N' }, Multiply: { i: 'NN', o: 'N' }, Output: { i: 'NN', o: '' }, Vector: { i: 'NNN', o: 'V' }, Length: { i: 'V', o: 'N' } };
+function readSim36(text) {
+  let d; try { d = JSON.parse(text); } catch (e) { return 'JsonException -> LoadResult.Fail("Not a graph file: ' + e.message.slice(0, 60) + '")'; }
+  if (!d || typeof d !== 'object' || Array.isArray(d) || typeof d.version !== 'number') return 'Fail: "Not a graph file" (no version / not an object)';
+  if (d.version !== 1) return `Fail: "Unknown file version ${d.version}."`;
+  if (!Array.isArray(d.nodes) || !Array.isArray(d.edges)) return 'JsonException (RespectRequiredConstructorParameters/RespectNullableAnnotations): "nodes" and "edges" are required -> Fail';
+  const ids = new Set(), type = {};
+  for (const n of d.nodes) {
+    if (!NT36[n.type]) return `Fail: "Unknown node type '${n.type}'."`;
+    if (!(n.id >= 1) || ids.has(n.id)) return `Fail: "Node id ${n.id} is invalid or repeated." (Restore returned false)`;
+    ids.add(n.id); type[n.id] = n.type;
+  }
+  const taken = new Set(), E = [], reach = (a, b) => a === b || E.some(e => e[0] === a && reach(e[1], b));
+  for (const e of d.edges) {
+    const a = NT36[type[e.from]], b = NT36[type[e.to]], tag = `Wire ${e.from} -> ${e.to}: `;
+    if (!a || !b || e.fromPort >= a.o.length || e.toPort >= b.i.length || e.fromPort < 0 || e.toPort < 0) return tag + 'UnknownPort (no such node or port)';
+    if (e.from === e.to) return tag + 'SameNode';
+    if (a.o[e.fromPort] !== b.i[e.toPort]) return tag + 'TypeMismatch';
+    if (taken.has(e.to + ':' + e.toPort)) return tag + 'InputTaken';
+    if (reach(e.to, e.from)) return tag + 'WouldCreateCycle';
+    taken.add(e.to + ':' + e.toPort); E.push([e.from, e.to]);
+  }
+  return `✅ LoadResult(Graph: ${d.nodes.length} nodes, ${E.length} wires, Error: null)`;
+}
+W.jsonSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: خواندنِ یک فایل خراب'), hint('یک نمونه‌ی خراب را انتخاب کن (یا متن را خودت عوض کن) و «بخوان» را بزن. هر خطا در یک لایه‌ی مشخص گرفته می‌شود، و هیچ‌کدام استثنای بیرون‌افتاده نیست.'));
+  const N = (id, t) => `{"id":${id},"type":"${t}","value":0,"x":0,"y":0}`, W_ = (a, b, c = 0, d = 0) => `{"from":${a},"fromPort":${c},"to":${b},"toPort":${d}}`;
+  const mk = (nodes, edges, v = 1) => `{"version":${v},"nodes":[${nodes.join(',')}],"edges":[${edges.join(',')}]}`;
+  const P = [['سالم', mk([N(1, 'Number'), N(2, 'Add')], [W_(1, 2)])], ['نسخه‌ی ۷', mk([], [], 7)], ['JSON شکسته', '{"version":1,"nodes":['], ['بدون nodes', '{"version":1}'], ['نوع ناشناخته', mk([N(1, 'Banana')], [])],
+    ['شناسه‌ی تکراری', mk([N(1, 'Add'), N(1, 'Add')], [])], ['چرخه', mk([N(1, 'Add'), N(2, 'Add')], [W_(1, 2), W_(2, 1)])], ['عدد به بردار', mk([N(1, 'Number'), N(2, 'Length')], [W_(1, 2)])], ['پورت ۹', mk([N(1, 'Number'), N(2, 'Add')], [W_(1, 2, 0, 9)])]];
+  const ta = h('textarea', { rows: 6, style: 'width:100%;direction:ltr;text-align:left;font-family:var(--mono,monospace);font-size:.8rem', 'aria-label': 'JSON' });
+  ta.value = P[0][1];
+  const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left;white-space:pre-wrap', 'aria-live': 'polite' }, '');
+  box.append(selectRow('نمونه', P.map(p => p[0]), i => { ta.value = P[i][1]; out.textContent = ''; }), ta, h('button', { class: 'btn pri', type: 'button', onclick: () => { out.textContent = readSim36(ta.value); } }, 'بخوان'), out);
+  return box;
+};
+W.guess36a = () => guessWidget('بدون گزینه‌های سخت‌گیر', 'var o = new JsonSerializerOptions(JsonSerializerDefaults.Web);  // no Respect... flags\nvar doc = JsonSerializer.Deserialize<GraphDocument>("{\\"version\\":1}", o);\nConsole.WriteLine(doc.Nodes.Count);', 'چه می‌شود؟', ['<code>NullReferenceException</code> در خط آخر؛ deserializer بی‌صدا <code>Nodes = null</code> گذاشت', '<code>JsonException</code>: پارامتر سازنده‌ی اجباری نیست', 'چاپ می‌شود ۰'], 0, 'پیش از .NET 9 پارامترهای سازنده همه اختیاری بودند و <code>RespectRequiredConstructorParameters</code> آن را اجباری می‌کند؛ <code>RespectNullableAnnotations</code> هم <code>null</code> را برای نوع غیرتهی ردّ می‌کند. بدون آن‌ها خطا دیر و در جای دیگری می‌رسد.');
+W.order36 = () => orderWidget('مرتب کن: خواندن یک فایل', 'پنج مرحله‌ی <code>Read</code> و <code>Build</code>. به ترتیب بچین.', [
+  { id: 'edges', t: 'foreach (var e in doc.Edges) graph.Connect(...);' }, { id: 'ver', t: 'if (doc.Version != CurrentVersion) return LoadResult.Fail(...);' }, { id: 'parse', t: 'doc = JsonSerializer.Deserialize<GraphDocument>(json, Options);' },
+  { id: 'nodes', t: 'foreach (var n in doc.Nodes) graph.Restore(...);' }, { id: 'graph', t: 'var graph = new NodeGraph();' }],
+  [['parse', 'ver', 'نسخه را از سند خوانده‌شده می‌خوانی.'], ['ver', 'nodes', 'نسخه‌ی ناشناخته را پیش از ساختن چیزی رد کن.'], ['graph', 'nodes', 'گراف باید پیش از <code>Restore</code> ساخته شود.'], ['nodes', 'edges', 'سیم به نودهایش نیاز دارد؛ اول نودها.']]);
+/* L37 */
+W.verSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: پورت با شماره یا با نام؟'), hint('فایلی دارم که روزی نوشته شد که <code>Output</code> پورت‌هایش <code>[Depth, Spread]</code> بود و سیم Add را به «پورت اول» می‌برد. فردا ترتیب را عوض می‌کنیم. این سیم کجا می‌رود؟'));
+  let fmt = 0, swapped = true, src = 0;
+  const out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const run = () => {
+    const now = swapped ? ['Spread', 'Depth'] : ['Depth', 'Spread'];
+    let landed, how;
+    if (fmt === 1) { landed = 'Depth'; how = 'نسخه‌ی ۲ نام را نوشته: <code>"toPort":"Depth"</code> ← با نام پیدا می‌شود'; }
+    else if (src === 0) { landed = 'Depth'; how = 'نسخه‌ی ۱ با <b>جدول منجمد</b>: «پورت ۰ = Depth» ← با نام امروز پیدا می‌شود'; }
+    else { landed = now[0]; how = 'نسخه‌ی ۱ با <b>NodeTypes امروز</b>: <code>Inputs[0]</code>'; }
+    out.innerHTML = `ترتیب امروز Output: <code>[${now.join(', ')}]</code><br>${how}<br>سیم به <b><code>${landed}</code></b> می‌رود. ` + (landed === 'Depth' ? '✅ درست (همان که کاربر کشیده بود).' : '❌ <b>بی‌صدا</b> به پورت دیگری رفت؛ هیچ خطایی نیامد.');
+  };
+  const cb = h('input', { type: 'checkbox', checked: true, onchange: () => { swapped = cb.checked; run(); } });
+  box.append(selectRow('قالب فایل', ['نسخه‌ی ۱: پورت با شماره', 'نسخه‌ی ۲: پورت با نام'], v => { fmt = v; run(); }), selectRow('خواننده‌ی نسخه‌ی ۱ شماره را از…', ['جدول منجمد داخل V1', 'NodeTypes امروز'], v => { src = v; run(); }), h('label', { class: 'row' }, cb, h('span', null, 'ترتیب پورت‌های Output عوض شد (<code>Spread</code> پیش از <code>Depth</code>)')), out);
+  run(); return box;
+};
+W.guess37a = () => guessWidget('کجا می‌رود؟', '// version 1 file, written when Output = [Depth, Spread]\n{"from":3,"fromPort":0,"to":4,"toPort":0}\n// today NodeTypes.Output = [Spread, Depth];  GraphDocumentV1 uses its frozen table', 'بعد از <code>Read</code>، سیم به کدام پورتِ <code>Output</code> وصل می‌شود؟', ['<code>Depth</code> (جدول منجمد می‌گوید «پورت ۰ = Depth» و <code>Build</code> آن را با نام می‌یابد)', '<code>Spread</code> (پورت ۰ امروز)', 'خطای <code>UnknownPort</code>'], 0, 'مهاجرت شماره را با <i>گذشته</i> ترجمه می‌کند، نه با امروز. بعد از آن، نام همیشه با نام‌های امروز جور می‌شود.');
+W.guess37b = () => guessWidget('خروجی را حدس بزن', '// file: {"version":3, ...}; this program: CurrentVersion = 2\nvar result = GraphFile.Read(json);', 'چه می‌شود؟', ['<code>result.Graph</code> برابر <code>null</code> و پیام «newer than this program»', 'به‌عنوان نسخه‌ی ۲ خوانده می‌شود', '<code>JsonException</code> از <code>Read</code> بیرون می‌افتد'], 0, 'نسخه‌ی ناشناخته‌ی <b>بالاتر</b> یعنی فایل از برنامه‌ی تازه‌تری آمده؛ حدس‌زدن می‌تواند داده را خراب کند. <code>Read</code> هیچ‌وقت استثنا نمی‌دهد.');
+/* L38 */
+W.asyncSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: ذخیره‌ی همگام یا ناهمگام؟'), hint('شمارنده نشان می‌دهد نخ UI زنده است. «همگام» نخ UI را ۱٫۵ ثانیه می‌بندد (دکمه‌ها هم جواب نمی‌دهند)؛ «ناهمگام» نه، و می‌شود لغو کرد.'));
+  let n = 0, frozen = false, job = null;
+  const tick = h('output', { class: 'mono' }, '0'), msg = h('div', { class: 'fb', 'aria-live': 'polite' }, 'یکی را بزن.'), bar = h('progress', { max: 100, value: 0, style: 'width:100%' });
+  const timer = setInterval(() => { if (!box.isConnected) { clearInterval(timer); clearInterval(job); return; } if (!frozen) tick.textContent = String(++n); }, 100);
+  const btns = [];
+  const mk = (t, f, cls = 'btn') => { const b = h('button', { class: cls, type: 'button', onclick: f }, t); btns.push(b); return b; };
+  const sync = mk('Save (همگام)', () => { frozen = true; btns.forEach(b => { b.disabled = true; }); msg.textContent = '❄ نخ UI مشغول است: شمارنده ایستاده و Cancel را نمی‌شود زد…'; setTimeout(() => { frozen = false; btns.forEach(b => { b.disabled = false; }); cancel.disabled = true; msg.textContent = 'ذخیره شد؛ ولی پنجره ۱٫۵ ثانیه یخ زده بود.'; }, 1500); });
+  const run = mk('SaveAsync (ناهمگام)', () => { run.disabled = sync.disabled = true; cancel.disabled = false; bar.value = 0; msg.textContent = 'Saving… (شمارنده می‌چرخد)'; job = setInterval(() => { bar.value += 5; if (bar.value >= 100) { clearInterval(job); run.disabled = sync.disabled = false; cancel.disabled = true; msg.textContent = 'Saved.'; } }, 100); }, 'btn pri');
+  const cancel = mk('Cancel', () => { clearInterval(job); bar.value = 0; run.disabled = sync.disabled = false; cancel.disabled = true; msg.textContent = 'Save cancelled. The old file is untouched.'; });
+  cancel.disabled = true;
+  box.append(h('div', { class: 'row' }, h('span', null, 'نخ UI زنده است: '), tick), h('div', { class: 'row' }, ...btns), bar, msg);
+  return box;
+};
+W.crashSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: وسط نوشتن قطع شود'), hint('یک روش ذخیره و یک لحظه‌ی خرابی انتخاب کن. فایل قدیمی <code>old</code> است و متن تازه <code>new</code>.'));
+  const S = [['مستقیم روی graph.json', ['truncate graph.json', 'write first half', 'write second half']], ['فایل کناری + Move', ['create graph.json.tmp', 'write first half to .tmp', 'write second half to .tmp', 'File.Move(.tmp -> graph.json)']]];
+  let m = 0, c = 1, kind = 0;
+  const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left;white-space:pre-wrap', 'aria-live': 'polite' });
+  const host = h('div'), render = () => {
+    const steps = S[m][1]; c = Math.min(c, steps.length);
+    let json, tmp = false;
+    if (m === 0) json = ['old', '(empty)', 'half-written', 'new'][c]; else { json = c === 4 ? 'new' : 'old'; tmp = c >= 1 && c < 4; if (tmp && kind === 0) tmp = false; } // an exception runs finally{ Delete }; a power cut runs nothing
+    const crashed = c < steps.length;
+    out.textContent = steps.map((s, i) => `${i < c ? '✔' : (i === c && crashed ? '💥' : ' ')} ${i + 1}. ${s}`).join('\n') + `\n\ngraph.json     = ${json}\ngraph.json.tmp = ${tmp ? 'left behind' : '(none)'}\n\n` + (json === 'old' || json === 'new' ? '✅ the file is whole' : '❌ the old data is GONE and the new data is incomplete');
+  };
+  const sel = () => { host.replaceChildren(selectRow('خرابی بعد از چند گام؟', S[m][1].map((_, i) => `${i} گام (پیش از «${S[m][1][i]}»)`).concat('همه‌ی گام‌ها (بدون خرابی)'), v => { c = v; render(); }, Math.min(c, S[m][1].length))); };
+  box.append(selectRow('روش', S.map(s => s[0]), v => { m = v; c = Math.min(c, S[m][1].length); sel(); render(); }), selectRow('نوع خرابی', ['استثنا (finally اجرا می‌شود)', 'قطع برق (هیچ کدی اجرا نمی‌شود)'], v => { kind = v; render(); }), host, out);
+  sel(); render(); return box;
+};
+W.guess38a = () => guessWidget('روی کدام نخ؟', '// GraphViewModel: no ConfigureAwait(false) here\nawait _storage.SaveAsync(ToJson(), ct);\nStatus = "Saved.";   // which thread runs this line?\n// inside GraphStorage.SaveAsync every await uses .ConfigureAwait(false)', 'این خط روی چه نخی اجرا می‌شود؟', ['نخ UI؛ <code>ConfigureAwait(false)</code> فقط ادامه‌ی همان <code>await</code> (داخل <code>SaveAsync</code>) را آزاد می‌کند', 'یک نخ thread-pool؛ چون <code>ConfigureAwait(false)</code> به بالا سرایت می‌کند', 'بسته به سرعت دیسک'], 0, 'تنظیم فقط روی همان <code>await</code> اثر دارد. <code>await</code> در ViewModel هنوز context (نخ UI در WPF) را می‌گیرد، پس <code>Status</code> بی‌خطر عوض می‌شود. (در تست xUnit context نیست؛ برای همین آن‌جا مشکلی دیده نمی‌شود.)');
 
 /* quiz */
 function quizView(L) {

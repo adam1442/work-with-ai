@@ -285,3 +285,29 @@
 - ✅ .NET Blog «Announcing .NET 11»: C# 15 و unionها؛ ⚠ ادعای پشتیبانی `System.Text.Json` از union آزموده نشد.
 - ✅ آزمایش خودم (SDK 11.0.101): `switch` دوحالته روی union سه‌حالته ← `CS8509` با «الگوی string پوشش داده نشده»؛ همان روی کلاس پایه‌ی باز ← `CS8509` با «_»؛ `default(PortValue)` ← `Value == null` و `ToString` بدون شاخه‌ی `null` ← `SwitchExpressionException` بدون هشدار کامپایل.
 - ✅ اجرای واقعی: ۱۷۲ تست؛ هر پنج پاسخ تمرین‌های ۲۹ تا ۳۳ روی کپی موقت سبز شد.
+
+## درس ۳۴ (Undo/Redo)
+- ✅ Community Toolkit `[RelayCommand]` (https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/relaycommand): `CanExecute`، پشتیبانی `async`، `CancellationToken`، `IncludeCancelCommand`.
+- ⚠ `Stack<T>.TryPop/TryPeek` و `KeyBinding` از Microsoft Learn باز نشدند؛ رفتار با تست خودم دیده شد. 🧪 سه جهش (`Clear`، ترتیب `Do/Push`، شرط ردشدن) ← تست افتاد.
+- ⚠ `KeyBinding` با `DataContext` که در کد گرفته می‌شود و دکمه‌ها روی ویندوز دیده نشد.
+
+## درس ۳۵ (ادغام)
+- ⚠ متد پیش‌فرض اینترفیس (C# reference)، `Thumb.DragCompleted`، `RangeBase.ValueChanged` باز نشدند؛ کامپایلر و تست‌ها آزمودند. اسلایدر روی ویندوز دیده نشد.
+- 🧪 چهار جهش (`Seal` پس از Undo، `_new = e._new`، شرط گوشه، `Undo` با `_new`) ← تست افتاد.
+
+## درس ۳۶ (JSON)
+- ✅ .NET Blog «What's new in System.Text.Json in .NET 9» (https://devblogs.microsoft.com/dotnet/system-text-json-in-dotnet-9/): `RespectNullableAnnotations`، `RespectRequiredConstructorParameters`.
+- ✅ dotnet/docs «required-properties» (https://github.com/dotnet/docs/blob/main/docs/standard/serialization/system-text-json/required-properties.md) و Learn `JsonSerializerOptions.RespectNullableAnnotations` (https://learn.microsoft.com/en-us/dotnet/api/system.text.json.jsonserializeroptions.respectnullableannotations).
+- ✅ کامپایلر نام اشتباه `RespectRequiredMembers` را رد کرد (CS0117)؛ نام درست `RespectRequiredConstructorParameters`.
+- 🧪 union در JSON: `double` رفت‌وبرگشت، `default` ← `null`، `Vector3` ← JsonException (cycle). ⚠ ادعای .NET Blog درباره‌ی پشتیبانی union کامل نشد.
+
+## درس ۳۷ (نسخه‌ی فایل)
+- ⚠ صفحه‌ی `JsonDocument`/`JsonElement.TryGetInt32` باز نشد؛ تست خودم `"version":"two"` را پیدا کرد (`InvalidOperationException`) و اصلاح شد. فایل طلایی و نسخه‌بندی: تصمیم طراحی، منبع رسمی ندارد.
+- 🧪 سه جهش (ترتیب جدول V1، حذف خواننده‌ی ۲، شرط «newer») ← تست افتاد.
+
+## درس ۳۸ (async، لغو، خطا)
+- ✅ Learn `File.WriteAllTextAsync` / `ReadAllTextAsync` (https://learn.microsoft.com/en-us/dotnet/api/system.io.file.writealltextasync): `OperationCanceledException` در Task ذخیره می‌شود.
+- ✅ Learn `File.Move(String, String, Boolean)` (https://learn.microsoft.com/en-us/dotnet/api/system.io.file.move): `overwrite` از .NET Core 3.0؛ Copy+Delete اتمی نیست. ⚠ اتمی‌بودن خود `Move` نوشته نشده و آزموده نشد.
+- ✅ .NET Blog «ConfigureAwait FAQ» (https://devblogs.microsoft.com/dotnet/configureawait-faq/): کتابخانه `ConfigureAwait(false)`، کد برنامه با UI بدون آن.
+- ✅ اجرای واقعی: ۲۲۸ تست؛ جهش‌ها: نوشتن مستقیم ← ۴ تست افتاد، حذف `finally` ← تست افتاد؛ ⚠ جهش «catch لغو» زنده ماند.
+

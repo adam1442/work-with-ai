@@ -68,16 +68,16 @@
 ## فاز H — Undo/Redo، ذخیره و بارگذاری
 | # | درس | وضعیت |
 |---|---|---|
-| 34 | Undo/Redo: الگوی Command | 🔜 |
-| 35 | Undo/Redo: ادغام تغییرات پیاپی اسلایدر | ⬜ |
-| 36 | ذخیره با System.Text.Json | ⬜ |
-| 37 | نسخه‌ی فایل و مهاجرت | ⬜ |
-| 38 | async I/O، لغو (CancellationToken) و مدیریت خطا | ⬜ |
+| 34 | Undo/Redo: الگوی Command (`IUndoable`، `UndoStack`، `Check` پیش از `Connect`، Ctrl+Z) | ✅ |
+| 35 | Undo/Redo: ادغام تغییرات پیاپی (`TryMerge`، `Seal`، `PropertyEdit<T>`، اسلایدر روی `Number`) | ✅ |
+| 36 | ذخیره با System.Text.Json (DTO، گزینه‌های سخت‌گیر، `Read` از `Connect` می‌گذرد، `TryLoad`) | ✅ |
+| 37 | نسخه‌ی فایل و مهاجرت (v2: پورت با نام، `GraphDocumentV1` منجمد، فایل طلایی) | ✅ |
+| 38 | async I/O، لغو (CancellationToken) و مدیریت خطا (`GraphStorage`: فایل کناری + `Move`) | ✅ |
 
 ## فاز I — باد و نیروها
 | # | درس | وضعیت |
 |---|---|---|
-| 39 | نوسان فنر روی شاخه | ⬜ |
+| 39 | نوسان فنر روی شاخه | 🔜 |
 | 40 | باد: نیرو، تأخیر فاز، Shader رأس | ⬜ |
 
 ## فاز J — لود مدل
@@ -182,3 +182,16 @@
 - `BindingPathTests` حالا مسیر Binding را با اجتماع ویژگی‌های ۵ ViewModel می‌سنجد (ضعیف‌تر از قبل). اگر VMهای بیشتری آمدند، بهتر است هر فایل XAML به یک نوع نگاشت شود (مثلاً با `d:DataContext`).
 - تست‌هایی که فرهنگ جاری را عوض می‌کنند (`GraphLayoutTests`) فرهنگ ساختگی با ممیز «,» می‌سازند تا به ICU وابسته نباشند؛ همین الگو را برای هر قاعده‌ی «متن برای ماشین» نگه دار.
 - شماره‌ی درس‌ها از ۳۴ به بعد همان جدول بالا است.
+
+## یادداشت‌های مسیر (اضافه‌شده در اجرای ۱۲)
+- درس‌های ۳۴ تا ۳۸ نوشته شدند (فاز H تمام شد). `/app` حالا دارد: `TreeMaker.Core/Undo/` (`IUndoable` با متد پیش‌فرض `TryMerge`، `UndoableCommand`، `UndoStack` با `Execute/Undo/Redo/Seal/Clear/Changed`، `PropertyEdit<T>`)، `TreeMaker.Core/Persistence/` (`GraphFile` — `Write`، `Read`، `Readers` به‌ازای نسخه، `SupportedVersions`؛ `GraphFileV1` منجمد؛ `GraphStorage` ناهمگام)، `NodeGraph.Check` و `NodeGraph.Restore`، و در `GraphViewModel`: `MoveNode`، `SetValue`، `EndGesture`، `ToJson`، `TryLoad`، `UndoCommand`/`RedoCommand`/`SaveCommand`/`OpenCommand`/`CancelCommand`. `GraphWindow` نوار ابزار (Undo، Redo، Save، Open، Cancel) و میان‌بُر Ctrl+Z/Y دارد؛ نود `Number` اسلایدر دارد. ۲۲۸ تست.
+- **فرمت فایل:** `version: 2`؛ سیم با نام پورت؛ مختصات کنار هر نود (مدل بدون مختصات ماند). نسخه‌ی تازه = یک نوع منجمد برای نسخه‌ی قبل + یک خط در `GraphFile.Readers` (تست قرارداد `EveryVersionUpToTheCurrentOne_HasAReader` فراموشی را می‌گیرد). فایل طلایی نسخه‌ها را **هرگز ویرایش نکن**.
+- **ذخیره‌ی صحنه (Material، تنظیمات رشد) هنوز نیست.** وقتی بیاید: `TextureKind` به‌صورت رشته ذخیره شود (یادداشت اجرای ۱۰) و یک نسخه‌ی تازه‌ی فایل یا فایل جدا.
+- **هنوز هیچ UI برای افزودن/حذف نود و انتخاب نیست.** `NodeGraph.RemoveNode` و `AddNode` Undo ندارند. وقتی UI آمد: Command با `Restore(node)` و بازگرداندن سیم‌های آن نود (شناسه‌ها قابل‌استفاده‌ی مجدد نیستند).
+- `GraphEvaluator.ToSettings` هنوز به صحنه وصل نیست. قدم کوچک مناسب بعد از درس ۳۸ یا اول درس ۳۹ (یک دکمه‌ی Apply یا گوش‌دادن به تغییر گراف).
+- `GraphViewModel` حالا سه کار دارد (ژست‌ها، تاریخچه، فایل). اگر بزرگ‌تر شد، `GraphEditorSession`/`GraphFileService` جدا شود (درس بازآرایی).
+- لغوِ وسط کارِ ذخیره از طریق دکمه تست خودکار ندارد (جهش «catch لغو» زنده ماند). اگر `GraphStorage` اینترفیس شد (`IGraphStorage`)، با یک نسخه‌ی کند می‌شود تست کرد.
+- یافته‌ی `System.Text.Json` و union: `double` رفت‌وبرگشت می‌کند، `default` می‌شود `null`، حالت `Vector3` به‌خاطر چرخه در ویژگی‌های `Vector3` می‌افتد. تصمیم: `PortValue` ذخیره نمی‌شود.
+- SDK: `dotnet-install.sh --channel 11.0` (بدون `--quality`) = 11.0.101. با `--quality preview` نسخه‌ی rc می‌دهد؛ نزن.
+- 🔜 بعدی: درس ۳۹ (نوسان فنر).
+

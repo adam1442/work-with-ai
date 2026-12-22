@@ -1,0 +1,19 @@
+<Window x:Class="TreeMaker.GraphWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:TreeMaker.Controls"
+        Title="TreeMaker - Graph" Width="820" Height="520"
+        Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.Text}">
+    <!-- Ctrl+Z / Ctrl+Y call the same commands as the buttons; a disabled command ignores its shortcut too. -->
+    <Window.InputBindings>
+        <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
+        <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}" />
+    </Window.InputBindings>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,6">
+            <Button Content="Undo" Command="{Binding UndoCommand}" Padding="10,2" Margin="0,0,6,0" />
+            <Button Content="Redo" Command="{Binding RedoCommand}" Padding="10,2" />
+        </StackPanel>
+        <controls:GraphView />
+    </DockPanel>
+</Window>
