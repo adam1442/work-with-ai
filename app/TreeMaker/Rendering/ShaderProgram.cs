@@ -45,6 +45,10 @@ public sealed class ShaderProgram : IDisposable
         GL.UniformMatrix4(location, true, ref value); // OpenTK is row-major, GLSL column-major
     }
 
+    // Added in lesson 41: the normal matrix is 3x3.
+    public void SetMatrix3(string name, Matrix3 value)
+        => GL.UniformMatrix3(GL.GetUniformLocation(_handle, name), true, ref value);
+
     // Added in lesson 4: for light direction and color.
     public void SetVector3(string name, Vector3 value)
         => GL.Uniform3(GL.GetUniformLocation(_handle, name), value);

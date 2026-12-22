@@ -42,6 +42,19 @@
             <TextBlock Margin="8,0,0,0" Text="{Binding TrunkSegments}" />
         </StackPanel>
 
+        <!-- Model (lesson 43): open a .obj file; the status line says what happened. -->
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <Button Content="Open model..." Padding="10,2" Click="OnOpenModel" />
+            <TextBlock Margin="8,0,0,0" Text="{Binding ModelStatus}" />
+        </StackPanel>
+
+        <!-- Wind (lesson 40): the strength of the wind that leans the tree. -->
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <TextBlock Text="Wind" Margin="0,0,8,0" />
+            <Slider Width="200" Minimum="0" Maximum="1" Value="{Binding WindStrength}" />
+            <TextBlock Margin="8,0,0,0" Text="{Binding WindStrength, StringFormat=F2}" />
+        </StackPanel>
+
         <controls:TreePanel DockPanel.Dock="Bottom" /> <!-- depth, spread, shape, seed, jitter, leaves -->
 
         <!-- Background="Transparent" makes the Grid hit-testable, so it receives mouse events. -->

@@ -1,6 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using OpenTK.Mathematics;
 using TreeMaker.Growth;
+using TreeMaker.Models;
+using TreeMaker.Physics;
 using TreeMaker.Rendering;
 
 namespace TreeMaker.ViewModels;
@@ -55,11 +58,47 @@ public partial class SceneViewModel : ObservableObject
     [ObservableProperty]
     public partial int LeavesPerTip { get; set; } = 3; // leaf cards on each tip; 0 = bare tree
 
+    [ObservableProperty]
+    public partial double WindStrength { get; set; } = 0.3; // metres of lean in a steady wind; 0 = calm
+
+    public TreeSway Sway { get; } = new(); // the tree's spring; the View asks it for Bend every frame
+
+    [ObservableProperty]
+    public partial MeshData? Model { get; set; } // an opened .obj, ready for the GPU; null = none. The View rebuilds its buffers when it changes
+
+    [ObservableProperty]
+    public partial string ModelStatus { get; set; } = "No model opened.";
+
+    public Wind CurrentWind => new(new Vector3(1f, 0f, 0.4f), (float)WindStrength); // blowing mostly towards +X
+
     public SceneViewModel(IEnumerable<IGrowthStrategy> strategies)
     {
         Strategies = strategies.ToList();
         if (Strategies.Count == 0) throw new ArgumentException("At least one growth strategy is required.", nameof(strategies));
         SelectedStrategy = Strategies[0];
+    }
+
+    public Vector3 BendVector => CurrentWind.Heading * Sway.Bend; // where the top of the tree is pushed, in model space
+
+    public async Task LoadModelAsync(string path, CancellationToken ct = default)
+    {
+        try
+        {
+            var result = ObjMesh.FromText(await File.ReadAllTextAsync(path, ct), height: 2f); // a ViewModel: no ConfigureAwait(false) (lesson 38)
+            if (result.Mesh is null) { ModelStatus = result.Error!; return; } // all or nothing: the old model stays
+            Model = result.Mesh;
+            ModelStatus = $"Opened {Path.GetFileName(path)}: {result.Mesh.VertexCount} vertices, {result.Mesh.Indices.Length / 3} triangles.";
+        }
+        catch (OperationCanceledException) { ModelStatus = "Open cancelled."; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { ModelStatus = $"Could not open: {e.Message}"; }
+    }
+
+    public void Advance(float frameSeconds, Vector3 treePosition) => Sway.Advance(frameSeconds, CurrentWind, treePosition);
+
+    public void Apply(GrowthSettings s) // the graph's answer becomes the sliders' values (lesson 39)
+    {
+        TreeDepth = s.MaxDepth;
+        TreeSpread = s.SpreadDegrees;
     }
 
     public string PauseLabel => IsPaused ? "Resume cube" : "Pause cube";

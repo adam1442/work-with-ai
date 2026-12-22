@@ -311,3 +311,34 @@
 - ✅ .NET Blog «ConfigureAwait FAQ» (https://devblogs.microsoft.com/dotnet/configureawait-faq/): کتابخانه `ConfigureAwait(false)`، کد برنامه با UI بدون آن.
 - ✅ اجرای واقعی: ۲۲۸ تست؛ جهش‌ها: نوشتن مستقیم ← ۴ تست افتاد، حذف `finally` ← تست افتاد؛ ⚠ جهش «catch لغو» زنده ماند.
 
+## اجرای ۱۳ — درس‌های ۳۹ تا ۴۳ (فنر، باد، شیدر رأس، OBJ)
+
+### درس ۳۹ (فنر و گام ثابت)
+- ✅ Gaffer On Games «Fix Your Timestep!» (https://gafferongames.com/post/fix_your_timestep/): انباره (`accumulator`)، گام ثابت، «spiral of death».
+- ✅ Wikipedia «Semi-implicit Euler method» (https://en.wikipedia.org/wiki/Semi-implicit_Euler_method): symplectic، انرژی را تقریباً حفظ می‌کند؛ اویلر ساده انرژی اضافه می‌کند.
+- ✅ آزمایش عددی خودم: نیمه‌ضمنی کراندار تا `ω·dt = 1.99` و منفجر در `2.01`. ⚠ منبع رسمی برای حد دقیق ندارم.
+- ✅ Learn «RelayCommand attribute» (https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/relaycommand): `[RelayCommand]` روی متد بدون پارامتر.
+- ✅ اجرای واقعی: ۲۳۹ تست؛ ۴ جهش گرفته شد.
+
+### درس ۴۰ (باد)
+- ⚠ NVIDIA GPU Gems 3 فصل ۶ (https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-6-gpu-generated-procedural-wind-animations-trees): صفحه در دسترس است؛ ایده‌ی کلی تأخیر فاز؛ متن کامل خوانده نشد. فرمول `1 + g·sin(2πf(t − d/v))` تصمیم طراحی خودم است.
+- ✅ اجرای واقعی: ۲۵۰ تست؛ جهش‌ها: حذف تأخیر فاز، حذف clamp.
+
+### درس ۴۱ (شیدر رأس و ماتریس نرمال)
+- ✅ docs.gl `glUniform` (https://docs.gl/gl4/glUniform): پارامتر `transpose` برای ماتریس‌ها.
+- ✅ Khronos `glslang` (https://github.com/KhronosGroup/glslang): `glslangValidator` هر چهار شیدر را بدون خطا پذیرفت؛ شیدر خراب (کنترل منفی) رد شد. ⚠ این GPU نیست.
+- ✅ OpenTK API `Matrix3` (https://opentk.net/api/OpenTK.Mathematics.Matrix3.html): `Invert`، `Transpose` (کامپایل شد).
+- ✅ ماتریس نرمال با بردار سطری = `Transpose(Invert(M3))`: با تست عمودبودن و دو جهش تأیید شد (اشتباه اولم تست گرفت).
+- ⚠ Khronos OpenGL Wiki «Calculating a Surface Normal» (https://www.khronos.org/opengl/wiki/Calculating_a_Surface_Normal): با curl ۴۰۳ داد؛ باز نشد.
+- ✅ اجرای واقعی: ۲۶۱ تست.
+
+### درس ۴۲ (ObjParser)
+- ✅ Paul Bourke «Object Files (.obj)» (https://paulbourke.net/dataformats/obj/): ۱‌مبنا، شماره‌ی منفی نسبی، `v` با `w` پیش‌فرض ۱، `vt` با `v` پیش‌فرض ۰، توضیح با `#`، فرم‌های `v/vt/vn`. ⚠ ادامه‌ی خط با `\` فقط در مثال‌های `bmat`/`surf` دیده شد؛ برای `f` و «شماره‌ی مثبتِ جلو» صریح نخواندم.
+- ✅ Learn `Single.TryParse` (https://learn.microsoft.com/en-us/dotnet/api/system.single.tryparse) و `CultureInfo.InvariantCulture` (https://learn.microsoft.com/en-us/dotnet/api/system.globalization.cultureinfo.invariantculture): صفحه‌ها در دسترس‌اند؛ رفتار `NaN` و ممیز را با تست دیدم.
+- ✅ اجرای واقعی: ۲۸۰ تست؛ جهش‌ها: فرهنگ جاری، صفر مجاز، منفی از انتهای فایل، حذف بررسی پایان.
+
+### درس ۴۳ (ObjMesh و Open model)
+- ✅ Wikipedia «Polygon triangulation» (https://en.wikipedia.org/wiki/Polygon_triangulation): fan فقط برای محدب؛ ear clipping برای ساده.
+- ⚠ روش Newell برای نرمال سطح: صفحه‌ی Khronos باز نشد؛ با تست خودم سنجیده شد.
+- ✅ Learn `OpenFileDialog` (https://learn.microsoft.com/en-us/dotnet/api/microsoft.win32.openfiledialog): فقط در دسترس‌بودن صفحه بررسی شد؛ `ShowDialog(Window)` کامپایل شد، اجرا نشد.
+- ✅ اجرای واقعی: ۲۹۴ تست؛ ۴ جهش.

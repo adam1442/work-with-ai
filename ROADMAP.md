@@ -77,29 +77,31 @@
 ## فاز I — باد و نیروها
 | # | درس | وضعیت |
 |---|---|---|
-| 39 | نوسان فنر روی شاخه | 🔜 |
-| 40 | باد: نیرو، تأخیر فاز، Shader رأس | ⬜ |
+| 39 | `Apply` گراف→صحنه، فنر (`Spring`، اویلر نیمه‌ضمنی)، گام ثابت (`FixedStepper`) | ✅ |
+| 40 | باد: موج رونده و تأخیر فاز (`Wind`)، فنرِ درخت (`TreeSway`)، اسلایدر | ✅ |
+| 41 | شیدر رأس: خمش (`Bending`، `WindGlsl`)، تاب برگ، ماتریس نرمال | ✅ |
 
 ## فاز J — لود مدل
 | # | درس | وضعیت |
 |---|---|---|
-| 41 | OBJ ساده (Parser خودمان) | ⬜ |
-| 42 | glTF (کتابخانه‌ی آماده؛ انتخاب با بررسی ⚠) | ⬜ |
+| 42 | OBJ: `ObjParser` (v/vt/vn/f، شماره‌ی منفی، ادامه‌ی خط، خطا با شماره‌ی خط) | ✅ |
+| 43 | OBJ: `ObjMesh` (fan، جوش رأس، نرمال Newell، `FitToHeight`) و «Open model...» | ✅ |
+| 44 | glTF (کتابخانه‌ی آماده؛ انتخاب با بررسی نسخه/مجوز ⚠) | 🔜 |
 
 ## فاز K — داکینگ
 | # | درس | وضعیت |
 |---|---|---|
-| 43 | AvalonDock (نسخه‌ی سازگار با .NET 11 بررسی شود ⚠) | ⬜ |
-| 44 | داکینگ خودمان ۱: مدل Panel/Group | ⬜ |
-| 45 | داکینگ خودمان ۲: درگ و ذخیره‌ی چیدمان | ⬜ |
+| 45 | AvalonDock (نسخه‌ی سازگار با .NET 11 بررسی شود ⚠) | ⬜ |
+| 46 | داکینگ خودمان ۱: مدل Panel/Group | ⬜ |
+| 47 | داکینگ خودمان ۲: درگ و ذخیره‌ی چیدمان | ⬜ |
 
 ## فاز L — پرفورمنس و حافظه
 | # | درس | وضعیت |
 |---|---|---|
-| 46 | پروفایل: dotnet-counters، RenderDoc ⚠ | ⬜ |
-| 47 | حافظه: Dispose، منابع GPU، نشت | ⬜ |
-| 48 | Instancing برای جنگل | ⬜ |
-| 49 | تست یکپارچه و دیباگ مشکلات رایج OpenGL | ⬜ |
+| 48 | پروفایل: dotnet-counters، RenderDoc ⚠ | ⬜ |
+| 49 | حافظه: Dispose، منابع GPU، نشت | ⬜ |
+| 50 | Instancing برای جنگل | ⬜ |
+| 51 | تست یکپارچه و دیباگ مشکلات رایج OpenGL | ⬜ |
 
 ## موضوع‌های عرضی (در درس‌های بالا پخش شده‌اند)
 - شی‌گرایی: ۰۱، ۰۴، ۲۹ · SOLID: ۰۴، ۱۹، ۲۹ · الگوهای طراحی: Command (۰۸، ۳۴)، Strategy (۱۹)، Observer (۱۱)
@@ -195,3 +197,11 @@
 - SDK: `dotnet-install.sh --channel 11.0` (بدون `--quality`) = 11.0.101. با `--quality preview` نسخه‌ی rc می‌دهد؛ نزن.
 - 🔜 بعدی: درس ۳۹ (نوسان فنر).
 
+## یادداشت‌های مسیر (اضافه‌شده در اجرای ۱۳)
+- درس‌های ۳۹ تا ۴۳ نوشته شدند؛ فاز I و J-OBJ تمام شد. شماره‌ی درس‌های بعدی یکی اضافه شد (کل: ۵۱ درس): glTF = ۴۴، داکینگ = ۴۵ تا ۴۷، پرفورمنس = ۴۸ تا ۵۱ (درس شیدر رأس مستقل شد چون «باد» و «شیدر + ماتریس نرمال» از ۲۵ دقیقه بیشتر می‌شد).
+- `/app` حالا دارد: `TreeMaker.Core/Physics/` (`Spring`، `FixedStepper`، `Wind`، `TreeSway`، `Bending`)، `TreeMaker.Core/Models/` (`ObjParser`، `ObjMesh`، `ObjData`، `ObjResult`، `ModelResult`)، `Transform.NormalMatrixOf`، `SceneViewModel` (`Apply`، `WindStrength`، `Sway`، `CurrentWind`، `BendVector`، `Advance`، `Model`، `ModelStatus`، `LoadModelAsync`)، `GraphViewModel.ApplyToSceneCommand`، و در WPF: `ShaderProgram.SetMatrix3`، شیدرهای رأس با `WindGlsl` مشترک، `MainWindow` (`OnOpenModel`، `RebuildModel`، uniformهای باد). ۲۹۴ تست.
+- **`GraphEvaluator.ToSettings` حالا به صحنه وصل است** (دکمه‌ی «Apply to scene»).
+- شیدرها با `glslangValidator` (Khronos، بسته‌ی npm `glslang-validator-prebuilt-predownloaded`، باید `chmod +x` شود) کامپایل‌چک می‌شوند؛ اسکریپت اجرای ۱۳ رشته‌ها را از `Shaders.cs` درمی‌آورد و `{{WindGlsl}}` را جایگزین می‌کند. اگر شیدر عوض شد دوباره بزن.
+- ماتریس نرمال با بردار سطری = **وارون و سپس ترانهاده** (اشتباه اول من: فقط وارون؛ تست گرفت).
+- ایده‌های بعدی: نرمال نرم (میانگین سطوح) و ear clipping برای OBJ؛ `.mtl`؛ `IDialogService` به‌جای دیالوگ در code-behind؛ بازمحاسبه‌ی نرمال بعد از خمش؛ باد با نویز؛ هم‌ارزی خودکار `Bending` (C#) و `sway` (GLSL) (مثلاً آزمون با اجرای GLSL در یک رابط CPU یا مقایسه‌ی عددی در سایت).
+- 🔜 بعدی: درس ۴۴ (glTF).

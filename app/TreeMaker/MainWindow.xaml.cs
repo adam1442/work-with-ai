@@ -27,6 +27,10 @@ public partial class MainWindow : Window
     private ColoredMesh? _treeMesh; // the skeleton: one line per branch
     private IndexedMesh? _leafMesh; // leaf cards; null when there are none
     private bool _treeDirty = true;
+    private IndexedMesh? _modelMesh; // the opened .obj; null = none
+    private bool _modelDirty;
+    private readonly Transform _model = new() { Position = new(0f, 0f, -4f) };
+    private float _treeHeight; // top of the tallest branch: the wind needs it to know "how high up" a vertex is
     private readonly Transform _tree = new() { Position = new(-3f, 0f, -2f) };
     private readonly Transform _trunk = new() { Position = new(3f, 0f, 0f) };
     private readonly Transform _cube = new() { Position = new(0f, 0.5f, 0f) };
@@ -54,6 +58,7 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName == nameof(SceneViewModel.CubeHeight)) ApplyCubeHeight();
         if (e.PropertyName == nameof(SceneViewModel.IsDarkTheme)) ApplyTheme();
+        if (e.PropertyName == nameof(SceneViewModel.Model)) _modelDirty = true; // lesson 43: new data arrived; rebuild on the render thread
         if (e.PropertyName == nameof(SceneViewModel.TrunkSegments)) _trunkDirty = true; // no GL here: only raise a flag
         if (e.PropertyName is nameof(SceneViewModel.TreeDepth) or nameof(SceneViewModel.TreeSpread)
             or nameof(SceneViewModel.TreeSeed) or nameof(SceneViewModel.TreeJitter)
@@ -91,6 +96,7 @@ public partial class MainWindow : Window
         if (!_ready) CreateScene();
         if (_trunkDirty) RebuildTrunk(); // the context is current here, so GL calls are safe
         if (_treeDirty) RebuildTree();
+        if (_modelDirty) RebuildModel();
         int w = GlView.FrameBufferWidth, h = GlView.FrameBufferHeight;
         if (w == 0 || h == 0) return;
 
@@ -100,18 +106,34 @@ public partial class MainWindow : Window
         GL.Enable(EnableCap.DepthTest);
         GL.PolygonMode(TriangleFace.FrontAndBack, RenderModes.IsWireframe(_vm.Mode) ? PolygonMode.Line : PolygonMode.Fill); // the only face value core profile accepts
 
+        _vm.Advance((float)delta.TotalSeconds, _tree.Position); // physics runs in fixed steps inside (lesson 39)
         _left.YawDegrees += 45f * (float)delta.TotalSeconds; // spin: Model changes every frame
         var viewProj = _camera.View * _camera.Projection((float)w / h);
 
         _shader.Use();
         _shader.SetMatrix("uMvp", viewProj); // grid: Model = identity
+        _shader.SetFloat("uHeight", 0f); // height 0 = this object does not sway
         if (_vm.ShowGrid) _grid.Draw(); // pulled every frame: cheap, so no event needed
         DrawTriangle(_left, viewProj);
         DrawTriangle(_right, viewProj);
         DrawCube(viewProj, (float)delta.TotalSeconds);
         DrawLit(_trunkMesh!, _trunk.ToMatrix(), viewProj, Materials.Bark);
         DrawTree(viewProj);
-        if (_leafMesh != null) DrawLit(_leafMesh, _tree.ToMatrix(), viewProj, Materials.Leaf);
+        if (_modelMesh != null) DrawLit(_modelMesh, _model.ToMatrix(), viewProj, Materials.Cube);
+        if (_leafMesh != null) DrawLit(_leafMesh, _tree.ToMatrix(), viewProj, Materials.Leaf, windy: true);
+    }
+
+    private void RebuildModel()
+    {
+        _modelMesh?.Dispose();
+        _modelMesh = _vm.Model is null ? null : new IndexedMesh(_vm.Model);
+        _modelDirty = false;
+    }
+
+    private async void OnOpenModel(object sender, RoutedEventArgs e) // an event handler: the one place async void is right
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "OBJ models (*.obj)|*.obj" }; // a dialog is View business
+        if (dialog.ShowDialog(this) == true) await _vm.LoadModelAsync(dialog.FileName);
     }
 
     private void RebuildTree()
@@ -121,6 +143,7 @@ public partial class MainWindow : Window
         var settings = new GrowthSettings(MaxDepth: _vm.TreeDepth, SpreadDegrees: (float)_vm.TreeSpread,
             Seed: _vm.TreeSeed, Jitter: (float)_vm.TreeJitter, LeavesPerTip: _vm.LeavesPerTip);
         var tree = _builder.Build(_vm.SelectedStrategy, settings); // which algorithm? MainWindow does not know or care
+        _treeHeight = tree.Branches.Count == 0 ? 0f : tree.Branches.Max(b => b.End.Y);
         _treeMesh = new ColoredMesh(PrimitiveType.Lines, tree.Skeleton);
         _leafMesh = tree.Leaves.Indices.Length == 0 ? null : new IndexedMesh(tree.Leaves); // an empty buffer is not worth a GL object
         _treeDirty = false;
@@ -130,7 +153,10 @@ public partial class MainWindow : Window
     {
         _shader.Use();
         _shader.SetMatrix("uMvp", _tree.ToMatrix() * viewProj);
+        _shader.SetVector3("uBend", _vm.BendVector); // the skeleton leans with the leaves
+        _shader.SetFloat("uHeight", _treeHeight);
         _treeMesh!.Draw();
+        _shader.SetFloat("uHeight", 0f); // the next object must not inherit it
     }
 
     private void RebuildTrunk()
@@ -146,12 +172,16 @@ public partial class MainWindow : Window
         DrawLit(_cubeMesh, _cube.ToMatrix(), viewProj, Materials.Cube);
     }
 
-    private void DrawLit(IndexedMesh mesh, Matrix4 model, Matrix4 viewProj, Material material)
+    private void DrawLit(IndexedMesh mesh, Matrix4 model, Matrix4 viewProj, Material material, bool windy = false)
     {
         var m = material.ForMode(_vm.Mode); // the render mode may change the material (wireframe keeps every pixel)
         _lit.Use();
         _lit.SetMatrix("uMvp", model * viewProj);
-        _lit.SetMatrix("uModel", model);
+        _lit.SetMatrix3("uNormalMatrix", Transform.NormalMatrixOf(model)); // not "model": see lesson 41
+        _lit.SetVector3("uBend", windy ? _vm.BendVector : Vector3.Zero); // only the tree sways
+        _lit.SetFloat("uHeight", windy ? _treeHeight : 0f);
+        _lit.SetFloat("uTime", _vm.Sway.Time);
+        _lit.SetFloat("uFlutter", windy ? 0.03f * (float)_vm.WindStrength : 0f); // metres along the leaf's normal
         _lit.SetVector3("uToLight", Vector3.Normalize(new(0.4f, 1f, 0.6f)));
         _lit.SetVector3("uColor", m.Color);
         _lit.SetInt("uMode", RenderModes.ShaderCode(_vm.Mode)); // pulled every frame, like ShowGrid

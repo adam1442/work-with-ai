@@ -16,7 +16,8 @@
             <!-- Save and Open disable themselves while they run (one at a time); Cancel signals the token of whichever is running. -->
             <Button Content="Save" Command="{Binding SaveCommand}" Padding="10,2" Margin="0,0,6,0" />
             <Button Content="Open" Command="{Binding OpenCommand}" Padding="10,2" Margin="0,0,6,0" />
-            <Button Content="Cancel" Command="{Binding CancelCommand}" Padding="10,2" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" Padding="10,2" Margin="0,0,16,0" />
+            <Button Content="Apply to scene" Command="{Binding ApplyToSceneCommand}" Padding="10,2" />
         </StackPanel>
         <controls:GraphView />
     </DockPanel>

@@ -83,6 +83,7 @@ public sealed partial class GraphViewModel : ObservableObject
 {
     private NodeGraph _graph; // replaced when a file is loaded
     private readonly GraphStorage? _storage;
+    private readonly SceneViewModel? _scene; // who receives Apply; null = an editor with no scene (tests, previews)
     private readonly UndoStack _history = new(); // one history per editor (lesson 34)
     private PortViewModel? _wireStart; // the port a wire is being dragged from; null = no drag
 
@@ -95,9 +96,9 @@ public sealed partial class GraphViewModel : ObservableObject
     [ObservableProperty]
     public partial string PendingPath { get; set; } = GraphGeometry.NoWire; // the wire in the air
 
-    public GraphViewModel(NodeGraph graph, GraphStorage? storage = null) // no storage = a graph that cannot be saved (tests, previews)
+    public GraphViewModel(NodeGraph graph, GraphStorage? storage = null, SceneViewModel? scene = null) // no storage = a graph that cannot be saved (tests, previews)
     {
-        (_graph, _storage) = (graph, storage);
+        (_graph, _storage, _scene) = (graph, storage, scene);
         Show(graph, GraphLayout.Place(graph));
         _history.Changed += (_, _) => { UndoCommand.NotifyCanExecuteChanged(); RedoCommand.NotifyCanExecuteChanged(); };
     }
@@ -114,6 +115,14 @@ public sealed partial class GraphViewModel : ObservableObject
         }
         foreach (var e in graph.Edges)
             Edges.Add(new EdgeViewModel(Nodes.Single(n => n.Id == e.FromNode).Outputs[e.FromPort], Nodes.Single(n => n.Id == e.ToNode).Inputs[e.ToPort]));
+    }
+
+    [RelayCommand]
+    private void ApplyToScene()
+    {
+        if (_scene is null) return;
+        _scene.Apply(GraphEvaluator.ToSettings(_graph)); // the same ranges as the sliders: ToSettings clamps
+        Status = "Applied to the scene.";
     }
 
     public string ToJson() => GraphFile.Write(_graph, Nodes.ToDictionary(n => n.Id, n => new Point2(n.X, n.Y)));

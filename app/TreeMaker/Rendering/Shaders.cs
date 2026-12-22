@@ -3,16 +3,28 @@ namespace TreeMaker.Rendering;
 /// <summary>GLSL sources kept in one place. Added in lesson 2.</summary>
 internal static class Shaders
 {
-    public const string ColoredVertex = """
+    // Lesson 41: the lean of a tree, shared by both vertex shaders. $$ = a doubled brace {{x}} is a C# hole; a single { is GLSL.
+    private const string WindGlsl = """
+        uniform vec3 uBend;    // how far the TOP of the tree leans (model space); (0,0,0) = straight
+        uniform float uHeight; // height of the tree; 0 = this object does not sway
+        vec3 sway(vec3 p)
+        {
+            float t = uHeight > 0.0 ? clamp(p.y / uHeight, 0.0, 1.0) : 0.0;
+            return p + uBend * (t * t); // the same formula as Bending.Weight
+        }
+        """;
+
+    public const string ColoredVertex = $$"""
         #version 330 core
         layout(location = 0) in vec3 aPos;
         layout(location = 1) in vec3 aColor;
         uniform mat4 uMvp;
+        {{WindGlsl}}
         out vec3 vColor;
         void main()
         {
             vColor = aColor;
-            gl_Position = vec4(aPos, 1.0) * uMvp;
+            gl_Position = vec4(sway(aPos), 1.0) * uMvp;
         }
         """;
 
@@ -27,20 +39,24 @@ internal static class Shaders
         """;
 
     // Lesson 4: a light that comes from one direction (uToLight points TOWARD the light).
-    public const string LitVertex = """
+    public const string LitVertex = $$"""
         #version 330 core
         layout(location = 0) in vec3 aPos;
         layout(location = 1) in vec3 aNormal;
         layout(location = 2) in vec2 aUv;
         uniform mat4 uMvp;
-        uniform mat4 uModel;
+        uniform mat3 uNormalMatrix; // lesson 41: inverse + transpose of the model's 3x3; right for any scale
+        uniform float uTime;        // seconds of simulated time
+        uniform float uFlutter;     // size of the leaf flutter; 0 = none
+        {{WindGlsl}}
         out vec3 vNormal;
         out vec2 vUv;
         void main()
         {
             vUv = aUv; // the GPU interpolates it across each triangle
-            vNormal = aNormal * mat3(uModel); // rotate the normal with the object
-            gl_Position = vec4(aPos, 1.0) * uMvp;
+            vNormal = aNormal * uNormalMatrix; // the normal stays perpendicular to the surface
+            vec3 flap = aNormal * sin(uTime * 7.0 + dot(aPos, vec3(1.7, 2.3, 1.1))) * uFlutter; // the phase comes from the place: neighbours differ
+            gl_Position = vec4(sway(aPos) + flap, 1.0) * uMvp;
         }
         """;
 

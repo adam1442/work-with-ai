@@ -14,4 +14,9 @@ public sealed class Transform
         => Matrix4.CreateScale(Scale)
          * Matrix4.CreateRotationY(MathHelper.DegreesToRadians(YawDegrees))
          * Matrix4.CreateTranslation(Position);
+
+    // Normals are not moved like points: they must stay perpendicular to the surface. The recipe is "inverse, then transpose" of the 3x3 part.
+    public static Matrix3 NormalMatrixOf(Matrix4 model) => Matrix3.Transpose(Matrix3.Invert(new Matrix3(model))); // right even when Scale is not the same on every axis
+
+    public Matrix3 NormalMatrix() => NormalMatrixOf(ToMatrix());
 }
