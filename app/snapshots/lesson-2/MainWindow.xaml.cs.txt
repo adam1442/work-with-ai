@@ -1,0 +1,64 @@
+using System.Windows;
+using System.Windows.Input;
+using OpenTK.Graphics.OpenGL4;
+using OpenTK.Wpf;
+using TreeMaker.Rendering;
+
+namespace TreeMaker;
+
+public partial class MainWindow : Window
+{
+    private readonly OrbitCamera _camera = new();
+    private ShaderProgram _shader = null!;
+    private ColoredMesh _grid = null!;
+    private ColoredMesh _triangle = null!;
+    private bool _ready;
+    private Point _lastMouse;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        GlView.Start(new GLWpfControlSettings { MajorVersion = 3, MinorVersion = 3 });
+        GlView.Render += OnRender; // subscribe only AFTER Start
+    }
+
+    // GL calls are only valid while the context is current: inside Render.
+    private void CreateScene()
+    {
+        _shader = new ShaderProgram(Shaders.ColoredVertex, Shaders.ColoredFragment);
+        _grid = MeshFactory.Grid();
+        _triangle = MeshFactory.Triangle();
+        _ready = true;
+    }
+
+    private void OnRender(TimeSpan delta)
+    {
+        if (!_ready) CreateScene();
+        int w = GlView.FrameBufferWidth, h = GlView.FrameBufferHeight;
+        if (w == 0 || h == 0) return;
+
+        GL.Viewport(0, 0, w, h);
+        GL.ClearColor(0.12f, 0.13f, 0.16f, 1f);
+        GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+        GL.Enable(EnableCap.DepthTest);
+
+        _shader.Use();
+        _shader.SetMatrix("uMvp", _camera.View * _camera.Projection((float)w / h));
+        _grid.Draw();
+        _triangle.Draw();
+    }
+
+    private void OnMouseDown(object sender, MouseButtonEventArgs e)
+        => _lastMouse = e.GetPosition(Viewport);
+
+    private void OnMouseMove(object sender, MouseEventArgs e)
+    {
+        var p = e.GetPosition(Viewport);
+        if (e.LeftButton == MouseButtonState.Pressed)
+            _camera.Orbit((float)(p.X - _lastMouse.X), (float)(p.Y - _lastMouse.Y));
+        _lastMouse = p;
+    }
+
+    private void OnMouseWheel(object sender, MouseWheelEventArgs e)
+        => _camera.Zoom(e.Delta / 120f);
+}

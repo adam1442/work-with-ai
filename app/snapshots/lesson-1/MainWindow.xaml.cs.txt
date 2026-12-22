@@ -1,0 +1,29 @@
+using System.Windows;
+using OpenTK.Graphics.OpenGL4;
+using OpenTK.Wpf;
+using TreeMaker.Rendering;
+
+namespace TreeMaker;
+
+public partial class MainWindow : Window
+{
+    private readonly TriangleRenderer _triangle = new();
+    private bool _ready;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        GlView.Start(new GLWpfControlSettings { MajorVersion = 3, MinorVersion = 3 });
+        GlView.Render += OnRender; // subscribe only AFTER Start
+    }
+
+    private void OnRender(TimeSpan delta)
+    {
+        if (!_ready) { _triangle.Initialize(); _ready = true; } // GL needs the context: do it here
+
+        GL.Viewport(0, 0, GlView.FrameBufferWidth, GlView.FrameBufferHeight);
+        GL.ClearColor(0.12f, 0.13f, 0.16f, 1f);
+        GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+        _triangle.Draw();
+    }
+}

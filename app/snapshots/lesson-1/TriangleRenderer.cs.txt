@@ -1,0 +1,68 @@
+using OpenTK.Graphics.OpenGL4;
+
+namespace TreeMaker.Rendering;
+
+/// <summary>Lesson 1 spike: one hard-coded colored triangle in clip space.</summary>
+public sealed class TriangleRenderer : IDisposable
+{
+    private const string Vert = """
+        #version 330 core
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aColor;
+        out vec3 vColor;
+        void main()
+        {
+            vColor = aColor;
+            gl_Position = vec4(aPos, 1.0);
+        }
+        """;
+
+    private const string Frag = """
+        #version 330 core
+        in vec3 vColor;
+        out vec4 FragColor;
+        void main()
+        {
+            FragColor = vec4(vColor, 1.0);
+        }
+        """;
+
+    // x, y, z,  r, g, b
+    private static readonly float[] Vertices =
+    {
+        -0.5f, -0.5f, 0f,  1f, 0f, 0f,
+         0.5f, -0.5f, 0f,  0f, 1f, 0f,
+         0.0f,  0.5f, 0f,  0f, 0f, 1f,
+    };
+
+    private int _vao, _vbo;
+    private ShaderProgram? _shader;
+
+    public void Initialize()
+    {
+        _shader = new ShaderProgram(Vert, Frag);
+        _vao = GL.GenVertexArray();
+        _vbo = GL.GenBuffer();
+        GL.BindVertexArray(_vao);
+        GL.BindBuffer(BufferTarget.ArrayBuffer, _vbo);
+        GL.BufferData(BufferTarget.ArrayBuffer, Vertices.Length * sizeof(float), Vertices, BufferUsageHint.StaticDraw);
+        GL.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, 6 * sizeof(float), 0);
+        GL.EnableVertexAttribArray(0);
+        GL.VertexAttribPointer(1, 3, VertexAttribPointerType.Float, false, 6 * sizeof(float), 3 * sizeof(float));
+        GL.EnableVertexAttribArray(1);
+    }
+
+    public void Draw()
+    {
+        _shader!.Use();
+        GL.BindVertexArray(_vao);
+        GL.DrawArrays(PrimitiveType.Triangles, 0, 3);
+    }
+
+    public void Dispose()
+    {
+        GL.DeleteBuffer(_vbo);
+        GL.DeleteVertexArray(_vao);
+        _shader?.Dispose();
+    }
+}

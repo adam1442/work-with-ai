@@ -1,0 +1,17 @@
+using OpenTK.Mathematics;
+
+namespace TreeMaker.Rendering;
+
+/// <summary>Where one object sits in the world. Pure math (no GL), so it is unit-testable. Added in lesson 3.</summary>
+public sealed class Transform
+{
+    public Vector3 Position { get; set; } = Vector3.Zero;
+    public float YawDegrees { get; set; }   // rotation around the Y axis (a tree stands up)
+    public Vector3 Scale { get; set; } = Vector3.One;
+
+    // OpenTK uses row vectors: v * S * R * T applies Scale first, then Rotation, then Translation.
+    public Matrix4 ToMatrix()
+        => Matrix4.CreateScale(Scale)
+         * Matrix4.CreateRotationY(MathHelper.DegreesToRadians(YawDegrees))
+         * Matrix4.CreateTranslation(Position);
+}
