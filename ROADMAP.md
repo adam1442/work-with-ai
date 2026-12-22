@@ -16,10 +16,10 @@
 ## فاز B — MVVM و WPF
 | # | درس | مفهوم‌های جانبی | وضعیت |
 |---|---|---|---|
-| 06 | چرا MVVM؟ اولین ViewModel با ObservableObject | جداسازی نگرانی‌ها | 🔜 |
-| 07 | Binding: Mode، UpdateSourceTrigger، DataContext + شبیه‌ساز | — | ⬜ |
-| 08 | Command: RelayCommand و CanExecute | الگوی Command | ⬜ |
-| 09 | Converter: IValueConverter | — | ⬜ |
+| 06 | چرا MVVM؟ اولین ViewModel با ObservableObject | جداسازی نگرانی‌ها | ✅ |
+| 07 | Binding: Mode، UpdateSourceTrigger، DataContext + شبیه‌ساز | — | ✅ |
+| 08 | Command: RelayCommand و CanExecute | الگوی Command | ✅ |
+| 09 | Converter: IValueConverter | — | 🔜 |
 | 10 | `[ObservableProperty]` و partial property؛ کلیدواژه‌ی `field` (جدید، C# 14 ⚠) | تولید کد در زمان کامپایل | ⬜ |
 | 11 | اتصال ViewModel به صحنه‌ی OpenGL (پارامترها → رندر) | Observer | ⬜ |
 
@@ -113,6 +113,13 @@
 - درس ۵ کد `/app` را عوض نکرد؛ فقط tag پیشنهاد/ساخته شد. `lesson-4-done` روی commit `9816e6d` (کد پایان درس ۴) است. برای درس‌های ۱ تا ۳ tag ساخته نشد، چون تاریخچه‌ی مخزن آن‌ها را جدا نگه نمی‌دارد (snapshotها در `app/snapshots/` هستند).
 - قبل از درس ۶: README و NuGet رسمی `CommunityToolkit.Mvvm` (نسخه‌ی pin‌شده 8.4.2 در csproj) و صفحه‌ی Microsoft Learn «ObservableObject» را بخوان؛ `app/TreeMaker/TreeMaker.csproj` از قبل پکیج را دارد ولی هنوز در کد استفاده نشده.
 - مدل ادامه‌ی درس ۶: اولین ViewModel باید از `MainWindow.xaml.cs` فقط یک چیز بگیرد (مثلاً سرعت چرخش مکعب `20f` که الان ثابت داخل `DrawCube` است)، نه همه‌چیز.
+
+## یادداشت‌های مسیر (اضافه‌شده در اجرای ۴)
+- درس‌های ۶ تا ۸ نوشته شدند. `SceneViewModel` (`app/TreeMaker/ViewModels/`) حالا دارد: `CubeSpeed`، `RevolutionsPerMinute` (محاسبه‌شده)، `IsPaused`/`PauseLabel` و دو فرمان `TogglePauseCommand` و `ResetCommand` (با `CanExecute`). `MainWindow` فقط `DataContext = _vm` می‌گذارد و در `DrawCube` از آن می‌خواند.
+- **قاعده‌ی بازبینی `TreeMaker.Core` فعال شد:** حالا ۵ فایل خالص به پروژه‌ی تست لینک شده‌اند (OrbitCamera، Transform، MeshData، Primitives، SceneViewModel). تصمیم: انتقال را همراه درس ۱۱ (اتصال VM به صحنه) انجام بده، چون مرز «Core بدون WPF / برنامه با WPF» همان‌جا معنا پیدا می‌کند؛ **حداکثر** وقتی فایل ششم لینک شد. انتقال یعنی: `app/TreeMaker.Core/TreeMaker.Core.csproj` (`net11.0`، با `OpenTK.Mathematics` و `CommunityToolkit.Mvvm`)، `ProjectReference` از برنامه و تست، و به‌روزشدن مسیرها در متن درس‌های ۱ تا ۸ و snapshotها.
+- درس ۹ (Converter): مثال پیشنهادی: `IsPaused` ← رنگ/شفافیت برچسب، یا `double` ← متن «دور در دقیقه» که الان با `StringFormat` ساخته می‌شود؛ مقایسه‌ی `StringFormat` و `IValueConverter` و اینکه Converter را کِی «ویژگی اضافه در ViewModel» نکنیم. قبل از نوشتن: Microsoft Learn «IValueConverter» و «Data binding overview» را بخوان.
+- درس ۱۰ (`[ObservableProperty]`/`[RelayCommand]`): XML مستندات پکیج 8.4.2 نشان می‌دهد `[ObservableProperty]` روی `partial` property کار می‌کند و `[NotifyCanExecuteChangedFor]` دقیقاً کار خط `ResetCommand.NotifyCanExecuteChanged()` را می‌کند؛ کد دستی درس‌های ۶ تا ۸ همان چیزی است که تولیدکننده برایمان می‌نویسد. ⚠ نیازمندی نسخه‌ی زبان برای partial property را از README رسمی بخوان.
+- هنوز بدون `Click` در `MainWindow`؛ رویدادهای ماوس دوربین عمداً در code-behind ماندند (View-only). تبدیلشان به Behavior/Command یک موضوع جدا است و در درس ۲۰ یا ۲۱ بررسی شود.
 
 ## قاعده‌ی تغییر مسیر
 اگر یک درس از ۲۵ دقیقه بیشتر شد، دو درس شود (مثل «داکینگ خودمان ۱/۲») و شماره‌ها در این جدول به‌روز شوند.

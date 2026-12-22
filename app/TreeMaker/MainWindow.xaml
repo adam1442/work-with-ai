@@ -4,11 +4,28 @@
         xmlns:gl="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
         Title="TreeMaker" Width="1000" Height="650">
 
-    <!-- Background="Transparent" makes the Grid hit-testable, so it receives mouse events. -->
-    <Grid x:Name="Viewport" Background="Transparent"
-          MouseDown="OnMouseDown"
-          MouseMove="OnMouseMove"
-          MouseWheel="OnMouseWheel">
-        <gl:GLWpfControl x:Name="GlView" />
-    </Grid>
+    <DockPanel>
+        <!-- Outside Viewport: dragging the slider must not orbit the camera. -->
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="8">
+            <TextBlock Text="Cube speed" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <Slider Width="200" Minimum="0" Maximum="180"
+                    Value="{Binding CubeSpeed, Mode=TwoWay}" />
+            <TextBox Width="60" Margin="8,0,0,0"
+                     Text="{Binding CubeSpeed, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center"
+                       Text="{Binding RevolutionsPerMinute, Mode=OneWay, StringFormat='{}{0:F1} rev/min'}" />
+            <Button Margin="16,0,0,0" Padding="8,0"
+                    Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" />
+            <Button Margin="8,0,0,0" Padding="8,0"
+                    Content="Reset speed" Command="{Binding ResetCommand}" />
+        </StackPanel>
+
+        <!-- Background="Transparent" makes the Grid hit-testable, so it receives mouse events. -->
+        <Grid x:Name="Viewport" Background="Transparent"
+              MouseDown="OnMouseDown"
+              MouseMove="OnMouseMove"
+              MouseWheel="OnMouseWheel">
+            <gl:GLWpfControl x:Name="GlView" />
+        </Grid>
+    </DockPanel>
 </Window>

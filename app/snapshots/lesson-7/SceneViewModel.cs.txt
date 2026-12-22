@@ -1,0 +1,21 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace TreeMaker.ViewModels;
+
+public class SceneViewModel : ObservableObject
+{
+    private double _cubeSpeed = 20; // degrees per second
+
+    public double CubeSpeed
+    {
+        get => _cubeSpeed;
+        set
+        {
+            if (SetProperty(ref _cubeSpeed, value))
+                OnPropertyChanged(nameof(RevolutionsPerMinute));
+        }
+    }
+
+    // Read-only and computed: no field, no setter, so we must announce it ourselves.
+    public double RevolutionsPerMinute => _cubeSpeed / 6; // deg/s * 60 / 360
+}

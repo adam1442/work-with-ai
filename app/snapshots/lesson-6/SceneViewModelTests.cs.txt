@@ -1,0 +1,34 @@
+using TreeMaker.ViewModels;
+
+namespace TreeMaker.Tests;
+
+public class SceneViewModelTests
+{
+    [Fact]
+    public void CubeSpeed_StartsAt20() => Assert.Equal(20, new SceneViewModel().CubeSpeed);
+
+    [Fact]
+    public void ChangingSpeed_RaisesPropertyChangedWithTheName()
+    {
+        var vm = new SceneViewModel();
+        var names = new List<string?>();
+        vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
+
+        vm.CubeSpeed = 90;
+
+        Assert.Equal("CubeSpeed", Assert.Single(names));
+        Assert.Equal(90, vm.CubeSpeed);
+    }
+
+    [Fact]
+    public void SettingTheSameValue_RaisesNothing()
+    {
+        var vm = new SceneViewModel();
+        int raised = 0;
+        vm.PropertyChanged += (_, _) => raised++;
+
+        vm.CubeSpeed = 20; // already 20
+
+        Assert.Equal(0, raised);
+    }
+}

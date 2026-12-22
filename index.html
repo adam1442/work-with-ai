@@ -146,6 +146,9 @@ body.focus .hero-extra{display:none}
       <a href="#/lesson/3" data-r="lesson/3">درس ۳</a>
       <a href="#/lesson/4" data-r="lesson/4">درس ۴</a>
       <a href="#/lesson/5" data-r="lesson/5">درس ۵</a>
+      <a href="#/lesson/6" data-r="lesson/6">درس ۶</a>
+      <a href="#/lesson/7" data-r="lesson/7">درس ۷</a>
+      <a href="#/lesson/8" data-r="lesson/8">درس ۸</a>
     </nav>
     <span class="spacer"></span>
     <button class="btn pri" id="btnContinue" title="برو به آخرین جایی که بودی">▶ از اینجا ادامه بده</button>
@@ -1670,6 +1673,608 @@ git tag -l "lesson-*"`),
     ['Pro Git: Recording Changes و git-restore (add، diff --staged، restore --staged، add -p؛ صفحه‌ها باز نشد؛ رفتار با اجرای واقعی Git 2.39.5 تأیید شد)', 'https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes', 'warn'],
     ['«حذف فایل در commit بعدی توکن را از تاریخچه پاک نمی‌کند» (منطق عمومی Git؛ مستند رسمی GitHub برای پاک‌سازی باز نشد)', 'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository', 'warn']
   ]
+},
+{
+  id: 6, title: 'چرا MVVM؟ اولین ViewModel با ObservableObject', minutes: 22, safeAfter: 2,
+  hook: 'امروز عدد <code>20f</code> که مکعب را می‌چرخاند از <code>MainWindow</code> بیرون می‌آید و به یک کلاس کوچک به نام <b>ViewModel</b> می‌رود. یک اسلایدر پایین پنجره سرعت را عوض می‌کند. فقط <b>یک</b> چیز جابه‌جا می‌شود و بقیه‌ی برنامه دست‌نخورده می‌ماند. ویجت پایین را امتحان کن: یک بار با setter ساده و یک بار با <code>SetProperty</code>؛ ببین UI از کجا خبردار می‌شود.',
+  hookWidget: 'pcSim',
+  recap: 'درس ۵ را مرور کن: ۱) هر commit یک فکر است. ۲) آزمایش‌های ترسناک روی شاخه‌ی جدا انجام می‌شود. ۳) توکن هرگز وارد مخزن نمی‌شود. و از درس ۴: <code>MainWindow</code> تصمیم می‌گیرد «کِی» چه چیزی رسم شود. <details><summary>یادآوری کوتاه</summary>از امروز یک شاخه‌ی آزمایشی هم خوب است: <code>git switch -c experiment/viewmodel</code>. اگر خوب شد merge می‌کنی؛ اگر نه، فقط شاخه را پاک می‌کنی. پروژه‌ی درس ۴ همچنان مبنای ماست.</details>',
+  steps: [
+    {
+      title: 'وضعیت برنامه کجا زندگی می‌کند؟', minutes: 4,
+      problem: 'می‌خواهیم کاربر سرعت چرخش مکعب را با اسلایدر عوض کند. الان این عدد یک <code>20f</code> ثابت وسط <code>DrawCube</code> است. اگر اسلایدر بیاید، عدد باید «جایی» زندگی کند که هم اسلایدر و هم رندر ببینندش. آن «جا» کجاست؟',
+      options: [
+        '<b>یک فیلد در <code>MainWindow</code> + رویداد <code>ValueChanged</code>:</b> سریع است. ولی کلاس پنجره حالا هم صفحه را می‌شناسد، هم رندر را، هم وضعیت را؛ و هیچ‌چیزش بدون WPF تست نمی‌شود.',
+        '<b>کلاس جدا که خودمان <code>INotifyPropertyChanged</code> را در آن بنویسیم:</b> درست است، ولی برای هر ویژگی باید مقایسه، تغییر فیلد و ارسال رویداد را تکرار کنیم (کپی‌کاری).',
+        '<b>کلاس جدا که از <code>ObservableObject</code> ارث می‌برد:</b> همان کار قبلی، ولی در یک خط (<code>SetProperty</code>). پکیج از درس ۱ در csproj pin شده است.'
+      ],
+      choice: 'گزینه‌ی سوم. نام الگو <b>MVVM</b> است: <b>View</b> = ظاهر (XAML)، <b>ViewModel</b> = وضعیت و رفتار ظاهر، <b>Model</b> = داده/ریاضی (برای ما <code>Transform</code>). ViewModel هیچ چیز از <code>Slider</code> یا <code>Window</code> نمی‌داند؛ برای همین بعداً تست‌پذیر است.',
+      code: [
+        { file: 'MainWindow.xaml.cs', place: 'داخل DrawCube؛ <b>همین الان</b> (قبل از تغییر)', src: dd(`
+    private void DrawCube(Matrix4 viewProj, float dt)
+    {
+        _cube.YawDegrees += 20f * dt;`),
+          why: 'اینجا «وضعیت برنامه» (سرعت) و «رسم» در هم‌اند. هنوز چیزی عوض نمی‌کنیم؛ فقط خط <code>20f</code> را پیدا کن، چون تا ده دقیقه‌ی دیگر جایش عوض می‌شود.' }
+      ],
+      see: 'کدی تغییر نکرده. فقط بررسی کن که <code>20f</code> را در <code>MainWindow.xaml.cs</code> پیدا می‌کنی (با جست‌وجوی <code>20f</code>).',
+      errors: [
+        'گیج‌شدن بین View و ViewModel ← قاعده‌ی کوچک: اگر کلاس <code>using System.Windows</code> لازم دارد، View است؛ ViewModel آن را لازم ندارد.',
+        'فکر کردن «MVVM یعنی هر چیز یک کلاس جدا» ← نه؛ فقط وضعیتی که UI نشان می‌دهد از ظاهر جدا می‌شود.'
+      ]
+    },
+    {
+      title: 'SceneViewModel با ObservableObject', minutes: 5,
+      problem: 'یک کلاس می‌خواهیم که سرعت را نگه دارد و <b>وقتی عوض شد، به همه خبر بدهد</b>. WPF به رویداد <code>PropertyChanged</code> گوش می‌دهد؛ اگر نیاید، UI همان مقدار قدیمی را نشان می‌دهد.',
+      options: [
+        'یک ویژگی خودکار (<code>{ get; set; }</code>) ← رویدادی نمی‌فرستد؛ UI خبردار نمی‌شود.',
+        '<code>PropertyChanged?.Invoke(...)</code> دستی در هر setter ← کار می‌کند، ولی یادآوری‌اش با ما است و اسم ویژگی را باید دستی بنویسیم.',
+        '<code>SetProperty(ref field, value)</code> ← مقایسه، تغییر فیلد و ارسال رویداد را یک‌جا انجام می‌دهد و اسم ویژگی را خودش می‌فهمد.'
+      ],
+      choice: 'گزینه‌ی سوم. طبق مستندات پکیج، <code>SetProperty</code> مقدار فعلی و جدید را مقایسه می‌کند؛ فقط اگر فرق داشتند فیلد را عوض و <code>PropertyChanged</code> را صدا می‌زند و <code>true</code> برمی‌گرداند. اسم ویژگی را هم با <code>[CallerMemberName]</code> خودش می‌گیرد.',
+      code: [
+        { file: 'ViewModels/SceneViewModel.cs', place: 'فایل جدید، بالای فایل', src: dd(`
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace TreeMaker.ViewModels;
+
+public class SceneViewModel : ObservableObject
+{
+    private double _cubeSpeed = 20; // degrees per second`),
+          why: 'پوشه‌ی <code>ViewModels</code> را بساز. <code>double</code> را انتخاب کردیم چون <code>Slider.Value</code> هم <code>double</code> است؛ نوع‌ها یکی باشند، تبدیل لازم نمی‌شود. مقدار اولیه همان <code>20</code> قبلی است.' },
+        { file: 'ViewModels/SceneViewModel.cs', place: 'داخل کلاس، زیر فیلد', src: dd(`
+    public double CubeSpeed
+    {
+        get => _cubeSpeed;
+        set => SetProperty(ref _cubeSpeed, value);
+    }
+}`),
+          why: 'getter فقط فیلد را می‌خواند. setter همه‌ی کار را به <code>SetProperty</code> می‌سپارد. نکته: این کلاس هیچ <code>using System.Windows</code> ندارد.' }
+      ],
+      see: 'build سبز. هنوز چیزی روی صفحه عوض نشده (کلاس هنوز به جایی وصل نیست).',
+      errors: [
+        '<code>The type or namespace name ObservableObject could not be found</code> ← <code>using CommunityToolkit.Mvvm.ComponentModel;</code> یادت رفته (فضای نام <code>ComponentModel</code> است، نه <code>Input</code>).',
+        'نوشتن <code>_cubeSpeed = value;</code> به‌جای <code>SetProperty</code> ← کامپایل می‌شود، ولی هیچ رویدادی نمی‌آید. (ویجت بالای درس همین را نشان می‌داد.)'
+      ],
+      widgets: ['diag6'],
+      safe: true
+    },
+    {
+      title: 'DataContext و اسلایدر در XAML', minutes: 6,
+      problem: 'حالا باید (۱) ViewModel را به پنجره بدهیم، (۲) اسلایدر را به آن وصل کنیم و (۳) رندر را از آن بخوانیم. <code>{Binding CubeSpeed}</code> در XAML نمی‌داند <code>CubeSpeed</code> مال کدام شیء است؛ جواب را از <b>DataContext</b> می‌گیرد.',
+      options: [
+        'در <code>MainWindow.xaml.cs</code> بنویسیم <code>DataContext = _vm;</code> ← یک خط، صریح، قابل‌دیدن.',
+        'در XAML شیء بسازیم (<code>&lt;Window.DataContext&gt;</code>) ← ممکن است، ولی ViewModel را «پنهان» می‌کند و ما در C# به همان نمونه هم نیاز داریم (رندر از آن می‌خواند).'
+      ],
+      choice: 'گزینه‌ی اول، چون رندر هم باید همین نمونه را بخواند. طبق مستندات، <code>DataContext</code> ارث‌بری می‌شود: عنصرهای فرزند همان مقدار نزدیک‌ترین والد را می‌گیرند. پس یک بار روی پنجره بگذاریم، همه‌ی عنصرها می‌بینند.',
+      code: [
+        { file: 'MainWindow.xaml.cs', place: 'بالای فایل، کنار usingهای دیگر', src: dd(`
+using TreeMaker.ViewModels;`),
+          why: 'فضای نام ViewModel که امروز ساختیم.' },
+        { file: 'MainWindow.xaml.cs', place: 'کنار فیلدهای کلاس', src: dd(`
+    private readonly SceneViewModel _vm = new();`),
+          why: 'پنجره یک نمونه از ViewModel نگه می‌دارد. <code>readonly</code> یعنی این پنجره همیشه با همین یک نمونه کار می‌کند.' },
+        { file: 'MainWindow.xaml.cs', place: 'داخل سازنده، زیر InitializeComponent', src: dd(`
+        InitializeComponent();
+        DataContext = _vm; // XAML bindings look here`),
+          why: 'حالا هر <code>{Binding ...}</code> داخل این پنجره از <code>_vm</code> می‌خواند.' },
+        { file: 'MainWindow.xaml.cs', place: 'داخل DrawCube؛ جایگزین خط 20f', src: dd(`
+        _cube.YawDegrees += (float)_vm.CubeSpeed * dt;`),
+          why: 'رندر حالا سرعت را از ViewModel می‌خواند. <code>(float)</code> در «مرز» است: ViewModel با نوع WPF (<code>double</code>) کار می‌کند و رندر با نوع OpenGL (<code>float</code>).' },
+        { file: 'MainWindow.xaml', place: 'جایگزین &lt;Grid x:Name=&quot;Viewport&quot;&gt;؛ Grid را داخل DockPanel ببر', src: dd(`
+    <DockPanel>
+        <!-- Outside Viewport: dragging the slider must not orbit the camera. -->
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="8">
+            <TextBlock Text="Cube speed" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <Slider Width="200" Minimum="0" Maximum="180"
+                    Value="{Binding CubeSpeed, Mode=TwoWay}" />
+        </StackPanel>`),
+          why: 'نوار اسلایدر پایین پنجره است؛ بقیه‌ی فایل (Grid ناحیه‌ی رسم، حالا داخل DockPanel) مثل قبل است و در انتها <code>&lt;/DockPanel&gt;</code> می‌بندی.' }
+      ],
+      see: 'پایین پنجره یک اسلایدر. بکشش: چرخش مکعب سریع‌تر یا کندتر می‌شود. روی صحنه بکش: دوربین مثل قبل می‌چرخد.',
+      errors: [
+        'اسلایدر حرکت می‌کند ولی مکعب نه ← <code>DataContext = _vm</code> را فراموش کرده‌ای، یا در <code>DrawCube</code> هنوز <code>20f</code> مانده است.',
+        'برای نام اشتباه در Binding خطای کامپایل نمی‌آید: Binding در زمان اجرا حل می‌شود. اثرش فقط «کار نکردن» است (⚠ این رفتار در این اجرا دیده نشد؛ درس ۷ بیشتر می‌گوید).',
+        'اگر اسلایدر را داخل همان Grid بگذاری، کشیدنش دوربین را هم می‌چرخاند؛ رویدادهای ماوس به والد می‌رسند (⚠ استدلال از رفتار رویدادهای مسیریابی‌شده؛ اجرا نشد). برای همین بیرونش گذاشتیم.'
+      ],
+      widgets: ['guess6a']
+    },
+    {
+      title: 'تست ViewModel، بدون WPF و بدون OpenGL', minutes: 5,
+      problem: 'اولین مزیت واقعی MVVM: کلاسی که چیزی از WPF نمی‌داند را می‌شود با xUnit روی هر سیستمی تست کرد. می‌خواهیم دو قول را تست کنیم: «تغییر مقدار رویداد می‌فرستد» و «مقدار تکراری رویداد نمی‌فرستد».',
+      options: [
+        'تست‌کردن با اجرای برنامه و کشیدن اسلایدر ← کند و دستی، و هر بار باید ویندوز داشته باشی.',
+        'پروژه‌ی تست را به <code>TreeMaker</code> (WPF) وصل کنیم ← روی لینوکس کامپایل نمی‌شود.',
+        'همان فایل را مثل درس ۳ به پروژه‌ی تست <b>لینک</b> کنیم ← فقط به‌شرطی که به WPF وابسته نباشد؛ ما همین شرط را رعایت کردیم.'
+      ],
+      choice: 'گزینه‌ی سوم. پروژه‌ی تست یک <code>PackageReference</code> به <code>CommunityToolkit.Mvvm</code> هم لازم دارد. (یادآوری: وقتی فایل‌های لینک‌شده زیاد شوند، آن‌ها را به یک کتابخانه‌ی <code>TreeMaker.Core</code> می‌بریم؛ الان ۵ فایل شده‌اند و این کار در یادداشت ROADMAP ثبت شد.)',
+      code: [
+        { file: 'TreeMaker.Tests.csproj', place: 'کنار Compile Include های قبلی و کنار PackageReferenceها', src: dd(`
+    <Compile Include="..\\TreeMaker\\ViewModels\\SceneViewModel.cs" Link="Linked\\SceneViewModel.cs" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />`),
+          why: 'خط اول داخل <code>ItemGroup</code> فایل‌های لینک و خط دوم داخل <code>ItemGroup</code> پکیج‌هاست. همان نسخه‌ی pin‌شده‌ی برنامه.' },
+        { file: 'SceneViewModelTests.cs', place: 'فایل جدید در TreeMaker.Tests', src: dd(`
+    [Fact]
+    public void ChangingSpeed_RaisesPropertyChangedWithTheName()
+    {
+        var vm = new SceneViewModel();
+        var names = new List<string?>();
+        vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
+
+        vm.CubeSpeed = 90;
+
+        Assert.Equal("CubeSpeed", Assert.Single(names));
+        Assert.Equal(90, vm.CubeSpeed);
+    }`),
+          why: 'Arrange: یک لیست که نام هر رویداد را جمع می‌کند. Act: مقدار را عوض می‌کنیم. Assert: دقیقاً <b>یک</b> رویداد با نام درست آمد. این متد داخل کلاس <code>SceneViewModelTests</code> است (فایل کامل در <code>app/</code>).' },
+        { file: 'SceneViewModelTests.cs', place: 'متد دوم، همان کلاس', src: dd(`
+    [Fact]
+    public void SettingTheSameValue_RaisesNothing()
+    {
+        var vm = new SceneViewModel();
+        int raised = 0;
+        vm.PropertyChanged += (_, _) => raised++;
+
+        vm.CubeSpeed = 20; // already 20
+
+        Assert.Equal(0, raised);
+    }`),
+          why: 'قول دوم <code>SetProperty</code>: مقدار برابر یعنی بی‌صدا. این همان چیزی است که UI را از بازسازی بیهوده نجات می‌دهد.' }
+      ],
+      see: '<code>dotnet test --project app/TreeMaker.Tests/TreeMaker.Tests.csproj</code> ← ۱۸ تست سبز (۱۵ قبلی + ۳ جدید). این را با SDK 11.0.101 روی لینوکس اجرا کردیم.',
+      errors: [
+        '<code>CS0246: SceneViewModel could not be found</code> ← خط <code>Compile Include</code> یا <code>using TreeMaker.ViewModels;</code> بالای فایل تست نیست.',
+        '<code>ObservableObject</code> پیدا نمی‌شود فقط در پروژه‌ی تست ← <code>PackageReference</code> فقط در پروژه‌ی برنامه بود.'
+      ],
+      widgets: ['guess6b'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: سرعت مثلث هم از ViewModel بیاید',
+    task: 'الان مثلث چپ هنوز <code>45f</code> ثابت دارد (<code>_left.YawDegrees += 45f * ...</code> در <code>OnRender</code>). یک ویژگی <code>TriangleSpeed</code> با مقدار اولیه‌ی ۴۵ به ViewModel اضافه کن، یک اسلایدر دوم بگذار و رندر را از آن بخوان. یک تست هم بنویس که رویداد <code>"TriangleSpeed"</code> را چک کند.',
+    hints: [
+      'ویژگی را عیناً مثل <code>CubeSpeed</code> بنویس: یک فیلد خصوصی، یک ویژگی عمومی با <code>SetProperty</code>.',
+      'در XAML یک <code>Slider</code> دیگر کنار اولی بگذار؛ فقط مسیر Binding فرق می‌کند.',
+      'در <code>OnRender</code> عدد <code>45f</code> را با <code>(float)_vm.TriangleSpeed</code> عوض کن. تست: کپی تست قبلی با نام ویژگی جدید.'
+    ],
+    answerFile: 'SceneViewModel.cs',
+    answer: dd(`
+// SceneViewModel.cs
+private double _triangleSpeed = 45;
+
+public double TriangleSpeed
+{
+    get => _triangleSpeed;
+    set => SetProperty(ref _triangleSpeed, value);
+}
+
+// MainWindow.xaml.cs, OnRender
+_left.YawDegrees += (float)_vm.TriangleSpeed * (float)delta.TotalSeconds;
+
+// MainWindow.xaml: second slider
+// <Slider Width="200" Maximum="180" Value="{Binding TriangleSpeed}" />`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست (⚠ این پاسخ جدا کامپایل نشد؛ ساختارش عیناً <code>CubeSpeed</code> است که کامپایل و تست شده). اگر خواستی، روی شاخه‌ی <code>experiment/triangle-speed</code> انجامش بده (درس ۵).'
+  },
+  quiz: [
+    { q: 'مقدار <code>CubeSpeed</code> الان ۲۰ است و کد می‌نویسد <code>vm.CubeSpeed = 20;</code>. چه می‌شود؟', o: ['<code>PropertyChanged</code> یک بار می‌آید', '<code>SetProperty</code> مقدار را برابر می‌بیند، <code>false</code> برمی‌گرداند و رویدادی نمی‌آید', 'استثنا پرتاب می‌شود'], a: 1, e: 'طبق مستندات پکیج: فقط اگر مقدار «تغییر کرده» باشد رویداد می‌آید. تستی که امروز نوشتیم (<code>SettingTheSameValue_RaisesNothing</code>) همین را اثبات می‌کند.' },
+    { q: 'چرا <code>DataContext = _vm;</code> لازم است؟', o: ['چون بدون آن XAML کامپایل نمی‌شود', 'چون <code>{Binding CubeSpeed}</code> منبعش را از DataContext می‌گیرد؛ بدون آن «از کجا؟» معلوم نیست', 'چون رندر از آن می‌خواند'], a: 1, e: 'کامپایل می‌شود، ولی در زمان اجرا Binding منبعی ندارد و اسلایدر به جایی وصل نیست. DataContext ارث‌بری می‌شود: فرزندان همان را می‌بینند.' },
+    { q: 'چرا ViewModel را می‌شود روی لینوکس تست کرد ولی <code>MainWindow</code> را نه؟', o: ['چون ViewModel کوچک‌تر است', 'چون ViewModel به WPF وابسته نیست؛ فقط به .NET پایه و CommunityToolkit.Mvvm', 'چون xUnit فقط کلاس‌های عمومی را می‌شناسد'], a: 1, e: 'پروژه‌ی تست <code>net11.0</code> است (نه <code>-windows</code>). هر فایلی که <code>System.Windows</code> بخواهد در آن کامپایل نمی‌شود. این محدودیت را «طراحی» کرد: ViewModel عمداً WPF را نمی‌شناسد.' }
+  ],
+  summary: [
+    '<b>MVVM:</b> View (XAML) ← Binding ← ViewModel (وضعیت و رفتار) ← Model (داده/ریاضی). ViewModel هیچ کنترلی را نمی‌شناسد.',
+    '<b><code>ObservableObject.SetProperty</code></b> مقدار را مقایسه می‌کند و فقط در صورت تغییر <code>PropertyChanged</code> می‌فرستد.',
+    '<b>DataContext</b> می‌گوید Binding از کدام شیء بخواند و به فرزندان ارث می‌رسد.',
+    '<b>تست:</b> ViewModel بدون WPF تست‌پذیر است (۱۸ تست سبز).'
+  ],
+  next: 'درس ۷: Binding از نزدیک: <code>Mode</code>، <code>UpdateSourceTrigger</code> و ویژگی‌های محاسبه‌شده، با یک <code>TextBox</code> کنار اسلایدر. قبلش اگر خواستی، تمرین را در شاخه‌ی آزمایشی انجام بده 🙂',
+  commit: 'lesson-06: SceneViewModel with ObservableObject (cube speed slider)',
+  tag: 'lesson-6-done',
+  verify: [['ok', '✅ API ها با مستندات رسمی و XML خود پکیج بررسی شد (جزئیات: پایان درس)'], ['ok', '✅ build (بدون خطا و هشدار) و ۱۸ تست xUnit روی لینوکس (SDK 11.0.101) سبز شد'], ['warn', '🧪 اجرای WPF/OpenGL روی ویندوز انجام نشد: اسلایدر، Binding و چرخش مکعب دیده نشدند']],
+  sources: [
+    ['ObservableObject (SetProperty، رویدادها، [CallerMemberName]) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/observableobject', 'ok'],
+    ['XML مستندات داخل پکیج CommunityToolkit.Mvvm 8.4.2: SetProperty «true اگر تغییر کرد» و رویداد فقط هنگام تغییر', 'https://www.nuget.org/packages/CommunityToolkit.Mvvm/8.4.2', 'ok'],
+    ['FrameworkElement.DataContext (ارث‌بری، ElementName/Source/RelativeSource) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.frameworkelement.datacontext?view=windowsdesktop-9.0', 'ok'],
+    ['اثر رویدادهای ماوس (bubbling) روی Grid والد هنگام کشیدن اسلایدر (استدلال از دانش عمومی WPF؛ صفحه‌ی Routed Events باز نشد)', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/events/routed-events-overview', 'warn'],
+    ['اجرای واقعی WPF: دیده نشد', 'https://github.com/CommunityToolkit/dotnet', 'warn']
+  ]
+},
+{
+  id: 7, title: 'Binding از نزدیک: Mode، UpdateSourceTrigger و ویژگی محاسبه‌شده', minutes: 23, safeAfter: 2,
+  hook: 'امروز کنار اسلایدر یک <code>TextBox</code> و یک برچسب «دور در دقیقه» می‌گذاریم. سه سؤال را جواب می‌دهیم: داده <b>در کدام جهت</b> می‌رود (<code>Mode</code>)؟ <b>کِی</b> از کنترل به ViewModel برمی‌گردد (<code>UpdateSourceTrigger</code>)؟ و اگر یک ویژگی «محاسبه‌شده» باشد، چه کسی خبرش را می‌دهد؟ شبیه‌ساز پایین را با حالت‌های مختلف امتحان کن؛ اشتباه‌کردن اینجا ارزان است.',
+  hookWidget: 'bindSim',
+  recap: 'درس ۶ را مرور کن: ۱) <code>SceneViewModel</code> از <code>ObservableObject</code> ارث می‌برد. ۲) <code>SetProperty</code> فقط وقتی مقدار عوض شود <code>PropertyChanged</code> می‌فرستد. ۳) <code>DataContext = _vm</code> منبع همه‌ی Bindingهای پنجره است. <details><summary>یادآوری کوتاه</summary>اسلایدر پایین پنجره با <code>{Binding CubeSpeed, Mode=TwoWay}</code> به <code>CubeSpeed</code> وصل است و ۱۸ تست سبز داریم. ViewModel هیچ‌چیز از کنترل‌ها نمی‌داند.</details>',
+  steps: [
+    {
+      title: 'یک Binding را بخوان: منبع، مسیر، هدف و جهت', minutes: 4,
+      problem: 'خطی که درس قبل نوشتیم را کلمه‌به‌کلمه بخوان. هر Binding چهار جزء دارد و بیشتر خطاهای «چرا کار نمی‌کند؟» از گم‌شدن یکی از آن‌هاست.',
+      options: [
+        '<b>هدف (Target):</b> ویژگی وابستگی روی کنترل، اینجا <code>Slider.Value</code>.',
+        '<b>منبع (Source):</b> شیئی که داده دارد؛ پیش‌فرض همان <code>DataContext</code>.',
+        '<b>مسیر (Path):</b> کدام ویژگی منبع، اینجا <code>CubeSpeed</code>.',
+        '<b>جهت (Mode):</b> <code>OneWay</code> (منبع ← هدف)، <code>TwoWay</code> (هر دو)، <code>OneTime</code> (فقط یک بار)، <code>OneWayToSource</code> (هدف ← منبع).'
+      ],
+      choice: 'اسلایدر را <code>TwoWay</code> نگه می‌داریم: هم باید مقدار ViewModel را نشان بدهد و هم وقتی کاربر کشید، آن را عوض کند. طبق مستندات <code>BindingMode</code>، ویژگی‌های قابل‌ویرایش (مثل متن) معمولاً پیش‌فرض دوطرفه‌اند و بقیه یک‌طرفه؛ ما برای اسلایدر صریح می‌نویسیم تا حدس‌زدن لازم نشود.',
+      code: [
+        { file: 'MainWindow.xaml', place: 'همان اسلایدر درس ۶ (فقط بخوان)', src: dd(`
+            <Slider Width="200" Minimum="0" Maximum="180"
+                    Value="{Binding CubeSpeed, Mode=TwoWay}" />`),
+          why: 'هدف: <code>Value</code>. مسیر: <code>CubeSpeed</code>. منبع: <code>DataContext</code> (که <code>_vm</code> است). جهت: <code>TwoWay</code>.' }
+      ],
+      see: 'آزمایش دو دقیقه‌ای (بعد برگردانش): <code>Mode=TwoWay</code> را به <code>Mode=OneWay</code> تغییر بده و اجرا کن. اسلایدر را بکش: مکعب دیگر سرعتش را عوض نمی‌کند. چرا؟ چون جهت «هدف ← منبع» خاموش شده است. حالا برگردانش به <code>TwoWay</code>.',
+      errors: [
+        'گیج‌شدن «منبع» و «هدف» ← هدف همیشه کنترل است، منبع همیشه داده.',
+        'خالی‌گذاشتن <code>Mode</code> و تعجب از رفتار ← پیش‌فرض به خود ویژگی وابسته است (جدول مستندات <code>BindingMode.Default</code>)؛ اگر مطمئن نیستی، صریح بنویس.'
+      ],
+      widgets: ['guess7a']
+    },
+    {
+      title: 'TextBox و UpdateSourceTrigger', minutes: 5,
+      problem: 'یک <code>TextBox</code> کنار اسلایدر می‌گذاریم تا بشود عدد دقیق تایپ کرد. اگر فقط <code>{Binding CubeSpeed}</code> بنویسیم، شاید تعجب کنی: تایپ می‌کنی و چیزی عوض نمی‌شود، تا از کادر بیرون بروی.',
+      options: [
+        '<b>پیش‌فرض (<code>LostFocus</code>):</b> مستندات می‌گوید پیش‌فرض ویژگی <code>TextBox.Text</code> همین است: منبع فقط وقتی کنترل فوکوس را از دست بدهد به‌روز می‌شود.',
+        '<b><code>PropertyChanged</code>:</b> با هر حرف تایپ‌شده منبع به‌روز می‌شود؛ بازخورد فوری، ولی با هر کلید یک setter اجرا می‌شود.',
+        '<b><code>Explicit</code>:</b> فقط وقتی خودت <code>UpdateSource()</code> را صدا بزنی؛ برای فرم‌های «تأیید/لغو» مناسب است.'
+      ],
+      choice: '<code>PropertyChanged</code>، چون می‌خواهیم مکعب همان لحظه که عدد تایپ می‌شود واکنش نشان بدهد و setter ما ارزان است. اگر setter کند بود (مثلاً دیسک یا شبکه)، <code>LostFocus</code> بهتر بود.',
+      code: [
+        { file: 'MainWindow.xaml', place: 'داخل StackPanel، زیر Slider', src: dd(`
+            <TextBox Width="60" Margin="8,0,0,0"
+                     Text="{Binding CubeSpeed, UpdateSourceTrigger=PropertyChanged}" />`),
+          why: '<code>Mode</code> را ننوشتیم: <code>Text</code> به‌صورت پیش‌فرض دوطرفه است. فقط <code>UpdateSourceTrigger</code> را عوض کردیم. رشته‌ی تایپ‌شده خودکار به <code>double</code> تبدیل می‌شود.' }
+      ],
+      see: 'عدد ۹۰ را در کادر تایپ کن: مکعب همزمان با تایپ تند می‌شود و اسلایدر هم جابه‌جا می‌شود (چون <code>CubeSpeed</code> رویداد می‌فرستد). برای دیدن تفاوت: <code>UpdateSourceTrigger</code> را موقتاً پاک کن؛ حالا تا Tab نزنی چیزی عوض نمی‌شود.',
+      errors: [
+        'تایپ <code>abc</code> یا حذف کامل متن: تبدیل به <code>double</code> شکست می‌خورد. منبع تغییر نمی‌کند و کنترل خطای اعتبارسنجی نشان می‌دهد (⚠ از رفتار عمومی WPF؛ در این اجرا دیده نشد).',
+        'نوشتن عدد اعشاری با <code>,</code> یا <code>٫</code> (جداکننده‌ی فارسی) ← فرهنگ (culture) ممکن است روی تبدیل اثر بگذارد (⚠ تست نشد؛ فعلاً عدد صحیح انگلیسی تایپ کن).'
+      ],
+      widgets: ['order7'],
+      safe: true
+    },
+    {
+      title: 'ویژگی محاسبه‌شده و Binding یک‌طرفه', minutes: 6,
+      problem: 'می‌خواهیم کنار اسلایدر بنویسیم «چند دور در دقیقه». این عدد از <code>CubeSpeed</code> محاسبه می‌شود (درجه در ثانیه × ۶۰ ÷ ۳۶۰). ذخیره‌ی جدا برایش بد است (دو عدد که ممکن است ناهماهنگ شوند). ولی اگر ذخیره نکنیم، چه کسی به UI می‌گوید عوض شد؟',
+      options: [
+        '<b>ذخیره‌ی جدا:</b> فیلد دوم باید همیشه با اول هماهنگ بماند؛ منبع خطای آینده.',
+        '<b>فقط محاسبه، بدون خبر:</b> UI فقط یک بار می‌خواندش؛ بعد کهنه می‌شود.',
+        '<b>محاسبه + <code>OnPropertyChanged(nameof(...))</code> در setter منبع:</b> داده یکی است و UI به‌روز می‌ماند.'
+      ],
+      choice: 'گزینه‌ی سوم. ویژگی فقط getter دارد (بدون فیلد). هر وقت <code>CubeSpeed</code> واقعاً عوض شد، خودمان نام ویژگی وابسته را اعلام می‌کنیم. <code>SetProperty</code> فقط برای ویژگی خودش اعلام می‌کند و از وابستگی‌ها خبر ندارد. چون ویژگی setter ندارد، در Binding <code>Mode=OneWay</code> می‌گذاریم.',
+      code: [
+        { file: 'ViewModels/SceneViewModel.cs', place: 'setter ویژگی CubeSpeed را این‌طور کن', src: dd(`
+    public double CubeSpeed
+    {
+        get => _cubeSpeed;
+        set
+        {
+            if (SetProperty(ref _cubeSpeed, value))
+                OnPropertyChanged(nameof(RevolutionsPerMinute));
+        }
+    }`),
+          why: 'از <code>SetProperty</code> که <code>bool</code> برمی‌گرداند استفاده می‌کنیم: فقط وقتی مقدار واقعاً عوض شد، خبر وابسته را هم می‌دهیم. <code>nameof</code> غلط املایی را به خطای کامپایل تبدیل می‌کند.' },
+        { file: 'ViewModels/SceneViewModel.cs', place: 'زیر ویژگی CubeSpeed', src: dd(`
+    // Read-only and computed: no field, no setter, so we must announce it ourselves.
+    public double RevolutionsPerMinute => _cubeSpeed / 6; // deg/s * 60 / 360`),
+          why: '<code>=&gt;</code> یعنی هر بار که کسی بخواند، دوباره محاسبه می‌شود. تقسیم بر ۶: درجه بر ثانیه × ۶۰ ÷ ۳۶۰.' },
+        { file: 'MainWindow.xaml', place: 'داخل StackPanel، زیر TextBox', src: dd(`
+            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center"
+                       Text="{Binding RevolutionsPerMinute, Mode=OneWay, StringFormat='{}{0:F1} rev/min'}" />`),
+          why: '<code>{}</code> اول رشته‌ی <code>StringFormat</code> لازم است، وگرنه XAML آکولاد را شروع یک افزونه‌ی نشانه‌گذاری می‌پندارد (⚠ از دانش عمومی XAML؛ این اجرا نشد). <code>F1</code> یعنی یک رقم اعشار.' }
+      ],
+      see: 'اسلایدر را بکش: برچسب بلافاصله از <code>3.3 rev/min</code> (برای ۲۰) تا <code>30.0 rev/min</code> (برای ۱۸۰) عوض می‌شود. اگر خط <code>OnPropertyChanged</code> را پاک کنی، برچسب روی <code>3.3</code> گیر می‌کند؛ امتحانش کن.',
+      errors: [
+        'برچسب فقط در شروع درست است و بعد کهنه می‌شود ← <code>OnPropertyChanged(nameof(RevolutionsPerMinute))</code> یادت رفته (ویجت حدس‌زدن را ببین).',
+        'خطای XAML روی <code>StringFormat</code> ← <code>{}</code> اول رشته یا نقل‌قول تکی دور آن را از قلم انداخته‌ای.',
+        'نوشتن <code>Mode=TwoWay</code> روی ویژگی بدون setter ← معمولاً خطای زمان اجرا می‌دهد (⚠ دیده نشد)؛ برای ویژگی فقط‌خواندنی <code>OneWay</code> بگذار.'
+      ],
+      widgets: ['guess7b']
+    },
+    {
+      title: 'تست: وقتی رفتار عمداً عوض می‌شود', minutes: 4,
+      problem: 'قدم قبل setter را عوض کرد؛ حالا یک رویداد دیگر هم می‌آید. تست درس ۶ می‌گفت «دقیقاً یک رویداد». آن تست <b>باید</b> قرمز شود و این خبر خوبی است: تست همان‌جا ایستاد که رفتار عوض شد.',
+      options: [
+        'تست را پاک کنیم ← قولش را گم می‌کنیم.',
+        'تست را طوری بنویسیم که فقط به «وجود رویداد درست» اهمیت بدهد، نه به شمار کل رویدادها ← قولِ مهم (نام درست) می‌ماند.'
+      ],
+      choice: 'گزینه‌ی دوم: <code>Assert.Contains</code> به‌جای <code>Assert.Single</code>، و یک تست جدید برای ویژگی وابسته. قاعده: تست باید «چه» را تأیید کند، نه «چند بار» را، مگر «چند بار» خودش قول باشد (مثل مقدار تکراری در درس ۶).',
+      code: [
+        { file: 'SceneViewModelTests.cs', place: 'تست درس ۶ (قبل از تغییر؛ حالا قرمز است)', src: dd(`
+        Assert.Equal("CubeSpeed", Assert.Single(names));`),
+          why: 'الان دو رویداد داریم (<code>CubeSpeed</code> و <code>RevolutionsPerMinute</code>)، پس <code>Single</code> شکست می‌خورد.' },
+        { file: 'SceneViewModelTests.cs', place: 'جایگزین همان خط', src: dd(`
+        Assert.Contains("CubeSpeed", names);`),
+          why: 'فقط می‌پرسد: «رویداد با نام درست هم آمد؟».' },
+        { file: 'SceneViewModelTests.cs', place: 'تست جدید، همان کلاس', src: dd(`
+    [Fact]
+    public void ChangingSpeed_AlsoNotifiesTheDerivedProperty()
+    {
+        var vm = new SceneViewModel();
+        var names = new List<string?>();
+        vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
+
+        vm.CubeSpeed = 60;
+
+        Assert.Contains("RevolutionsPerMinute", names);
+        Assert.Equal(10, vm.RevolutionsPerMinute); // 60 deg/s = 10 rev/min
+    }`),
+          why: 'هم اعلام وابسته را تست می‌کند و هم خود فرمول را (۶۰ درجه بر ثانیه = ۱۰ دور در دقیقه).' }
+      ],
+      see: '<code>dotnet test</code> ← ۱۹ تست سبز (۱۸ قبلی + ۱ جدید). این را روی لینوکس اجرا کردیم.',
+      errors: [
+        'تست قدیمی قرمز می‌ماند ← خط <code>Assert.Single</code> را عوض نکرده‌ای.',
+        'نام ویژگی را در تست دستی نوشتیم (<code>"RevolutionsPerMinute"</code>) ← اگر ویژگی را تغییر نام بدهی، تست قرمز می‌شود و این همان هدف است.',
+        'Binding با نام اشتباه: خطا نمی‌دهد؛ کنترل خالی می‌ماند و لاگ Output ویژوال استودیو پیام می‌دهد (⚠ تأییدنشده در این اجرا). تست ViewModel این را نمی‌گیرد؛ فقط نام‌های ویژگی خود را می‌پوشاند.'
+      ],
+      widgets: ['guess7c'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: برچسب «Stopped / Slow / Fast»',
+    task: 'یک ویژگی فقط‌خواندنی <code>SpeedLabel</code> بساز: برای ۰ بنویسد <code>Stopped</code>، برای کمتر از ۶۰ بنویسد <code>Slow</code> و بقیه <code>Fast</code>. در XAML یک <code>TextBlock</code> به آن وصل کن. یادت نرود وقتی <code>CubeSpeed</code> عوض می‌شود، خبرش را بدهی. یک تست هم بنویس.',
+    hints: [
+      'ویژگی با <code>=&gt;</code> و عملگر شرطی <code>?:</code> (تو در تو) کافی است؛ فیلد لازم نیست.',
+      'خبرش را همان‌جا بده که <code>RevolutionsPerMinute</code> را می‌دهی: داخل <code>if (SetProperty(...))</code>.',
+      'تست: <code>vm.CubeSpeed = 0;</code> و بعد <code>Assert.Equal("Stopped", vm.SpeedLabel)</code>. مقدار ۱۰۰ و ۳۰ را هم امتحان کن.'
+    ],
+    answerFile: 'SceneViewModel.cs',
+    answer: dd(`
+// SceneViewModel.cs, next to RevolutionsPerMinute
+public string SpeedLabel =>
+    _cubeSpeed == 0 ? "Stopped" : _cubeSpeed < 60 ? "Slow" : "Fast";
+
+// in the CubeSpeed setter, inside the if (SetProperty(...)):
+OnPropertyChanged(nameof(SpeedLabel));
+
+// MainWindow.xaml
+// <TextBlock Margin="8,0,0,0" Text="{Binding SpeedLabel, Mode=OneWay}" />
+
+// test
+// vm.CubeSpeed = 30; Assert.Equal("Slow", vm.SpeedLabel);`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست (⚠ این پاسخ جدا کامپایل نشد؛ ساختارش عیناً <code>RevolutionsPerMinute</code> است که کامپایل و تست شده).'
+  },
+  quiz: [
+    { q: 'پیش‌فرض <code>UpdateSourceTrigger</code> برای <code>TextBox.Text</code> چیست؟', o: ['<code>PropertyChanged</code>', '<code>LostFocus</code>', '<code>Explicit</code>'], a: 1, e: 'مستندات <code>UpdateSourceTrigger.Default</code>: پیش‌فرض بیشتر ویژگی‌های وابسته <code>PropertyChanged</code> است، ولی <code>TextBox.Text</code> پیش‌فرضش <code>LostFocus</code> است. برای همین ما صریح <code>PropertyChanged</code> نوشتیم.' },
+    { q: '<code>RevolutionsPerMinute</code> فقط getter دارد و در setter <code>CubeSpeed</code> اعلام نشده. برچسب چه می‌شود؟', o: ['خودکار به‌روز می‌شود، چون WPF getter را دوباره می‌خواند', 'همان مقدار قبلی را نشان می‌دهد تا کسی <code>PropertyChanged("RevolutionsPerMinute")</code> بفرستد', 'خطا می‌دهد'], a: 1, e: 'Binding فقط وقتی دوباره می‌خواند که رویداد برای <b>همان نام</b> بیاید. <code>SetProperty</code> فقط نام ویژگی خودش را اعلام می‌کند.' },
+    { q: 'کدام حالت <code>Mode</code> فقط یک بار مقدار منبع را می‌خواند (مثلاً برای داده‌ی ثابت)؟', o: ['<code>OneWay</code>', '<code>OneTime</code>', '<code>OneWayToSource</code>'], a: 1, e: 'طبق مستندات <code>BindingMode.OneTime</code>: هدف هنگام شروع برنامه یا تغییر DataContext به‌روز می‌شود؛ برای داده‌ای که عوض نمی‌شود سبک‌تر از <code>OneWay</code> است.' }
+  ],
+  summary: [
+    '<b>Binding = هدف + مسیر + منبع + جهت.</b> منبع پیش‌فرض: <code>DataContext</code>.',
+    '<b><code>Mode</code>:</b> جهت داده؛ <b><code>UpdateSourceTrigger</code>:</b> کِی از کنترل به منبع برمی‌گردد (<code>TextBox.Text</code>: پیش‌فرض <code>LostFocus</code>).',
+    '<b>ویژگی محاسبه‌شده:</b> داده یکی است؛ <code>OnPropertyChanged(nameof(...))</code> به UI خبر می‌دهد.',
+    '<b>تست:</b> وقتی رفتار عمداً عوض می‌شود، تست را از «چند بار» به «چه» ببر. حالا ۱۹ تست سبز داریم.'
+  ],
+  next: 'درس ۸: Command. دکمه‌های «Pause» و «Reset speed» که کارشان را از ViewModel می‌گیرند (<code>RelayCommand</code> و <code>CanExecute</code>)، بدون هیچ <code>Click</code> در <code>MainWindow</code>.',
+  commit: 'lesson-07: TextBox binding, UpdateSourceTrigger, computed RevolutionsPerMinute',
+  tag: 'lesson-7-done',
+  verify: [['ok', '✅ API ها با مستندات رسمی بررسی شد (جزئیات: پایان درس)'], ['ok', '✅ build (بدون خطا و هشدار، شامل کامپایل XAML) و ۱۹ تست روی لینوکس سبز شد'], ['warn', '🧪 اجرای WPF روی ویندوز انجام نشد: رفتار واقعی TextBox، StringFormat و Binding دیده نشد']],
+  sources: [
+    ['BindingMode (TwoWay، OneWay، OneTime، OneWayToSource، Default) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.data.bindingmode?view=windowsdesktop-9.0', 'ok'],
+    ['UpdateSourceTrigger (Default، PropertyChanged، LostFocus، Explicit؛ پیش‌فرض TextBox.Text = LostFocus) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.data.updatesourcetrigger?view=windowsdesktop-9.0', 'ok'],
+    ['FrameworkElement.DataContext (منبع پیش‌فرض Binding و ارث‌بری) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.frameworkelement.datacontext?view=windowsdesktop-9.0', 'ok'],
+    ['ObservableObject: SetProperty و OnPropertyChanged — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/observableobject', 'ok'],
+    ['گرامر <code>{}</code> و StringFormat در Binding، رفتار خطای تبدیل متن و لاگ «BindingExpression path error» (از دانش عمومی؛ صفحه‌ها باز نشد)', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/data/', 'warn']
+  ]
+},
+{
+  id: 8, title: 'Command: RelayCommand و CanExecute', minutes: 23, safeAfter: 2,
+  hook: 'امروز دو دکمه به پنجره اضافه می‌کنیم: «Pause cube» و «Reset speed». هیچ‌کدام <code>Click</code> در <code>MainWindow</code> ندارند؛ کارشان را از ViewModel می‌گیرند. جالب‌ترین بخش: دکمه‌ی Reset وقتی سرعت همان ۲۰ است <b>خاکستری</b> می‌شود، و این را <code>CanExecute</code> تصمیم می‌گیرد. در شبیه‌ساز، یک بار خبر دادن را خاموش کن و ببین چه می‌شود.',
+  hookWidget: 'cmdSim',
+  recap: 'درس ۷ را مرور کن: ۱) Binding = هدف + مسیر + منبع + جهت. ۲) <code>TextBox.Text</code> پیش‌فرض <code>LostFocus</code> است؛ ما <code>PropertyChanged</code> گذاشتیم. ۳) ویژگی محاسبه‌شده را باید خودمان با <code>OnPropertyChanged(nameof(...))</code> اعلام کنیم. <details><summary>یادآوری کوتاه</summary>setter <code>CubeSpeed</code> حالا با <code>if (SetProperty(...))</code> نام <code>RevolutionsPerMinute</code> را هم اعلام می‌کند. امروز یک خط دیگر کنار آن می‌آید.</details>',
+  steps: [
+    {
+      title: 'فرمان به‌جای Click: Pause cube', minutes: 6,
+      problem: 'دکمه‌ی «Pause» باید یک مقدار بولی را عوض کند. اگر <code>Click</code> بنویسیم، منطق در <code>MainWindow</code> می‌ماند، دکمه باید اسمش را از کد بداند، و تست‌کردنش بدون پنجره ممکن نیست.',
+      options: [
+        '<b>رویداد <code>Click</code> در code-behind:</b> سریع؛ ولی ViewModel بی‌خبر می‌ماند و منطق در View می‌رود.',
+        '<b><code>ICommand</code> در ViewModel:</b> اینترفیس WPF با سه عضو: <code>Execute</code> (انجام بده)، <code>CanExecute</code> (می‌شود؟) و <code>CanExecuteChanged</code> (جواب عوض شد). <code>Button.Command</code> به آن وصل می‌شود.',
+        '<b><code>RelayCommand</code> از CommunityToolkit.Mvvm:</b> پیاده‌سازی آماده‌ی <code>ICommand</code> که یک <code>Action</code> (و اختیاری یک <code>Func&lt;bool&gt;</code>) می‌گیرد.'
+      ],
+      choice: 'گزینه‌ی سوم (که همان دوم را پیاده می‌کند). این هم الگوی <b>Command</b> از الگوهای طراحی است: «یک عمل را به یک شیء تبدیل کن»؛ شیء را می‌شود نگه داشت، به دکمه داد، غیرفعال کرد و تست کرد. (در درس ۳۳ همین الگو برای Undo/Redo دوباره می‌آید.)',
+      code: [
+        { file: 'ViewModels/SceneViewModel.cs', place: 'بالای فایل', src: dd(`
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;`),
+          why: '<code>RelayCommand</code> در فضای نام <code>Input</code> است (نه <code>ComponentModel</code>).' },
+        { file: 'ViewModels/SceneViewModel.cs', place: 'داخل کلاس: فیلد، سازنده و ویژگی فرمان', src: dd(`
+    private bool _isPaused;
+
+    public SceneViewModel()
+    {
+        TogglePauseCommand = new RelayCommand(() => IsPaused = !IsPaused);
+    }
+
+    public IRelayCommand TogglePauseCommand { get; }`),
+          why: 'فرمان یک بار در سازنده ساخته می‌شود و فقط‌خواندنی است. نوع <code>IRelayCommand</code> علاوه بر <code>ICommand</code>، <code>NotifyCanExecuteChanged</code> را هم دارد (قدم ۳). این حالت میانی است؛ یک خط دیگر هم به سازنده می‌آید.' },
+        { file: 'ViewModels/SceneViewModel.cs', place: 'زیر ویژگی فرمان', src: dd(`
+    public bool IsPaused
+    {
+        get => _isPaused;
+        set
+        {
+            if (SetProperty(ref _isPaused, value))
+                OnPropertyChanged(nameof(PauseLabel));
+        }
+    }
+
+    public string PauseLabel => IsPaused ? "Resume cube" : "Pause cube";`),
+          why: 'همان الگوی درس ۷: یک ویژگی واقعی (<code>IsPaused</code>) و یک ویژگی محاسبه‌شده (<code>PauseLabel</code>) که متن دکمه است.' }
+      ],
+      see: 'build سبز (هنوز دکمه‌ای در XAML نیست).',
+      errors: [
+        '<code>RelayCommand</code> پیدا نمی‌شود ← <code>using CommunityToolkit.Mvvm.Input;</code> را اضافه نکرده‌ای.',
+        'فرمان را در یک ویژگی با <code>=&gt; new RelayCommand(...)</code> نوشتن ← هر بار که کسی بخواند، یک فرمان تازه ساخته می‌شود. ما یک بار در سازنده می‌سازیم.'
+      ],
+      widgets: ['diag8']
+    },
+    {
+      title: 'دکمه‌ی XAML و رندر', minutes: 5,
+      problem: 'فرمان آماده است؛ باید (۱) دکمه را به آن وصل کنیم و (۲) رندر وقتی <code>IsPaused</code> درست است، چرخش را متوقف کند.',
+      options: [
+        '<code>Button.Command</code> را با Binding به فرمان وصل کنیم ← کلیک، <code>Execute</code> را صدا می‌زند.',
+        'همان Binding را برای متن دکمه (<code>Content</code>) به <code>PauseLabel</code> بدهیم ← متن با وضعیت عوض می‌شود، بدون یک خط C# در پنجره.'
+      ],
+      choice: 'هر دو، با هم. رندر هم فقط یک خط <code>if</code> می‌گیرد؛ نکته‌ی طراحی: رندر <code>IsPaused</code> را فقط می‌خواند و هرگز تغییرش نمی‌دهد.',
+      code: [
+        { file: 'MainWindow.xaml', place: 'داخل StackPanel، زیر TextBlock', src: dd(`
+            <Button Margin="16,0,0,0" Padding="8,0"
+                    Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" />`),
+          why: '<code>Command</code> به یک <code>ICommand</code> وصل می‌شود؛ <code>Content</code> متن را از ViewModel می‌گیرد.' },
+        { file: 'MainWindow.xaml.cs', place: 'داخل DrawCube؛ جایگزین خط چرخش مکعب', src: dd(`
+        if (!_vm.IsPaused) _cube.YawDegrees += (float)_vm.CubeSpeed * dt;`),
+          why: 'وقتی متوقف است، <code>YawDegrees</code> عوض نمی‌شود و مکعب همان‌جا می‌ماند (مثلث چپ همچنان می‌چرخد؛ فقط مکعب فرمان می‌گیرد).' }
+      ],
+      see: 'دکمه‌ی «Pause cube» ← کلیک: مکعب می‌ایستد و متن می‌شود «Resume cube». دوباره کلیک: ادامه. اسلایدر در حالت توقف هم کار می‌کند (سرعت عوض می‌شود، فقط اثرش دیده نمی‌شود).',
+      errors: [
+        'دکمه کلیک می‌شود ولی هیچ‌چیز عوض نمی‌شود ← <code>DataContext</code> یا نام فرمان در Binding اشتباه است (نام دقیقاً <code>TogglePauseCommand</code>؛ اگر خطای Binding باشد، فقط در لاگ Output ویژوال استودیو می‌آید ⚠).',
+        'متن دکمه عوض نمی‌شود ← <code>OnPropertyChanged(nameof(PauseLabel))</code> در setter <code>IsPaused</code> یادت رفته (درس ۷).'
+      ],
+      safe: true
+    },
+    {
+      title: 'CanExecute: دکمه‌ی Reset که گاهی خاموش است', minutes: 7,
+      problem: 'می‌خواهیم «Reset speed» سرعت را به ۲۰ برگرداند. وقتی سرعت همین الان ۲۰ است، دکمه بی‌معنی است و باید خاکستری باشد. چه کسی این را تصمیم بدهد، و چطور دکمه بفهمد که تصمیم عوض شد؟',
+      options: [
+        '<b>در code-behind هر جا سرعت عوض می‌شود:</b> <code>ResetButton.IsEnabled = ...</code> ← پنجره دوباره همه‌چیز را می‌داند؛ یک جا فراموش شود، باگ است.',
+        '<b><code>CanExecute</code> داخل خود فرمان:</b> دکمه فقط می‌پرسد «می‌شود؟»، و ViewModel فقط وقتی جواب ممکن است عوض شده باشد خبر می‌دهد (<code>NotifyCanExecuteChanged</code>).'
+      ],
+      choice: 'گزینه‌ی دوم. دو تکه: یک متد <code>CanReset</code> که جواب «الان؟» را می‌دهد، و صدا زدن <code>NotifyCanExecuteChanged()</code> در جایی که <b>وابستگی</b> عوض می‌شود (سرعت). فرمان خودش نمی‌فهمد <code>CubeSpeed</code> عوض شد؛ مستندات پکیج می‌گوید <code>NotifyCanExecuteChanged</code> همان رویداد <code>CanExecuteChanged</code> را بالا می‌آورد.',
+      code: [
+        { file: 'ViewModels/SceneViewModel.cs', place: 'بالای کلاس: مقدار پیش‌فرض را نام بده', src: dd(`
+    private const double DefaultSpeed = 20;
+    private double _cubeSpeed = DefaultSpeed; // degrees per second`),
+          why: 'عدد <code>20</code> حالا یک نام دارد تا هم فیلد و هم Reset از یک منبع بخوانند (DRY).' },
+        { file: 'ViewModels/SceneViewModel.cs', place: 'سازنده را کامل کن + متدها و ویژگی', src: dd(`
+    public SceneViewModel()
+    {
+        TogglePauseCommand = new RelayCommand(() => IsPaused = !IsPaused);
+        ResetCommand = new RelayCommand(Reset, CanReset);
+    }
+
+    public IRelayCommand TogglePauseCommand { get; }
+    public IRelayCommand ResetCommand { get; }
+
+    private void Reset() => CubeSpeed = DefaultSpeed;
+    private bool CanReset() => CubeSpeed != DefaultSpeed;`),
+          why: 'سازنده‌ی <code>RelayCommand(Action, Func&lt;bool&gt;)</code> دو مفوض می‌گیرد: «چه کنم» و «می‌شود؟». هر دو متد خصوصی‌اند؛ بیرون فقط خود فرمان دیده می‌شود.' },
+        { file: 'ViewModels/SceneViewModel.cs', place: 'setter ویژگی CubeSpeed', src: dd(`
+        set
+        {
+            if (SetProperty(ref _cubeSpeed, value))
+            {
+                OnPropertyChanged(nameof(RevolutionsPerMinute));
+                ResetCommand.NotifyCanExecuteChanged(); // CanReset may have changed
+            }
+        }`),
+          why: 'هر بار که سرعت واقعاً عوض شود، به همه‌ی دکمه‌های وصل‌شده به <code>ResetCommand</code> می‌گوییم دوباره بپرسند. اگر این خط نباشد، دکمه همان حالت قدیمی را نگه می‌دارد.' },
+        { file: 'MainWindow.xaml', place: 'داخل StackPanel، زیر دکمه‌ی Pause', src: dd(`
+            <Button Margin="8,0,0,0" Padding="8,0"
+                    Content="Reset speed" Command="{Binding ResetCommand}" />`),
+          why: 'هیچ <code>IsEnabled</code> دستی ندارد: وضعیت فعال/غیرفعال از <code>CanExecute</code> می‌آید (⚠ طبق مستندات Commanding؛ صفحه‌اش در این اجرا باز نشد).' }
+      ],
+      see: 'در شروع «Reset speed» خاکستری است. اسلایدر را روی ۹۰ ببر: فعال می‌شود. کلیک: سرعت ۲۰ می‌شود، اسلایدر برمی‌گردد و دکمه دوباره خاکستری می‌شود. (🧪 رفتار واقعی روی ویندوز دیده نشد؛ تست‌های ViewModel آن را تأیید می‌کنند.)',
+      errors: [
+        'دکمه همیشه فعال یا همیشه غیرفعال می‌ماند ← <code>NotifyCanExecuteChanged()</code> را در setter صدا نزده‌ای، یا در setter خارج از بلاک <code>if</code> گذاشته‌ای.',
+        '<code>CanReset</code> با <code>!=</code> بین دو <code>double</code>: برای ۲۰ دقیقاً ۲۰ می‌شود؛ ولی اگر بعداً مقداری مثل <code>20.0000001</code> بیاید «متفاوت» حساب می‌شود (برای اسلایدر عادی مهم نیست).',
+        'فراموش‌کردن اینکه <code>Reset</code> خودش <code>CubeSpeed</code> را عوض می‌کند و در نتیجه خودش <code>NotifyCanExecuteChanged</code> را صدا می‌زند ← عمداً همین‌طور است؛ لازم نیست دستی دوباره بنویسی.'
+      ],
+      widgets: ['order8', 'guess8a']
+    },
+    {
+      title: 'تست فرمان‌ها، بدون دکمه', minutes: 5,
+      problem: 'منطق دکمه‌ها حالا در ViewModel است؛ پس بدون دکمه تست‌پذیر است. می‌خواهیم قول‌ها را تست کنیم: «در شروع غیرفعال»، «با تغییر سرعت فعال می‌شود و رویداد می‌آید»، «Reset سرعت را برمی‌گرداند». یک تست هم برای یک رفتار کتابخانه می‌نویسیم که ممکن است جا بخورد.',
+      options: [
+        'فقط <code>CanExecute(null)</code> را بخوانیم ← حالت را می‌بینیم، ولی نه اینکه خبر هم آمد.',
+        'به <code>CanExecuteChanged</code> هم گوش بدهیم و بشماریم ← هر دو قول (جواب و خبر) تست می‌شوند.'
+      ],
+      choice: 'گزینه‌ی دوم. «تست یادگیری» (learning test) هم سودمند است: به‌جای حدس‌زدن رفتار یک کتابخانه، یک تست کوچک می‌نویسیم تا واقعیت را نشان بدهد.',
+      code: [
+        { file: 'SceneViewModelTests.cs', place: 'بالای فایل: using جدید', src: dd(`
+using CommunityToolkit.Mvvm.Input;`),
+          why: 'فقط تست آخر (RelayCommand مستقیم) آن را لازم دارد.' },
+        { file: 'SceneViewModelTests.cs', place: 'تست‌های جدید، همان کلاس', src: dd(`
+    [Fact]
+    public void ChangingSpeed_EnablesResetAndRaisesCanExecuteChanged()
+    {
+        var vm = new SceneViewModel();
+        int raised = 0;
+        vm.ResetCommand.CanExecuteChanged += (_, _) => raised++;
+
+        vm.CubeSpeed = 50;
+
+        Assert.True(vm.ResetCommand.CanExecute(null));
+        Assert.Equal(1, raised);
+    }`),
+          why: 'هم «جواب» (فعال شد) و هم «خبر» (دقیقاً یک بار) را تست می‌کند. در شروع غیرفعال بودن تست جدا دارد (در فایل کامل).' },
+        { file: 'SceneViewModelTests.cs', place: 'تست یادگیری', src: dd(`
+    [Fact]
+    public void LibraryFact_ExecuteDoesNotCheckCanExecute()
+    {
+        int calls = 0;
+        var cmd = new RelayCommand(() => calls++, () => false);
+
+        cmd.Execute(null); // the Button would not call this; code can
+
+        Assert.False(cmd.CanExecute(null));
+        Assert.Equal(1, calls);
+    }`),
+          why: 'نتیجه‌ی واقعی: <code>Execute</code> خودش <code>CanExecute</code> را چک نمی‌کند؛ دکمه است که موقع غیرفعال بودن صدایش نمی‌زند. پس <b>CanExecute امنیت نیست</b>، فقط راهنمای UI است.' }
+      ],
+      see: '<code>dotnet test</code> ← ۲۴ تست سبز (۱۹ قبلی + ۵ جدید). روی لینوکس با SDK 11.0.101 اجرا شد.',
+      errors: [
+        '<code>raised</code> برابر ۲ یا ۰ شد ← <code>NotifyCanExecuteChanged</code> را دو بار یا هیچ‌بار صدا زده‌ای؛ شمارنده همین را می‌گیرد.',
+        'تست <code>Reset</code> بعد از <code>Execute</code> انتظار دارد دکمه غیرفعال شود ← فقط اگر <code>CubeSpeed</code> را عوض کند و setter خبر بدهد (که می‌دهد).'
+      ],
+      widgets: ['guess8b'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: دکمه‌ی Stop که فقط وقتی سرعت صفر نیست فعال است',
+    task: 'یک فرمان <code>StopCommand</code> اضافه کن که سرعت را صفر کند و فقط وقتی <code>CubeSpeed != 0</code> است فعال باشد. یک دکمه‌ی «Stop» در XAML بگذار. حواست باشد دو فرمان به یک ویژگی وابسته‌اند. یک تست هم بنویس.',
+    hints: [
+      'مثل <code>ResetCommand</code>: ویژگی <code>IRelayCommand</code>، ساخت در سازنده با دو مفوض.',
+      'در setter <code>CubeSpeed</code> هر <b>دو</b> فرمان را <code>NotifyCanExecuteChanged</code> کن، هر دو داخل <code>if (SetProperty(...))</code>.',
+      'پکیج برای همین یک ویژگی <code>[NotifyCanExecuteChangedFor]</code> دارد (درس ۱۰)؛ امروز دستی بنویس تا ببینی چه چیزی را خودکار می‌کند.'
+    ],
+    answerFile: 'SceneViewModel.cs',
+    answer: dd(`
+public IRelayCommand StopCommand { get; }
+
+// in the constructor:
+StopCommand = new RelayCommand(() => CubeSpeed = 0, () => CubeSpeed != 0);
+
+// in the CubeSpeed setter, next to the Reset line:
+StopCommand.NotifyCanExecuteChanged();
+
+// MainWindow.xaml:
+// <Button Content="Stop" Command="{Binding StopCommand}" />
+
+// test: new SceneViewModel { CubeSpeed = 0 }
+//       -> StopCommand.CanExecute(null) is false`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست (⚠ این پاسخ جدا کامپایل نشد؛ ساختارش عیناً <code>ResetCommand</code> است که کامپایل و تست شده).'
+  },
+  quiz: [
+    { q: 'سه عضو <code>ICommand</code> کدام‌اند؟', o: ['<code>Execute</code>، <code>CanExecute</code>، <code>CanExecuteChanged</code>', '<code>Click</code>، <code>Enabled</code>، <code>Changed</code>', '<code>Run</code>، <code>Stop</code>، <code>Notify</code>'], a: 0, e: 'طبق مستندات <code>ICommand</code>: دو متد و یک رویداد. <code>RelayCommand</code> هر سه را برایمان پیاده کرده است.' },
+    { q: 'سرعت عوض شد ولی <code>NotifyCanExecuteChanged</code> صدا زده نشد. دکمه‌ی Reset چه می‌شود؟', o: ['خودش بلافاصله دوباره می‌پرسد', 'ممکن است حالت قدیمی را نگه دارد، چون خبری از تغییر نیامده', 'برنامه خطا می‌دهد'], a: 1, e: '<code>CanExecuteChanged</code> همان «جواب ممکن است عوض شده باشد» است. بدون آن، دکمه دوباره نمی‌پرسد. (🧪 رفتار دقیق دکمه در WPF روی ویندوز دیده نشد؛ مستندات <code>ICommand</code> و <code>RelayCommand</code> همین را می‌گویند.)' },
+    { q: 'اگر کدی مستقیم <code>cmd.Execute(null)</code> بزند و <code>CanExecute</code> نادرست باشد، با <code>RelayCommand</code> چه می‌شود؟', o: ['استثنا پرتاب می‌شود', 'کار اجرا می‌شود؛ <code>Execute</code> خودش چک نمی‌کند', 'چیزی اجرا نمی‌شود'], a: 1, e: 'تست یادگیری امروز همین را نشان داد (<code>calls</code> شد ۱). پس <code>CanExecute</code> فقط راهنمای UI است؛ اگر امنیت یا درستی داده مهم است، داخل خود متد هم بررسی کن.' }
+  ],
+  summary: [
+    '<b>Command:</b> یک عمل به‌شکل شیء (<code>ICommand</code>): <code>Execute</code>، <code>CanExecute</code>، <code>CanExecuteChanged</code>.',
+    '<b><code>RelayCommand(Action, Func&lt;bool&gt;)</code>:</b> پیاده‌سازی آماده. دکمه با <code>Command="{Binding ...}"</code> وصل می‌شود، بدون <code>Click</code>.',
+    '<b><code>NotifyCanExecuteChanged()</code>:</b> هر جا وابستگی <code>CanExecute</code> عوض می‌شود صدایش بزن.',
+    '<b><code>CanExecute</code> امنیت نیست:</b> <code>Execute</code> خودش چک نمی‌کند (تست کردیم). حالا ۲۴ تست سبز داریم.'
+  ],
+  next: 'درس ۹: Converter (<code>IValueConverter</code>). وقتی داده با شکلی که UI می‌خواهد نمی‌خواند (مثلاً بولی ← رنگ)، به‌جای ویژگی اضافه در ViewModel یک مبدل کوچک می‌نویسیم. بعد از آن، درس ۱۰ این همه‌ی کدهای تکراری را با <code>[ObservableProperty]</code> و <code>[RelayCommand]</code> کوتاه می‌کند.',
+  commit: 'lesson-08: RelayCommand (pause, reset with CanExecute) and command tests',
+  tag: 'lesson-8-done',
+  verify: [['ok', '✅ API ها با مستندات رسمی و XML خود پکیج بررسی شد (جزئیات: پایان درس)'], ['ok', '✅ build (بدون خطا و هشدار، شامل کامپایل XAML) و ۲۴ تست روی لینوکس سبز شد'], ['warn', '🧪 اجرای WPF روی ویندوز انجام نشد: فعال/غیرفعال‌شدن واقعی دکمه‌ها و Pause دیده نشد']],
+  sources: [
+    ['RelayCommand (ICommand، NotifyCanExecuteChanged، سازنده‌ها) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/relaycommand', 'ok'],
+    ['RelayCommand Class: سازنده‌ی (Action, Func&lt;bool&gt;)، CanExecute، Execute، NotifyCanExecuteChanged، CanExecuteChanged — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/communitytoolkit.mvvm.input.relaycommand?view=win-comm-toolkit-dotnet-8.4', 'ok'],
+    ['ICommand (Execute، CanExecute، CanExecuteChanged) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.input.icommand?view=windowsdesktop-9.0', 'ok'],
+    ['XML مستندات داخل پکیج 8.4.2: NotifyCanExecuteChangedFor و IRelayCommand.NotifyCanExecuteChanged', 'https://www.nuget.org/packages/CommunityToolkit.Mvvm/8.4.2', 'ok'],
+    ['اینکه Button فعال/غیرفعال‌شدنش را از CanExecute می‌گیرد (دانش عمومی؛ صفحه‌ی WPF Commanding Overview باز نشد)', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/commanding-overview', 'warn']
+  ]
 }
 
 ];
@@ -1677,7 +2282,7 @@ git tag -l "lesson-*"`),
 /* ---------- roadmap (short mirror of ROADMAP.md) ---------- */
 const ROAD = [
   ['A — پنجره، OpenGL و ریاضیات', ['۱ پنجره و اولین مثلث|1', '۲ دوربین مداری و MVP|2', '۳ ماتریس Model + تست واحد|3', '۴ مش با ایندکس، نرمال، نور|4', '۵ Git برای پروژه|5']],
-  ['B — MVVM و WPF', ['۶ ObservableObject', '۷ Binding + شبیه‌ساز', '۸ Command', '۹ Converter', '۱۰ ObservableProperty و field (جدید C# 14)', '۱۱ اتصال VM به صحنه']],
+  ['B — MVVM و WPF', ['۶ ObservableObject|6', '۷ Binding + شبیه‌ساز|7', '۸ Command|8', '۹ Converter', '۱۰ ObservableProperty و field (جدید C# 14)', '۱۱ اتصال VM به صحنه']],
   ['C — Style و تم', ['۱۲ Style و Trigger', '۱۳ ResourceDictionary', '۱۴ تم روشن/تیره']],
   ['D — تولید تنه و شاخه', ['۱۵ تنه', '۱۶ شاخه‌ی بازگشتی', '۱۷ seed و تکرارپذیری', '۱۸ برگ', '۱۹ Strategy برای رشد']],
   ['E — کنترل‌ها', ['۲۰ UserControl', '۲۱ CustomControl', '۲۲ DI', '۲۳ لاگ']],
@@ -2060,6 +2665,134 @@ W.order5 = () => orderWidget('مرتب کن: یک آزمایش با شاخه', '
   { id: 'sw', t: 'git switch -c experiment/quaternion' }, { id: 'ad', t: 'git add -A' }, { id: 'cm', t: 'git commit -m "try: quaternion yaw"' },
   { id: 'bk', t: 'git switch main' }, { id: 'mg', t: 'git merge experiment/quaternion' }, { id: 'dl', t: 'git branch -d experiment/quaternion' }
 ], [['sw', 'ad', 'اول شاخه‌ی تازه، بعد کار روی آن؛ وگرنه تغییرها روی <code>main</code> می‌روند.'], ['ad', 'cm', '<code>add</code> قبل از <code>commit</code>: commit فقط staging را می‌گیرد.'], ['cm', 'bk', 'قبل از رفتن به main کارت را commit کن.'], ['bk', 'mg', 'merge روی شاخه‌ای انجام می‌شود که در آن هستی؛ ما می‌خواهیم داخل <code>main</code> ادغام کنیم.'], ['mg', 'dl', '<code>-d</code> تا merge نکرده‌ای امتناع می‌کند (not fully merged).']]);
+
+/* ===== lessons 6-8 widgets (added in the run 4) ===== */
+const selStyle = 'background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:3px 8px';
+const miniCell = (title, valueEl, sub) => h('div', { style: 'flex:1;min-width:120px;text-align:center;padding:8px;border:2px solid var(--line);border-radius:12px;background:var(--panel)' }, h('small', { class: 'muted' }, title), h('div', { style: 'font-size:1.4rem' }, valueEl), sub ? h('small', { class: 'muted' }, sub) : null);
+function logger(n) { const el = h('pre', { class: 'log', 'aria-live': 'polite' }); const lines = []; return { el, add(t) { lines.push(t); if (lines.length > n) lines.shift(); el.textContent = lines.join('\n'); }, clear() { lines.length = 0; el.textContent = ''; } }; }
+
+/* L6 hook: who tells the UI that the ViewModel changed? */
+W.pcSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: UI از کجا خبردار می‌شود؟'),
+    h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'اسلایدر یک View است و <code>CubeSpeed</code> در ViewModel. نوع setter را انتخاب کن، بعد از «کد» مقدار را عوض کن و ببین اسلایدر جابه‌جا می‌شود یا نه. اسلایدر را هم خودت بکش.' }));
+  const st = { vm: 20, ui: 20, mode: 'set', events: 0 };
+  const lg = logger(6), fb = h('div', { class: 'fb', 'aria-live': 'polite' }, 'یک دکمه را بزن.');
+  const vmOut = h('b'), uiOut = h('b'), evOut = h('b');
+  const modes = [['set', 'setter با SetProperty'], ['plain', 'setter ساده (فقط فیلد)']];
+  const slider = h('input', { type: 'range', min: 0, max: 180, step: 5, value: 20, 'aria-label': 'اسلایدر در UI', style: 'flex:1;min-width:160px', oninput: e => fromUi(+e.target.value) });
+  const paint = () => { vmOut.textContent = st.vm; uiOut.textContent = st.ui; evOut.textContent = st.events; slider.value = st.ui; };
+  const modeBtns = modes.map(([k, t]) => h('button', { class: 'btn', type: 'button', 'aria-pressed': String(k === st.mode), onclick: () => { st.mode = k; modeBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(modes[i][0] === k))); fb.textContent = 'حالت: ' + t; } }, t));
+  function fromUi(v) {
+    st.ui = v; lg.add(`Slider → Binding → vm.CubeSpeed = ${v};`);
+    if (st.mode === 'set') { if (v !== st.vm) { st.vm = v; st.events++; lg.add('  SetProperty → true → PropertyChanged("CubeSpeed")'); } }
+    else { st.vm = v; lg.add('  setter ساده: فقط فیلد عوض شد، رویدادی نیامد'); }
+    fb.textContent = 'کشیدن اسلایدر همیشه ViewModel را عوض می‌کند (جهت هدف ← منبع)، چه رویداد باشد چه نه.'; paint();
+  }
+  function fromCode(v) {
+    lg.add(`vm.CubeSpeed = ${v};`);
+    if (st.mode === 'plain') { st.vm = v; lg.add('  فقط فیلد عوض شد؛ هیچ رویدادی نیامد'); fb.innerHTML = `⚠ ViewModel شد <b>${v}</b> ولی اسلایدر هنوز <b>${st.ui}</b> را نشان می‌دهد: UI خبردار نشد.`; }
+    else if (v === st.vm) { lg.add('  SetProperty → false (مقدار برابر) → بدون رویداد'); fb.textContent = 'مقدار برابر بود؛ هیچ رویدادی نیامد و UI دست نخورد.'; }
+    else { st.vm = v; st.ui = v; st.events++; lg.add('  SetProperty → true → PropertyChanged("CubeSpeed") → اسلایدر جابه‌جا شد'); fb.textContent = '✅ رویداد آمد و Binding اسلایدر را به‌روز کرد.'; }
+    paint();
+  }
+  const btn = (t, fn) => h('button', { class: 'btn', type: 'button', onclick: fn }, t);
+  box.append(h('div', { class: 'row' }, h('span', { class: 'muted' }, 'نوع setter:'), ...modeBtns),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0' }, miniCell('ViewModel.CubeSpeed', vmOut, 'در حافظه'), miniCell('آنچه UI نشان می‌دهد', uiOut, 'Slider'), miniCell('رویدادهای PropertyChanged', evOut)),
+    h('div', { class: 'row' }, h('span', { class: 'muted' }, 'اسلایدر (UI):'), slider),
+    h('div', { class: 'row', style: 'flex-wrap:wrap' }, btn('کد: vm.CubeSpeed = 90', () => fromCode(90)), btn('کد: vm.CubeSpeed = 20', () => fromCode(20)), btn('کد: دوباره همان مقدار فعلی', () => fromCode(st.vm)),
+      btn('از نو', () => { st.vm = st.ui = 20; st.events = 0; lg.clear(); fb.textContent = 'از نو.'; paint(); })),
+    lg.el, fb);
+  paint(); return box;
+};
+W.diag6 = () => diagramWidget('نمودار MVVM در پایان قدم ۲ (فلش‌ها = «استفاده می‌کند از»)', [
+  { name: 'MainWindow.xaml', kind: 'View (ظاهر)', file: 'MainWindow.xaml', role: 'اسلایدر و چیدمان پنجره؛ با Binding به ViewModel وصل است.', not: 'مقدار سرعت و منطق را نمی‌داند؛ فقط نام ویژگی (<code>CubeSpeed</code>) را.', uses: ['SceneViewModel'] },
+  { name: 'MainWindow (code-behind)', kind: 'View + رندر', file: 'MainWindow.xaml.cs', role: '<code>DataContext</code> را می‌گذارد و در <code>DrawCube</code> سرعت را می‌خواند.', not: 'سرعت را خودش نگه نمی‌دارد.', uses: ['SceneViewModel', 'Transform'] },
+  { name: 'SceneViewModel', kind: 'ViewModel (جدید)', file: 'ViewModels/SceneViewModel.cs', role: 'سرعت را نگه می‌دارد و با <code>SetProperty</code> خبر می‌دهد.', not: '<code>Slider</code>، <code>Window</code> و OpenGL را نمی‌شناسد.', uses: ['ObservableObject'] },
+  { name: 'ObservableObject', kind: 'پایه‌ی پکیج', file: 'CommunityToolkit.Mvvm', role: '<code>INotifyPropertyChanged</code> و <code>SetProperty</code> را آماده می‌دهد.', not: 'نمی‌داند ViewModel چه ویژگی‌هایی دارد.', uses: [] },
+  { name: 'Transform', kind: 'Model (ریاضی)', file: 'Rendering/Transform.cs', role: 'زاویه‌ی چرخش مکعب (<code>YawDegrees</code>) را نگه می‌دارد.', not: 'ViewModel و UI را نمی‌شناسد.', uses: [] }
+]);
+W.guess6a = () => guessWidget('خروجی را حدس بزن', 'var vm = new SceneViewModel(); // CubeSpeed == 20\nvm.PropertyChanged += (_, e) => Console.WriteLine(e.PropertyName);\nvm.CubeSpeed = 20;\nvm.CubeSpeed = 45;', 'چه چاپ می‌شود؟', ['CubeSpeed (یک بار)', 'CubeSpeed (دو بار)', 'چیزی چاپ نمی‌شود'], 0, 'خط سوم مقدار برابر است: <code>SetProperty</code> رویدادی نمی‌فرستد. خط چهارم مقدار را عوض می‌کند: یک رویداد. (تست <code>SettingTheSameValue_RaisesNothing</code> همین را تأیید می‌کند.)');
+W.guess6b = () => guessWidget('خروجی را حدس بزن', '// inside SceneViewModel.cs (linked into the test project)\nset { MessageBox.Show("speed changed"); SetProperty(ref _cubeSpeed, value); }', 'پروژه‌ی تست (<code>net11.0</code>، لینوکس) چه می‌شود؟', ['کامپایل نمی‌شود: <code>System.Windows</code> در آن نیست', 'کامپایل می‌شود ولی تست‌ها <code>MessageBox</code> را رد می‌کنند', 'کامپایل می‌شود و پنجره‌ی پیام نشان می‌دهد'], 0, 'پروژه‌ی تست WPF ندارد، پس نوع <code>MessageBox</code> پیدا نمی‌شود. (⚠ این را عمداً امتحان نکردیم؛ دلیلش <code>TargetFramework</code> است.) نتیجه‌ی طراحی: ViewModel را بدون UI نگه دار تا تست‌پذیر بماند.');
+
+/* L7 hook: Mode x UpdateSourceTrigger simulator */
+W.bindSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 شبیه‌ساز Binding: جهت و زمان‌بندی'),
+    h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'منبع = <code>vm.CubeSpeed</code> و هدف = یک <code>TextBox</code>. <code>Mode</code> و <code>UpdateSourceTrigger</code> را انتخاب کن؛ بعد در کادر تایپ کن، بیرونش کلیک کن (Tab)، یا از «کد» منبع را عوض کن. حتی <code>abc</code> تایپ کن.' }));
+  const st = { src: 20, tgt: '20', mode: 'TwoWay', trig: 'LostFocus' };
+  const lg = logger(8), srcOut = h('b', { class: 'mono' }), fb = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const pushes = () => st.mode === 'TwoWay' || st.mode === 'OneWayToSource';
+  const pulls = () => st.mode === 'TwoWay' || st.mode === 'OneWay';
+  const paint = () => { srcOut.textContent = st.src; };
+  const input = h('input', { type: 'text', value: '20', 'aria-label': 'TextBox (هدف)', style: 'direction:ltr;width:9em;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel)',
+    oninput: e => { st.tgt = e.target.value; lg.add(`تایپ: Text = «${st.tgt}»`); if (!pushes()) lg.add(`  Mode=${st.mode}: هدف ← منبع خاموش است؛ منبع دست نخورد`); else if (st.trig === 'PropertyChanged') push('با هر کلید (PropertyChanged)'); else lg.add(`  منتظر ${st.trig === 'LostFocus' ? 'از دست رفتن فوکوس' : 'UpdateSource()'}…`); },
+    onchange: () => { if (pushes() && st.trig === 'LostFocus') push('فوکوس رفت (LostFocus)'); } });
+  function push(why) {
+    const t = st.tgt.trim(), n = Number(t);
+    if (t === '' || Number.isNaN(n)) { lg.add(`  ${why}: تبدیل «${st.tgt}» به عدد شکست خورد ← منبع دست نخورد (خطای اعتبارسنجی)`); return; }
+    st.src = n; lg.add(`  ${why}: vm.CubeSpeed = ${n}`); paint();
+  }
+  const sel = (opts, key, label) => h('label', { class: 'row', style: 'margin:0' }, h('span', { class: 'muted' }, label), h('select', { style: selStyle, 'aria-label': label, onchange: e => { st[key] = e.target.value; reset(`${key === 'mode' ? 'Mode' : 'UpdateSourceTrigger'} = ${st[key]}`); } }, opts.map(o => h('option', { value: o, selected: st[key] === o }, o))));
+  function reset(msg) { st.src = 20; st.tgt = '20'; input.value = '20'; lg.clear(); lg.add('— ' + msg + ' (همه چیز از نو: منبع = 20)'); fb.innerHTML = describe(); paint(); }
+  function describe() {
+    const a = pulls() ? 'منبع ← هدف: بله' : st.mode === 'OneTime' ? 'منبع ← هدف: فقط در شروع' : 'منبع ← هدف: نه';
+    const b = pushes() ? `هدف ← منبع: بله (${st.trig})` : 'هدف ← منبع: نه';
+    return `<b>${st.mode}</b>: ${a} · ${b}`;
+  }
+  const btn = (t, fn) => h('button', { class: 'btn', type: 'button', onclick: fn }, t);
+  box.append(h('div', { class: 'row', style: 'flex-wrap:wrap' }, sel(['TwoWay', 'OneWay', 'OneTime', 'OneWayToSource'], 'mode', 'Mode:'), sel(['LostFocus', 'PropertyChanged', 'Explicit'], 'trig', 'UpdateSourceTrigger:')),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0' }, miniCell('منبع: vm.CubeSpeed', srcOut), h('div', { class: 'card', style: 'padding:8px 12px' }, h('small', { class: 'muted' }, 'هدف: TextBox'), h('div', null, input))),
+    h('div', { class: 'row', style: 'flex-wrap:wrap' },
+      btn('کد: vm.CubeSpeed += 10', () => { st.src += 10; lg.add(`vm.CubeSpeed = ${st.src}  // PropertyChanged می‌آید`); if (pulls()) { st.tgt = String(st.src); input.value = st.tgt; lg.add('  Binding: هدف به‌روز شد'); } else lg.add(`  Mode=${st.mode}: هدف به‌روز نشد (کنترل خبری نگرفت)`); paint(); }),
+      btn('UpdateSource()', () => { if (!pushes()) lg.add('UpdateSource(): این Mode منبع را عوض نمی‌کند.'); else if (st.trig !== 'Explicit') lg.add('UpdateSource(): لازم نیست؛ فقط برای Explicit است.'); else push('UpdateSource() صدا زده شد'); }),
+      btn('از نو', () => reset('از نو'))),
+    lg.el, fb);
+  fb.innerHTML = describe(); paint(); return box;
+};
+W.guess7a = () => guessWidget('خروجی را حدس بزن', '<Slider ... Value="{Binding CubeSpeed, Mode=OneWay}" />\n<!-- you drag the slider thumb with the mouse -->', 'سرعت واقعی چرخش مکعب چه می‌شود؟', ['عوض نمی‌شود: جهت هدف ← منبع خاموش است و ViewModel هیچ‌وقت مقدار جدید را نمی‌گیرد', 'مکعب تند می‌شود ولی TextBox عوض نمی‌شود', 'برنامه هنگام کشیدن خطا می‌دهد'], 0, 'در <code>OneWay</code> فقط منبع ← هدف کار می‌کند. حرکت دادن دسته‌ی اسلایدر چیزی به <code>CubeSpeed</code> برنمی‌گرداند. با شبیه‌ساز بالای درس هم امتحان کن (<code>OneWay</code> + تایپ در کادر).');
+W.order7 = () => orderWidget('مرتب کن: تایپ در TextBox ← برچسب', 'کاربر در <code>TextBox</code> عدد ۴۵ را تایپ می‌کند (<code>UpdateSourceTrigger=PropertyChanged</code>). هفت اتفاق را به ترتیب بچین.', [
+  { id: 'key', t: 'user types "45" → TextBox.Text changes' }, { id: 'conv', t: 'Binding converts the string "45" to double 45' }, { id: 'set', t: 'vm.CubeSpeed = 45;  // the setter runs' },
+  { id: 'sp', t: 'SetProperty(ref _cubeSpeed, 45) → true' }, { id: 'pc', t: 'PropertyChanged("CubeSpeed")' }, { id: 'pc2', t: 'OnPropertyChanged(nameof(RevolutionsPerMinute))' }, { id: 'tb', t: 'TextBlock re-reads RevolutionsPerMinute → "7.5 rev/min"' }
+], [['key', 'conv', 'اول متن تایپ می‌شود، بعد تبدیل.'], ['conv', 'set', 'تبدیل قبل از صدا زدن setter.'], ['set', 'sp', 'setter است که <code>SetProperty</code> را صدا می‌زند.'], ['sp', 'pc', 'رویداد بعد از تغییر فیلد.'], ['pc', 'pc2', 'اول رویداد خود ویژگی (داخل SetProperty)، بعد اعلام وابسته.'], ['pc2', 'tb', 'برچسب بعد از اعلام وابسته دوباره می‌خواند.']]);
+W.guess7b = () => guessWidget('خروجی را حدس بزن', 'public double RevolutionsPerMinute => _cubeSpeed / 6;\n// setter of CubeSpeed: only SetProperty(...)\n// no OnPropertyChanged(nameof(RevolutionsPerMinute))\n// at startup the label shows "3.3 rev/min"; you drag the slider to 120', 'برچسب چه می‌شود؟', ['روی <code>3.3 rev/min</code> می‌ماند', 'به <code>20.0 rev/min</code> تغییر می‌کند', 'خطای زمان اجرا'], 0, 'Binding فقط وقتی دوباره می‌خواند که <code>PropertyChanged</code> برای <b>همان نام</b> بیاید. <code>SetProperty</code> فقط نام ویژگی خودش را اعلام می‌کند، نه وابسته‌ها را.');
+W.guess7c = () => guessWidget('خروجی را حدس بزن', '<TextBlock Text="{Binding CubeSped}" />\n<!-- typo: CubeSped instead of CubeSpeed -->', 'چه می‌شود؟', ['خطای کامپایل XAML', 'کامپایل می‌شود؛ متن خالی می‌ماند و فقط پیامی در لاگ Output می‌آید (⚠)', 'برنامه هنگام شروع می‌افتد'], 1, 'Binding در زمان اجرا حل می‌شود، پس کامپایلر نامش را نمی‌شناسد. (⚠ رفتار از دانش عمومی WPF؛ این اجرا دیده نشد.) برای همین نام‌های مهم را با <code>nameof</code> در C# و با دقت در XAML بنویس.');
+
+/* L8 hook: CanExecute + NotifyCanExecuteChanged */
+W.cmdSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: دکمه‌ی Reset از کجا می‌فهمد خاکستری شود؟'),
+    h('p', { class: 'muted', style: 'margin:0 0 6px', html: '<code>CanReset() => CubeSpeed != 20</code>. اسلایدر را (از «کد») عوض کن. یک بار با «ViewModel خبر می‌دهد» و یک بار بدون آن.' }));
+  const st = { speed: 20, uiEnabled: false, notify: true };
+  const lg = logger(6), fb = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const spOut = h('b'), canOut = h('b'), uiOut = h('b');
+  const can = () => st.speed !== 20;
+  const slider = h('input', { type: 'range', min: 0, max: 180, step: 10, value: 20, 'aria-label': 'سرعت', style: 'flex:1;min-width:160px', oninput: e => setSpeed(+e.target.value) });
+  const reset = h('button', { class: 'btn pri', type: 'button', onclick: () => { if (!st.uiEnabled) return; lg.add('Button click → Execute() → Reset()'); setSpeed(20); } }, 'Reset speed');
+  const notifyChk = h('input', { type: 'checkbox', checked: true, onchange: e => { st.notify = e.target.checked; lg.add(st.notify ? '— ViewModel حالا NotifyCanExecuteChanged را صدا می‌زند' : '— ViewModel دیگر خبر نمی‌دهد (فراموش کرده‌ایم)'); } });
+  function paint() { spOut.textContent = st.speed; canOut.textContent = can() ? 'true' : 'false'; uiOut.textContent = st.uiEnabled ? 'فعال' : 'خاکستری'; reset.disabled = !st.uiEnabled; slider.value = st.speed; uiOut.style.color = st.uiEnabled === can() ? '' : 'var(--bad)'; fb.innerHTML = st.uiEnabled === can() ? '✅ دکمه با <code>CanExecute()</code> هماهنگ است.' : '⚠ دکمه با <code>CanExecute()</code> هماهنگ نیست: کسی به آن نگفته دوباره بپرسد.'; }
+  function setSpeed(v) {
+    st.speed = v; lg.add(`vm.CubeSpeed = ${v}`);
+    if (st.notify) { st.uiEnabled = can(); lg.add(`  NotifyCanExecuteChanged → Button می‌پرسد CanExecute() → ${can()}`); } else lg.add('  (خبری نیامد؛ Button دوباره نمی‌پرسد)');
+    paint();
+  }
+  box.append(h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0' }, miniCell('CubeSpeed', spOut), miniCell('اگر الان بپرسیم: CanExecute()', canOut), miniCell('دکمه در UI', uiOut)),
+    h('div', { class: 'row' }, h('span', { class: 'muted' }, 'کد (ViewModel):'), slider),
+    h('div', { class: 'row', style: 'flex-wrap:wrap' }, reset, h('label', { class: 'row', style: 'margin:0;cursor:pointer' }, notifyChk, h('span', null, 'ViewModel خبر می‌دهد')),
+      h('button', { class: 'btn', type: 'button', onclick: () => { st.uiEnabled = can(); lg.add('ResetCommand.NotifyCanExecuteChanged() دستی'); paint(); } }, 'خبر بده (دستی)')),
+    lg.el, fb);
+  paint(); return box;
+};
+W.diag8 = () => diagramWidget('نمودار Command (فلش‌ها = «استفاده می‌کند از»)', [
+  { name: 'Button', kind: 'View', file: 'MainWindow.xaml', role: '<code>Command</code> را با Binding می‌گیرد. کلیک ← <code>Execute</code>؛ فعال/غیرفعال‌بودنش از <code>CanExecute</code> می‌آید.', not: 'نمی‌داند «Reset» یعنی چه.', uses: ['ICommand'] },
+  { name: 'ICommand', kind: 'اینترفیس WPF', file: 'System.Windows.Input', role: 'سه عضو: <code>Execute</code>، <code>CanExecute</code>، <code>CanExecuteChanged</code>.', not: 'نمی‌داند فرمان چه کاری می‌کند.', uses: [] },
+  { name: 'RelayCommand', kind: 'پیاده‌سازی پکیج', file: 'CommunityToolkit.Mvvm.Input', role: 'یک <code>Action</code> و یک <code>Func&lt;bool&gt;</code> را به <code>ICommand</code> تبدیل می‌کند؛ <code>NotifyCanExecuteChanged</code> دارد.', not: 'نمی‌داند <code>CubeSpeed</code> چیست.', uses: ['ICommand'] },
+  { name: 'SceneViewModel', kind: 'ViewModel', file: 'ViewModels/SceneViewModel.cs', role: 'فرمان‌ها را می‌سازد؛ <code>Reset</code> و <code>CanReset</code> دارد؛ هنگام تغییر سرعت خبر می‌دهد.', not: 'دکمه را نمی‌شناسد.', uses: ['RelayCommand'] },
+  { name: 'MainWindow', kind: 'View + رندر', file: 'MainWindow.xaml.cs', role: '<code>IsPaused</code> را می‌خواند و چرخش مکعب را متوقف می‌کند.', not: 'نمی‌داند Pause چطور تغییر می‌کند.', uses: ['SceneViewModel'] }
+]);
+W.order8 = () => orderWidget('مرتب کن: کلیک روی Reset speed', 'سرعت ۹۰ است و دکمه فعال. کاربر کلیک می‌کند. هفت اتفاق را به ترتیب بچین.', [
+  { id: 'en', t: 'Button is enabled (CanExecute() == true)' }, { id: 'cl', t: 'user clicks the Button' }, { id: 'ex', t: 'Button calls Command.Execute()' },
+  { id: 'rs', t: 'Reset() runs: CubeSpeed = DefaultSpeed' }, { id: 'sp', t: 'SetProperty(ref _cubeSpeed, 20) → true' }, { id: 'nt', t: 'ResetCommand.NotifyCanExecuteChanged()' }, { id: 'as', t: 'Button asks CanExecute() again → false → grayed out' }
+], [['en', 'cl', 'دکمه‌ی غیرفعال کلیک نمی‌خورد؛ فعال‌بودن اول است.'], ['cl', 'ex', 'کلیک، سپس Execute.'], ['ex', 'rs', 'Execute متد <code>Reset</code> را صدا می‌زند.'], ['rs', 'sp', 'Reset مقدار را از طریق setter عوض می‌کند.'], ['sp', 'nt', 'اعلام داخل بلاک if بعد از SetProperty.'], ['nt', 'as', 'دکمه بعد از خبر دوباره می‌پرسد.']]);
+W.guess8a = () => guessWidget('خروجی را حدس بزن', '// setter of CubeSpeed (mistake):\nif (SetProperty(ref _cubeSpeed, value))\n    OnPropertyChanged(nameof(RevolutionsPerMinute));\n// no ResetCommand.NotifyCanExecuteChanged()\n// the slider goes from 20 to 90', 'دکمه‌ی Reset speed چه می‌شود؟', ['ممکن است همچنان خاکستری بماند، چون کسی خبر تغییر <code>CanExecute</code> را نداده', 'حتماً فعال می‌شود', 'برنامه خطا می‌دهد'], 0, '<code>CanExecuteChanged</code> همان خبر «جواب عوض شده» است؛ بدون آن، دکمه دوباره نمی‌پرسد. (🧪 رفتار دقیق دکمه روی ویندوز دیده نشد؛ شبیه‌ساز بالای درس همین را نشان می‌دهد.)');
+W.guess8b = () => guessWidget('خروجی را حدس بزن', '// vm.CubeSpeed == 90, ResetCommand is enabled\nint raised = 0;\nvm.ResetCommand.CanExecuteChanged += (_, _) => raised++;\nvm.ResetCommand.Execute(null);\nConsole.WriteLine(raised);', 'چه چاپ می‌شود؟', ['1', '2', '0'], 0, '<code>Execute</code> فقط <code>Reset()</code> را صدا می‌زند؛ آن <code>CubeSpeed</code> را عوض می‌کند و setter یک بار <code>NotifyCanExecuteChanged</code> را صدا می‌زند. خودِ <code>Execute</code> رویدادی نمی‌فرستد. (تست <code>Reset_PutsTheSpeedBackAndDisablesItself</code> این را می‌شمارد.)');
 
 /* quiz */
 function quizView(L) {

@@ -7,7 +7,7 @@
 |---|---|---|---|
 | OpenTK.GLWpfControl | 4.3.6 | ✅ آخرین نسخه‌ی پایدار در صفحه‌ی NuGet (۲۰۲۶/۰۲/۲۸). نسخه‌های 4.3.5 و 4.3.0 با برچسب «critical bugs» deprecated هستند؛ 5.0.0-pre.1 پیش‌انتشار است و استفاده نشد. | https://www.nuget.org/packages/OpenTK.GLWpfControl |
 | OpenTK | 4.9.4 | ✅ وابستگی GLWpfControl 4.3.6 بازه‌ی `>= 4.9.4 && < 5.0.0` است. | همان صفحه |
-| CommunityToolkit.Mvvm | 8.4.2 | ✅ آخرین نسخه‌ی پایدار در NuGet (۲۰۲۶/۰۳/۲۵). ✅ restore و build روی `net11.0-windows` با SDK 11.0.101 بدون خطا و هشدار انجام شد (اجرا نشد؛ هنوز در کد استفاده نمی‌شود). | https://www.nuget.org/packages/CommunityToolkit.Mvvm |
+| CommunityToolkit.Mvvm | 8.4.2 | ✅ آخرین نسخه‌ی پایدار در NuGet (۲۰۲۶/۰۳/۲۵). ✅ restore و build روی `net11.0-windows` با SDK 11.0.101 بدون خطا و هشدار انجام شد. (اجرای ۴) از درس ۶ در کد استفاده می‌شود و به‌عنوان `PackageReference` با همان نسخه‌ی pin‌شده به `TreeMaker.Tests` هم اضافه شد؛ ۲۴ تست روی لینوکس سبز است. اجرای WPF انجام نشد. | https://www.nuget.org/packages/CommunityToolkit.Mvvm |
 | OpenTK.Mathematics (پروژه‌ی تست) | 4.9.4 | ✅ در API رسمی NuGet هست؛ همان نسخه‌ی OpenTK. restore و تست روی لینوکس کار کرد. | https://www.nuget.org/packages/OpenTK.Mathematics |
 | xunit.v3.mtp-v2 | 4.0.4 | ✅ آخرین نسخه‌ی پایدار xunit.v3 در API رسمی NuGet (`v3-flatcontainer/xunit.v3/index.json`)؛ قالب رسمی `xunit.v3.templates@4.0.4` همین پکیج را در csproj گذاشت. | https://www.nuget.org/packages/xunit.v3 |
 
@@ -65,3 +65,28 @@
 - ⚠ «حذف فایل در commit بعدی، توکن را از تاریخچه‌ی push‌شده پاک نمی‌کند»: منطق عمومی Git؛ صفحه‌ی GitHub Docs «Removing sensitive data from a repository» باز نشد (در درس با ⚠ آمده).
 - 🧪 Git Credential Manager روی ویندوز و `GIT_ASKPASS` روی PowerShell اجرا نشد.
 - ✅ SDK: `dotnet build` و ۱۵ تست با SDK 11.0.101 (لینوکس) روی `/app` بدون تغییر سبز ماند (۰ هشدار، ۰ خطا).
+
+## درس ۶ (ObservableObject، DataContext، اولین ViewModel)
+- ✅ ObservableObject — Microsoft Learn: `INotifyPropertyChanged`، `SetProperty`، `[CallerMemberName]`. https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/observableobject
+- ✅ XML مستندات داخل پکیج `CommunityToolkit.Mvvm` 8.4.2 (فایل `lib/net8.0-windows10.0.17763/CommunityToolkit.Mvvm.xml` در کش NuGet): `SetProperty<T>(ref T, T, string)` فقط در صورت تغییر مقدار `PropertyChanging`/`PropertyChanged` را می‌فرستد و `true` برمی‌گرداند.
+- ✅ FrameworkElement.DataContext: ارث‌بری مقدار از نزدیک‌ترین والد؛ جایگزین‌ها `ElementName`/`Source`/`RelativeSource`. https://learn.microsoft.com/en-us/dotnet/api/system.windows.frameworkelement.datacontext?view=windowsdesktop-9.0
+- ✅ اجرای واقعی (لینوکس، SDK 11.0.101): `dotnet build app/TreeMaker/TreeMaker.csproj -p:EnableWindowsTargeting=true --no-incremental` ← ۰ خطا و ۰ هشدار؛ `MainWindow.baml` (کامپایل XAML) ساخته شد. ۳ تست جدید `SceneViewModelTests` سبز (مجموع ۱۸).
+- ⚠ «اسلایدر داخل Grid والد، با کشیدن دوربین را هم می‌چرخاند» (رویداد ماوس bubbling): استدلال از دانش عمومی WPF؛ صفحه‌ی Routed Events باز نشد و اجرا نشد. طراحی (اسلایدر بیرون از `Viewport`) هر دو حالت را امن می‌کند.
+- ⚠ «`MessageBox` در پروژه‌ی تست `net11.0` کامپایل نمی‌شود» (ویجت حدس‌زدن): از `TargetFramework`؛ عمداً امتحان نشد.
+- 🧪 اجرای WPF: اسلایدر، Binding و چرخش مکعب روی ویندوز دیده نشد. تبدیل `double` ← `float` عمداً در رندر (`(float)_vm.CubeSpeed`) انجام می‌شود تا Binding روی `double` بماند.
+
+## درس ۷ (Binding: Mode، UpdateSourceTrigger، ویژگی محاسبه‌شده)
+- ✅ BindingMode: TwoWay/OneWay/OneTime/OneWayToSource/Default؛ ویژگی‌های قابل‌ویرایش معمولاً پیش‌فرض دوطرفه‌اند. https://learn.microsoft.com/en-us/dotnet/api/system.windows.data.bindingmode?view=windowsdesktop-9.0
+- ✅ UpdateSourceTrigger: Default/PropertyChanged/LostFocus/Explicit؛ پیش‌فرض بیشتر ویژگی‌ها `PropertyChanged` ولی `TextBox.Text` برابر `LostFocus` است؛ `UpdateSource()` برای Explicit. https://learn.microsoft.com/en-us/dotnet/api/system.windows.data.updatesourcetrigger?view=windowsdesktop-9.0
+- ✅ اجرای واقعی: build ۰ خطا/۰ هشدار با XAML شامل `TextBox`، `TextBlock` و `StringFormat`؛ تست جدید `ChangingSpeed_AlsoNotifiesTheDerivedProperty` سبز (مجموع ۱۹)؛ تست قدیمی `Assert.Single` به `Assert.Contains` تغییر کرد چون حالا دو رویداد می‌آید.
+- ⚠ گرامر `StringFormat='{}{0:F1} rev/min'` (`{}` اول رشته)، رفتار خطای تبدیل متن به عدد (خطای اعتبارسنجی، منبع دست‌نخورده)، `TwoWay` روی ویژگی بدون setter، و لاگ «BindingExpression path error» برای نام اشتباه: از دانش عمومی WPF؛ صفحه‌ها باز نشد و اجرا نشد. کامپایل XAML فقط نحو را می‌سنجد، نه مسیر Binding را.
+- 🧪 فرهنگ (culture) و جداکننده‌ی اعشار فارسی هنگام تایپ در `TextBox` تست نشد.
+- ✅ شبیه‌ساز `bindSim` سایت با jsdom برای هر چهار Mode و سه Trigger آزموده شد (مقدارهای واقعی منبع/هدف چک شدند)؛ این شبیه‌ساز «مدل ذهنی» است نه WPF واقعی.
+
+## درس ۸ (Command: RelayCommand و CanExecute)
+- ✅ RelayCommand — Microsoft Learn (راهنما و صفحه‌ی API): `RelayCommand(Action)`، `RelayCommand(Action, Func<bool>)`، `CanExecute`، `Execute`، `NotifyCanExecuteChanged`، رویداد `CanExecuteChanged`. https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/relaycommand و https://learn.microsoft.com/en-us/dotnet/api/communitytoolkit.mvvm.input.relaycommand?view=win-comm-toolkit-dotnet-8.4
+- ✅ ICommand (Execute، CanExecute، CanExecuteChanged). https://learn.microsoft.com/en-us/dotnet/api/system.windows.input.icommand?view=windowsdesktop-9.0
+- ✅ XML پکیج 8.4.2: `[NotifyCanExecuteChangedFor]` در `[ObservableProperty]` همان `IRelayCommand.NotifyCanExecuteChanged()` را صدا می‌زند (برای درس ۱۰).
+- ✅ تست‌های واقعی (لینوکس): `Execute` در `RelayCommand` شرط `CanExecute` را چک نمی‌کند (`LibraryFact_ExecuteDoesNotCheckCanExecute`)؛ یک بار `Execute` روی Reset دقیقاً یک `CanExecuteChanged` (از setter) می‌دهد؛ تغییر سرعت `ResetCommand` را فعال و دقیقاً یک رویداد می‌دهد. مجموع ۲۴ تست سبز.
+- ⚠ «Button فعال/غیرفعال‌شدنش را از CanExecute می‌گیرد و فقط با CanExecuteChanged دوباره می‌پرسد»: از دانش عمومی WPF؛ صفحه‌ی Commanding Overview باز نشد و روی ویندوز اجرا نشد. (در پکیج، `RelayCommand` خودش به `CommandManager.RequerySuggested` وصل نیست؛ این را از مستندات صفحه‌ی RelayCommand که فقط `NotifyCanExecuteChanged` را نام می‌برد نتیجه گرفته‌ایم، نه از سورس.)
+- 🧪 اجرای WPF: دکمه‌ی Pause/Reset روی ویندوز دیده نشد.

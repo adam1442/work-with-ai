@@ -4,12 +4,14 @@ using OpenTK.Graphics.OpenGL4;
 using OpenTK.Mathematics;
 using OpenTK.Wpf;
 using TreeMaker.Rendering;
+using TreeMaker.ViewModels;
 
 namespace TreeMaker;
 
 public partial class MainWindow : Window
 {
     private readonly OrbitCamera _camera = new();
+    private readonly SceneViewModel _vm = new();
     private ShaderProgram _shader = null!;
     private ColoredMesh _grid = null!;
     private ColoredMesh _triangle = null!;
@@ -24,6 +26,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        DataContext = _vm; // XAML bindings look here
         GlView.Start(new GLWpfControlSettings { MajorVersion = 3, MinorVersion = 3 });
         GlView.Render += OnRender; // subscribe only AFTER Start
     }
@@ -63,7 +66,7 @@ public partial class MainWindow : Window
 
     private void DrawCube(Matrix4 viewProj, float dt)
     {
-        _cube.YawDegrees += 20f * dt;
+        if (!_vm.IsPaused) _cube.YawDegrees += (float)_vm.CubeSpeed * dt;
         var model = _cube.ToMatrix();
         _lit.Use();
         _lit.SetMatrix("uMvp", model * viewProj);

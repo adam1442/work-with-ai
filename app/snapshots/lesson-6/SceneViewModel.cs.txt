@@ -1,0 +1,14 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace TreeMaker.ViewModels;
+
+public class SceneViewModel : ObservableObject
+{
+    private double _cubeSpeed = 20; // degrees per second
+
+    public double CubeSpeed
+    {
+        get => _cubeSpeed;
+        set => SetProperty(ref _cubeSpeed, value);
+    }
+}
