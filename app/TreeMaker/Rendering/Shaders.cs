@@ -49,7 +49,9 @@ internal static class Shaders
         out vec4 FragColor;
         void main()
         {
-            float diffuse = max(dot(normalize(vNormal), uToLight), 0.0);
+            vec3 n = normalize(vNormal);
+            if (!gl_FrontFacing) n = -n; // seen from behind (a leaf card): flip the normal, so both sides are lit
+            float diffuse = max(dot(n, uToLight), 0.0);
             FragColor = vec4(uColor * (0.25 + 0.75 * diffuse), 1.0); // 0.25 = ambient
         }
         """;

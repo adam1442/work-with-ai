@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TreeMaker.Growth;
 
 namespace TreeMaker.ViewModels;
 
@@ -39,6 +40,14 @@ public partial class SceneViewModel : ObservableObject
 
     [ObservableProperty]
     public partial double TreeJitter { get; set; } = 0.3; // 0 = regular, 1 = wild
+
+    public IReadOnlyList<IGrowthStrategy> Strategies => GrowthStrategies.All; // the ComboBox lists these
+
+    [ObservableProperty]
+    public partial IGrowthStrategy SelectedStrategy { get; set; } = GrowthStrategies.All[0]; // the View asks it to grow the tree
+
+    [ObservableProperty]
+    public partial int LeavesPerTip { get; set; } = 3; // leaf cards on each tip; 0 = bare tree
 
     public string PauseLabel => IsPaused ? "Resume cube" : "Pause cube";
 

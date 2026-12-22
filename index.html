@@ -158,6 +158,9 @@ body.focus .hero-extra{display:none}
       <a href="#/lesson/15" data-r="lesson/15">درس ۱۵</a>
       <a href="#/lesson/16" data-r="lesson/16">درس ۱۶</a>
       <a href="#/lesson/17" data-r="lesson/17">درس ۱۷</a>
+      <a href="#/lesson/18" data-r="lesson/18">درس ۱۸</a>
+      <a href="#/lesson/19" data-r="lesson/19">درس ۱۹</a>
+      <a href="#/lesson/20" data-r="lesson/20">درس ۲۰</a>
     </nav>
     <span class="spacer"></span>
     <button class="btn pri" id="btnContinue" title="برو به آخرین جایی که بودی">▶ از اینجا ادامه بده</button>
@@ -4248,7 +4251,7 @@ public void NextFloat_MeanIsAboutOneHalf()
     '<b>ترتیب draw ها بخشی از قرارداد است.</b> تست «همان seed» آن را نمی‌بیند، تست طلایی می‌بیند. ۶۵ تست سبز.',
     '<b>Jitter = ۰ باید درخت درس ۱۶ را بدهد:</b> پارامتر تازه با پیش‌فرض بی‌اثر، تا کد و تست‌های قدیمی بدون تغییر بمانند.'
   ],
-  next: 'درس ۱۸: برگ‌ها به‌صورت کارت‌های صفحه‌ای (درس‌های ۱۸ تا ۱۹ فاز D). از نوک شاخه‌های آخر، چند کارت (چهارضلعی) می‌گذاریم؛ همان مولد با seed تعیین می‌کند هر کارت کجا و چگونه بایستد. (⚠ شروع درس ۱۸ در این اجرا انجام نشد؛ جزئیات در HANDOFF.md.)',
+  next: 'درس ۱۸: برگ‌ها به‌صورت کارت‌های صفحه‌ای (درس‌های ۱۸ تا ۱۹ فاز D). از نوک شاخه‌های آخر، چند کارت (چهارضلعی) می‌گذاریم؛ همان مولد با seed تعیین می‌کند هر کارت کجا و چگونه بایستد. ',
   commit: 'lesson-17: seeded SplitMix64 generator, jitter in TreeGrower, golden test, seed and jitter controls',
   tag: 'lesson-17-done',
   verify: [['ok', '✅ SplitMix64 با کد مرجع نویسنده؛ هشدار نسخه‌ای Random با مستندات Microsoft Learn بررسی شد'], ['ok', '✅ build بدون خطا/هشدار؛ ۶۵ تست سبز؛ بردار مرجع با پایتون مستقل؛ آزمون جهش ترتیب draw فقط تست طلایی را شکست داد؛ پاسخ تمرین اجرا شد'], ['warn', '🧪 اجرای WPF روی ویندوز انجام نشد؛ اعداد طلایی فقط روی لینوکس x64 گرفته شد و سازگاری‌شان بین CPU/سیستم‌عامل ⚠ تأیید نشد']],
@@ -4257,6 +4260,664 @@ public void NextFloat_MeanIsAboutOneHalf()
     ['splitmix64.c (Sebastiano Vigna): ثابت‌ها و شیفت‌های مرجع، «سید می‌تواند هر مقداری باشد» — prng.di.unimi.it', 'https://prng.di.unimi.it/splitmix64.c', 'ok'],
     ['RandomNumberGenerator برای مصارف رمزنگاری (ذکر شده در همان صفحه‌ی Random) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.randomnumbergenerator', 'ok'],
     ['تکرارپذیری ممیز شناور بین CPUها برای MathF.Sin/Cos: بررسی نشد', 'https://learn.microsoft.com/en-us/dotnet/api/system.mathf.sin', 'warn']
+  ]
+},
+
+{
+  id: 18, title: 'برگ‌ها: کارت‌های صفحه‌ای، دو رو و یک خط شیدر', minutes: 24, safeAfter: 3,
+  hook: 'درخت بدون برگ مثل اسکلت است. برگ واقعی ده‌ها مثلث دارد، ولی از دور فقط یک لکه‌ی سبز است؛ پس هر برگ را یک <b>کارت</b> (یک چهارضلعی صاف) می‌گیریم. ولی یک کارت صاف «دو رو» دارد و نور ساده‌ی ما فقط نرمال ذخیره‌شده را می‌خواند؛ پس رو و پشت را یکی می‌بیند. در دمو دوربین را زیر برگ ببر: ببین زیرِ برگ چرا مثل رویش روشن می‌شود (انگار نور از آن رد می‌شود) و یک خط در شیدر چطور درستش می‌کند.',
+  hookWidget: 'cardSim',
+  recap: 'درس ۱۷ را مرور کن: ۱) seed یعنی «شماره‌ی دستور پخت». ۲) ترتیب draw ها بخشی از قرارداد است. ۳) تست طلایی تغییر ترتیب را می‌گیرد. <details><summary>یادآوری کوتاه</summary>امروز برای برگ‌ها یک <i>جریان تصادفی جدا</i> می‌گیریم، تا اضافه‌کردن برگ هیچ شاخه‌ای را جابه‌جا نکند. همان قاعده‌ی «دو draw برای هر کارت، به ترتیب ثابت» را دوباره رعایت می‌کنیم.</details>',
+  steps: [
+    {
+      title: 'یک کارت = ۴ رأس و ۲ مثلث', minutes: 5,
+      problem: 'می‌خواهیم صدها برگ داشته باشیم و برنامه سبک بماند. هر برگ را چطور بسازیم؟',
+      options: [
+        '<b>مش واقعی برگ:</b> زیبا، ولی ده‌ها مثلث برای هر برگ. با هزار برگ می‌شود ده‌ها هزار مثلث برای چیزی که از دور یک لکه است.',
+        '<b>کارت (quad):</b> ۴ رأس و ۲ مثلث. بعداً با تکسچر و Cutout (درس‌های ۲۴ و ۲۵) شکل برگ می‌گیرد؛ فعلاً یک مربع سبز است.',
+        '<b>Billboard (همیشه رو به دوربین):</b> برای برگ‌ها جهت‌های متفاوت را از بین می‌برد و ماتریس دوربین را وارد شیدر می‌کند (⚠ برای درس‌های بعد).'
+      ],
+      choice: 'گزینه‌ی دوم. چهار رأس می‌گیرند و شش ایندکس؛ یعنی دو رأس بین دو مثلث <i>مشترک</i> است (همان ایده‌ی درس ۴). کارت دو «محور» دارد، <code>u</code> و <code>w</code>، که هر دو بر نرمال <code>n</code> عمودند. ترتیب گوشه‌ها مهم است: <code>u × w = n</code> یعنی از سمت نرمال که نگاه کنی، گوشه‌ها خلاف جهت عقربه‌ی ساعت می‌آیند (CCW). OpenGL همین را «رو» می‌داند.',
+      code: [
+        { file: 'Leaves.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/Leaves.cs (متد خصوصی)', src: dd(`
+private static void AddCard(List<float> v, List<uint> i, Vector3 center, Vector3 n, float half)
+{
+    var u = Vector3.Cross(Vector3.UnitY, n);
+    u = u.LengthSquared < 1e-6f ? Vector3.UnitX : u.Normalized(); // tilt = 0: the normal is +Y, pick any side
+    var w = Vector3.Cross(n, u); // u x w = n, so the corners below run counter-clockwise seen from the normal side
+    uint first = (uint)(v.Count / 6);
+    foreach (var (a, b) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
+    {
+        var p = center + (a * u + b * w) * half;
+        v.AddRange(new[] { p.X, p.Y, p.Z, n.X, n.Y, n.Z });
+    }
+    i.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+}`),
+          why: '<code>Cross(UnitY, n)</code> یک محور افقی عمود بر نرمال می‌دهد؛ اگر نرمال دقیقاً <code>+Y</code> باشد حاصل صفر است و <code>UnitX</code> را برمی‌داریم (حالت مرزی، با <code>1e-6</code> سنجیده می‌شود). <code>w = n × u</code> محور دوم است. چهار گوشه همان «حلقه‌ی ±۱» مکعب درس ۴‌اند.' }
+      ],
+      see: 'بالای فایل <code>using OpenTK.Mathematics;</code> و <code>using TreeMaker.Rendering;</code> و <code>namespace TreeMaker.Growth;</code> را بگذار، و متد را داخل <code>public static class Leaves</code> بنویس. هنوز <code>Cards</code> (قدم ۲) نیست، پس فقط وقتی build می‌شود که متد خصوصی «بی‌استفاده» هشدار ندهد؛ اگر هشدار دیدی، به قدم ۲ برو و برگرد.',
+      errors: [
+        'کارت دیده نمی‌شود یا فقط از یک طرف دیده می‌شود ← ترتیب <code>u</code> و <code>w</code> عوض شده؛ <code>w = Cross(n, u)</code> را با <code>Cross(u, n)</code> اشتباه نگیر (تست جهت در قدم ۴ این را می‌گیرد).',
+        '<code>NaN</code> در رأس‌ها ← <code>Normalized()</code> روی بردار صفر؛ شرط <code>LengthSquared</code> برای همین است.'
+      ],
+      widgets: ['guess18a']
+    },
+    {
+      title: 'هر کارت کجا بایستد؟ دو عدد از یک جریان جدا', minutes: 5,
+      problem: 'برگ‌ها روی نوک شاخه‌های آخر می‌نشینند و هر کارت جهت تصادفی دارد. این تصادف را از کجا بیاوریم؟',
+      options: [
+        '<b>همان مولد رشد (از درس ۱۷):</b> اگر ترتیب مصرف عددها تغییر کند یا برگ اضافه شود، بعد از آن همه‌ی شاخه‌ها عوض می‌شوند؛ برگ‌ها به شکل درخت دست می‌زنند.',
+        '<b>مولد جدا، ساخته‌شده از همان seed با یک «نمک» ثابت:</b> هر دو درخت و برگ با یک عدد seed ساخته می‌شوند ولی هر کدام دنباله‌ی خودشان را دارند. برگ‌ها شاخه‌ها را جابه‌جا نمی‌کنند.',
+        '<b>یک مولد برای هر کارت:</b> دقیق است ولی سنگین‌تر و دردسر seed دادن به هر کارت دارد.'
+      ],
+      choice: 'گزینه‌ی دوم: <code>seed ^ LeafStream</code>. قاعده‌ی درس ۱۷ همچنان برقرار است: برای هر کارت <b>همیشه دو draw</b>، اول چرخش دور محور عمودی (<code>yaw</code>)، بعد شیب (<code>tilt</code>). «نوک» یعنی شاخه‌ای از آخرین نسل؛ آخرین نسل را از خود لیست می‌خوانیم، نه از تنظیمات، تا درس‌های بعد (الگوریتم‌های دیگر) هم کار کنند.',
+      code: [
+        { file: 'Leaves.cs', place: 'داخل <code>Cards</code> (بعد از ساختن لیست‌های <code>v</code> و <code>i</code>)', src: dd(`
+var rng = new SeededRandom(unchecked((ulong)s.Seed) ^ LeafStream);
+int deepest = branches.Max(b => b.Depth); // a tip = a branch of the last generation
+foreach (var tip in branches.Where(b => b.Depth == deepest))
+    for (int k = 0; k < s.LeavesPerTip; k++)
+    {
+        float yaw = rng.Range(0f, 360f); // always two draws per card: the order is part of the recipe
+        float tilt = rng.Range(0f, 60f);
+        AddCard(v, i, tip.End, Facing(yaw, tilt), s.LeafSize / 2f);
+    }`),
+          why: 'پنج‌خط اصلی برگ‌هاست. <code>tilt</code> تا ۶۰ درجه از قائم می‌ماند، یعنی برگ‌ها «رو به آسمان» اند، نه عمودی.' },
+        { file: 'Leaves.cs', place: 'متد خصوصی دیگر، کنار <code>AddCard</code>', src: dd(`
+// A unit normal on a cone around +Y: tilt = angle from straight up, yaw = which way it leans.
+private static Vector3 Facing(float yawDegrees, float tiltDegrees)
+{
+    float yaw = MathHelper.DegreesToRadians(yawDegrees), tilt = MathHelper.DegreesToRadians(tiltDegrees);
+    return new Vector3(MathF.Sin(tilt) * MathF.Cos(yaw), MathF.Cos(tilt), MathF.Sin(tilt) * MathF.Sin(yaw));
+}`),
+          why: 'مختصات کروی ساده: <code>tilt = 0</code> یعنی نرمال <code>(0,1,0)</code>. طولش همیشه ۱ است، پس نیازی به <code>Normalized</code> نیست.' },
+        { file: 'GrowthSettings.cs', place: 'دو پارامتر تازه، آخر لیست (قاعده‌ی درس ۱۷)', src: dd(`
+float Jitter = 0f,          // 0 = perfectly regular; 1 = spread and length vary by up to 100% / 50%
+int LeavesPerTip = 3,       // leaf cards on the end of every tip branch; 0 = bare tree
+float LeafSize = 0.3f);     // side length of one square card`),
+          why: 'پیش‌فرض‌ها طوری‌اند که همه‌ی تست‌های قدیمی بدون تغییر کامپایل شوند. فقط <code>Jitter</code> از قبل بود (آخرین سطر قبلی).' }
+      ],
+      see: 'build پروژه‌ی Core سبز و تست‌های ۶۵تایی قبلی سبز (برگ فقط با <code>Leaves.Cards</code> ساخته می‌شود؛ <code>TreeGrower</code> دست‌نخورده است).',
+      errors: [
+        'برگ‌ها دقیقاً روی هم می‌افتند ← هر کارت یک <code>yaw</code> یکسان گرفته؛ <code>Range</code> را داخل حلقه‌ی <code>k</code> صدا بزن، نه بیرونش.',
+        '<code>Max</code> روی لیست خالی خطا می‌دهد ← برای همین در <code>Cards</code> شرط <code>branches.Count == 0</code> هست (در فایل کامل).'
+      ]
+    },
+    {
+      title: 'پشتِ کارت: یک خط در شیدر', minutes: 5,
+      problem: 'نور درس ۴ فقط <code>max(dot(n, L), 0)</code> را می‌خواند و <code>n</code> همان نرمال ذخیره‌شده است. شیدر نمی‌داند جلوی کارت را می‌بینیم یا پشتش را؛ پس زیرِ برگ دقیقاً مثل رویش روشن می‌شود، انگار نور از برگ «رد» می‌شود، و سمتی که نور به آن نمی‌خورد دیده می‌شود.',
+      options: [
+        '<b>دو کارت هم‌صفحه با نرمال‌های مخالف:</b> هندسه دو برابر می‌شود و دو مثلث هم‌عمق با هم «z-fighting» می‌کنند، مگر Cull Face را روشن کنیم (حالت تازه‌ی GL).',
+        '<b>در شیدر: اگر قطعه از پشت مثلث آمده، نرمال را برعکس کن.</b> یک مثلث، یک خط، بدون حالت تازه. OpenGL خودش می‌گوید قطعه از «پشت» آمده (<code>gl_FrontFacing</code>).',
+        '<b>برگ را بدون نور بکش (رنگ ثابت):</b> ساده، ولی برگ‌ها تخت و بی‌حجم می‌شوند.'
+      ],
+      choice: 'گزینه‌ی دوم. طبق مرجع Khronos، <code>gl_FrontFacing</code> وقتی <code>false</code> است که قطعه از پشتِ پریمیتیو آمده باشد؛ پشت و جلو را <b>علامت مساحت مثلث در مختصات پنجره</b> تعیین می‌کند و پیش‌فرض <code>GL_CCW</code> جلو است. یعنی همان ترتیب گوشه‌ها در قدم ۱ تعیین می‌کند «جلوی کارت» کدام طرف است. مکعب و استوانه (بسته‌اند) تغییری نمی‌کنند: پشتشان همیشه پشت یک روی دیگر پنهان است.',
+      code: [
+        { file: 'Shaders.cs', place: 'در <code>LitFragment</code>، به‌جای خط قدیمی <code>diffuse</code>', src: dd(`
+vec3 n = normalize(vNormal);
+if (!gl_FrontFacing) n = -n; // seen from behind (a leaf card): flip the normal, so both sides are lit
+float diffuse = max(dot(n, uToLight), 0.0);`),
+          why: 'اگر از پشت می‌بینیم، نرمالِ ذخیره‌شده از ما دور است؛ برعکسش می‌کنیم تا نرمال همان سمتی باشد که می‌بینیم و نور درست حساب شود (زیرِ برگ می‌شود تیره، یعنی فقط نور محیطی). (⚠ این خط روی GPU و ویندوز اجرا نشد؛ منطقش با مرجع Khronos بررسی شده است.)' }
+      ],
+      see: 'build سبز (شیدر فقط رشته است و کامپایل آن موقع اجرا انجام می‌شود، پس build خطای شیدر را <b>نمی‌گیرد</b>). روی ویندوز: از بالا برگ‌ها روشن‌اند و وقتی دوربین را پایین می‌بری، زیرِ برگ‌ها تیره‌تر (فقط نور محیطی) باید باشد. 🧪 دیده نشد.',
+      errors: [
+        'خطای کامپایل شیدر هنگام اجرا (<code>#version 330 core</code>) ← <code>gl_FrontFacing</code> در GLSL 3.30 هست؛ غلط املایی در نامش باعث خطا می‌شود.',
+        'برگ‌ها هنوز یک‌طرفه‌اند ← <code>if</code> را بعد از <code>dot</code> گذاشته‌ای؛ باید قبل از آن باشد.'
+      ],
+      widgets: ['guess18b'],
+      safe: true
+    },
+    {
+      title: 'تست‌ها: شمارش، جهت مثلث‌ها، و «برگ شاخه را تکان نمی‌دهد»', minutes: 5,
+      problem: 'شیدر را روی لینوکس نمی‌شود اجرا کرد؛ ولی چیزی که شیدر به آن تکیه دارد (ترتیب گوشه‌ها) یک ویژگی <i>هندسی</i> است و تست‌پذیر.',
+      options: [
+        '<b>فقط با چشم:</b> روی ویندوز باز می‌کنی و می‌بینی. کند است و وقتی هیچ کس ویندوز ندارد کار نمی‌کند.',
+        '<b>تست جهت:</b> برای هر مثلث، ضرب خارجی دو ضلع باید با نرمال رأس هم‌جهت باشد (همان تست استوانه‌ی درس ۱۵).',
+        '<b>تست پیکسل (اسکرین‌شات):</b> دقیق ولی سنگین و به GPU وابسته؛ برای این کار زیادی است.'
+      ],
+      choice: 'گزینه‌ی دوم، کنار شمارش و یک تست «استقلال»: تغییر برگ‌ها (حتی بزرگ‌کردن اندازه یا صفر کردن تعدادشان) نباید یک شاخه را جابه‌جا کند.',
+      code: [
+        { file: 'LeavesTests.cs', place: 'تست شمارش (app/TreeMaker.Tests/)', src: dd(`
+[Theory]
+[InlineData(0, 2, 3)]  // only the trunk is a tip: 1 tip
+[InlineData(3, 2, 2)]  // 2^3 = 8 tips
+[InlineData(2, 3, 1)]  // 3^2 = 9 tips
+public void CardCounts_FollowTipsTimesLeavesPerTip(int depth, int children, int perTip)
+{
+    var m = Make(new GrowthSettings(MaxDepth: depth, Children: children, LeavesPerTip: perTip));
+    int cards = (int)Math.Pow(children, depth) * perTip;
+    Assert.Equal(cards * 4 * 6, m.Vertices.Length);
+    Assert.Equal(cards * 6, m.Indices.Length);
+}`),
+          why: 'نوک‌ها <code>children^depth</code> تا هستند؛ هر کارت ۴ رأس × ۶ عدد (x,y,z,nx,ny,nz) و ۶ ایندکس دارد.' },
+        { file: 'LeavesTests.cs', place: 'تست جهت', src: dd(`
+[Fact]
+public void EveryCardTriangleWindsCounterClockwiseSeenFromItsNormal()
+{
+    var m = Make(new GrowthSettings(MaxDepth: 3, Seed: 7));
+    for (int t = 0; t < m.Indices.Length; t += 3)
+    {
+        uint a = m.Indices[t], b = m.Indices[t + 1], c = m.Indices[t + 2];
+        var geometric = Vector3.Cross(Pos(m, b) - Pos(m, a), Pos(m, c) - Pos(m, a));
+        Assert.True(Vector3.Dot(geometric, Normal(m, a)) > 0f, $"triangle {t / 3} faces away from its normal");
+    }
+}`),
+          why: 'اگر جهت برعکس شود، <code>gl_FrontFacing</code> همه‌جا برعکس می‌شود و دو خط شیدر هم نمی‌تواند جلوی خراب‌شدن را بگیرد. این تست از آن جلوگیری می‌کند.' },
+        { file: 'LeavesTests.cs', place: 'تست استقلال', src: dd(`
+[Fact]
+public void Leaves_DoNotMoveBranches()
+{
+    var s = new GrowthSettings(Seed: 5, Jitter: 0.5f);
+    Assert.Equal(TreeGrower.Grow(s), TreeGrower.Grow(s with { LeavesPerTip = 0, LeafSize = 9f }));
+}`),
+          why: '<code>with</code> یک کپی از رکورد با یک تغییر می‌سازد. دو لیست <code>Branch</code> (رکورد) با <code>Assert.Equal</code> عضو‌به‌عضو مقایسه می‌شوند.' }
+      ],
+      see: '<code>dotnet test</code> ← ۷۴ تست سبز (۶۵ + ۹). <b>آزمون جهش:</b> جای <code>u</code> و <code>w</code> را عوض کردم (<code>Cross(u, n)</code>) ← فقط تست جهت افتاد. جای دو draw را عوض کردم ← فقط تست طلایی افتاد.',
+      errors: [
+        '<code>Assert.Equal</code> روی دو لیست می‌افتد با اینکه «یکی‌اند» ← <code>Branch</code> رکورد است و مقایسه‌اش بر اساس مقدار است؛ اگر کلاس بود، مرجع مقایسه می‌شد.',
+        'تست طلایی می‌افتد بعد از ویرایش بی‌ربط ← ترتیب draw ها یا <code>LeafStream</code> عوض شده؛ اگر عمدی بود، عددها را آگاهانه به‌روز کن.'
+      ]
+    },
+    {
+      title: 'وصل‌کردن به پنجره: همان پرچم کثیف', minutes: 4,
+      problem: 'برگ‌ها هم یک مش‌اند و با seed، عمق و فاصله عوض می‌شوند. کجا بسازیم؟',
+      options: [
+        '<b>پرچم جدا <code>_leavesDirty</code>:</b> دقیق‌تر؛ ولی هر چیزی که شاخه‌ها را عوض کند برگ‌ها را هم عوض می‌کند (نوک‌ها جابه‌جا می‌شوند)، پس دو پرچم تقریباً همیشه با هم روشن می‌شوند.',
+        '<b>پرچم مشترک <code>_treeDirty</code>:</b> یک جا، یک <code>RebuildTree</code>. تعداد برگ هم همان‌جا می‌آید.'
+      ],
+      choice: 'گزینه‌ی دوم (ساده‌تر و بدون خطای فراموش‌شدن). <code>_leafMesh</code> می‌تواند <code>null</code> باشد: با <code>LeavesPerTip = 0</code> مش خالی نمی‌سازیم (بافر خالی ارزشی ندارد).',
+      code: [
+        { file: 'SceneViewModel.cs', place: 'کنار <code>TreeJitter</code>', src: dd(`
+[ObservableProperty]
+public partial int LeavesPerTip { get; set; } = 3; // leaf cards on each tip; 0 = bare tree`),
+          why: 'همان سبک درس ۱۰. یک عدد صحیح که اسلایدر می‌کشد.' },
+        { file: 'MainWindow.xaml.cs', place: 'در <code>RebuildTree</code> (بخش اول متد را عوض می‌کند)', src: dd(`
+_treeMesh?.Dispose();
+_leafMesh?.Dispose();
+var settings = new GrowthSettings(MaxDepth: _vm.TreeDepth, SpreadDegrees: (float)_vm.TreeSpread,
+    Seed: _vm.TreeSeed, Jitter: (float)_vm.TreeJitter, LeavesPerTip: _vm.LeavesPerTip);
+var branches = TreeGrower.Grow(settings);
+_treeMesh = new ColoredMesh(PrimitiveType.Lines, Skeleton.ToLines(branches, settings.MaxDepth));
+var cards = Leaves.Cards(branches, settings);
+_leafMesh = cards.Indices.Length == 0 ? null : new IndexedMesh(cards); // an empty buffer is not worth a GL object`),
+          why: 'درخت یک بار رشد می‌کند و نتیجه‌اش دو بار مصرف می‌شود: اسکلت و برگ‌ها. مش‌های قدیمی <code>Dispose</code> می‌شوند (درس ۱۵).' },
+        { file: 'MainWindow.xaml.cs', place: 'در <code>OnViewModelChanged</code> و انتهای <code>OnRender</code>', src: dd(`
+or nameof(SceneViewModel.LeavesPerTip)) _treeDirty = true;
+if (_leafMesh != null) DrawLit(_leafMesh, _tree.ToMatrix(), viewProj, new(0.3f, 0.8f, 0.3f));`),
+          why: 'نام ویژگی به شرط پرچم اضافه شد (آخر <code>or</code> های قبلی) و برگ‌ها با همان <code>DrawLit</code> درس ۱۵ و ماتریس خود درخت کشیده می‌شوند.' },
+        { file: 'MainWindow.xaml', place: 'یک ردیف تازه‌ی <code>DockPanel.Dock="Bottom"</code>، پیش از <code>Viewport</code>', src: dd(`
+<StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+    <TextBlock Text="Leaves per tip" Margin="0,0,8,0" />
+    <Slider Width="120" Minimum="0" Maximum="8" TickFrequency="1" IsSnapToTickEnabled="True"
+            Value="{Binding LeavesPerTip}" />
+    <TextBlock Margin="8,0,0,0" Text="{Binding LeavesPerTip}" />
+</StackPanel>`),
+          why: 'اسلایدر عدد صحیح، دقیقاً مثل <code>Tree depth</code>. حالا شش ردیف پایین پنجره داریم؛ این شلوغی درس ۲۰ را توجیه می‌کند.' }
+      ],
+      see: 'build سبز (۰ هشدار)؛ ۷۴ تست سبز. روی ویندوز: اسلایدر برگ را روی ۰ ببر ← اسکلت لخت؛ روی ۸ ببر ← درخت پر برگ؛ seed را عوض کن ← برگ‌ها هم عوض می‌شوند ولی «شاخه‌ها» فقط با seed و Jitter خودشان تغییر می‌کنند. (🧪 اجرای ویندوز دیده نشد؛ اندازه‌ی برگ‌ها و رنگ را خودت امتحان کن.)',
+      errors: [
+        'برگ‌ها بعد از کشیدن اسلایدر عوض نمی‌شوند ← نام ویژگی را به شرط <code>OnViewModelChanged</code> اضافه نکرده‌ای.',
+        'با عمق ۷ و ۴ فرزند و ۸ برگ برنامه کند می‌شود ← ۴<sup>۷</sup>×۸ کارت؛ هزینه نمایی است (درس ۱۶). برای همین سقف ۸ برگ و ۷ عمق گذاشته شد.'
+      ],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: مساحت کل برگ‌ها',
+    task: 'یک تست بنویس که ثابت کند مجموع مساحت همه‌ی مثلث‌های برگ برابر «تعداد کارت × اندازه²» است (حدود ۹ خط). راهنمایی: مساحت مثلث = نصف طول ضرب خارجی دو ضلع.',
+    hints: [
+      'تنظیمات کوچک بگیر: <code>MaxDepth: 2</code> (۴ نوک)، <code>LeavesPerTip: 2</code>، <code>LeafSize: 0.4f</code> ← ۸ کارت.',
+      'روی <code>Indices</code> سه‌تا‌سه برو و <code>Cross(b - a, c - a).Length / 2f</code> را جمع بزن.',
+      'انتظار: <code>8 * 0.4f * 0.4f</code> با حد خطای <code>1e-4f</code> (جمع <code>float</code> دقیق نیست).'
+    ],
+    answerFile: 'LeavesTests.cs',
+    answer: dd(`
+[Fact]
+public void TotalArea_IsCardsTimesSizeSquared()
+{
+    var s = new GrowthSettings(MaxDepth: 2, LeavesPerTip: 2, LeafSize: 0.4f);
+    var m = Make(s);
+    float area = 0;
+    for (int t = 0; t < m.Indices.Length; t += 3)
+        area += Vector3.Cross(Pos(m, m.Indices[t + 1]) - Pos(m, m.Indices[t]), Pos(m, m.Indices[t + 2]) - Pos(m, m.Indices[t])).Length / 2f;
+    Assert.Equal(8 * 0.4f * 0.4f, area, 1e-4f);
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ موقتاً گذاشته و اجرا شد (سبز؛ ۷۵ تست). این تست اندازه را می‌سنجد، نه جهت؛ پس مکمل تست جهت است نه جایگزین آن.'
+  },
+  quiz: [
+    { q: 'چرا ترتیب گوشه‌های کارت (<code>u × w = n</code>) فقط یک سلیقه‌ی هندسی نیست؟', o: ['چون OpenGL با علامت مساحت مثلث در مختصات پنجره (و <code>glFrontFace</code>، پیش‌فرض CCW) تعیین می‌کند کدام سمت «جلو» است و <code>gl_FrontFacing</code> همان را می‌خواند', 'چون ترتیب گوشه‌ها رنگ کارت را تعیین می‌کند', 'چون بدون آن مثلث‌ها رسم نمی‌شوند'], a: 0, e: 'جهت گوشه‌ها یعنی «رو». شیدر نرمال را وقتی برمی‌گرداند که قطعه از پشت باشد؛ اگر جهت اشتباه باشد، جلو و پشت جابه‌جا می‌شوند و نور برعکس.' },
+    { q: 'چرا برگ‌ها مولد جدا (<code>seed ^ LeafStream</code>) دارند؟', o: ['تا اضافه‌کردن یا عوض‌کردن برگ‌ها هیچ شاخه‌ای را جابه‌جا نکند (و برعکس)', 'چون <code>SeededRandom</code> بیش از یک بار قابل استفاده نیست', 'چون برگ‌ها به seed بزرگ‌تر نیاز دارند'], a: 0, e: 'اگر یک جریان مشترک بود، هر draw اضافه، همه‌ی بعدی‌ها را عوض می‌کرد. تست «برگ شاخه را تکان نمی‌دهد» همین را ثابت می‌کند.' },
+    { q: 'خط <code>if (!gl_FrontFacing) n = -n;</code> را به شیدر مشترک اضافه کردیم. مکعب و استوانه چه می‌شوند؟', o: ['ظاهرشان عوض نمی‌شود: پشت یک جسم بسته همیشه پشت روی دیگر پنهان است', 'همه سیاه می‌شوند', 'مکعب از داخل دیده می‌شود'], a: 0, e: 'تست عمق، قطعه‌های پشتی را که پشت رو قرار دارند حذف می‌کند. فقط شکل‌های باز (مثل برگ) پشتشان دیده می‌شود. ⚠ روی GPU آزموده نشد.' }
+  ],
+  summary: [
+    '<b>برگ = کارت:</b> ۴ رأس، ۲ مثلث (۶ ایندکس). ارزان، و بعداً با تکسچر و Cutout شکل برگ می‌گیرد.',
+    '<b>ترتیب گوشه‌ها = «رو»:</b> <code>u × w = n</code> و تست جهت. شیدر با <code>gl_FrontFacing</code> نرمال را با سمتِ دیده‌شده هماهنگ می‌کند.',
+    '<b>جریان تصادفی جدا</b> برای هر ویژگی: برگ شاخه را تکان نمی‌دهد. دو draw ثابت برای هر کارت، تست طلایی.',
+    '<b>پرچم کثیف مشترک:</b> <code>_treeDirty</code> هر دو مش را می‌سازد؛ ۷۴ تست سبز.'
+  ],
+  next: 'درس ۱۹: الگوی Strategy. الان فقط یک شکل درخت داریم (دوشاخه‌ای). یک <code>IGrowthStrategy</code> می‌سازیم و درخت «کاج» را بدون دست‌زدن به پنجره اضافه می‌کنیم.',
+  commit: 'lesson-18: leaf cards (Leaves.Cards), two-sided lighting via gl_FrontFacing, LeavesPerTip slider',
+  tag: 'lesson-18-done',
+  verify: [['ok', '✅ <code>gl_FrontFacing</code> و <code>glFrontFace</code> با docs.gl (برگرفته از مرجع Khronos) خوانده شد؛ درباره‌ی CCW پیش‌فرض و علامت مساحت صریح است'], ['ok', '✅ build بدون خطا/هشدار؛ ۷۴ تست سبز؛ آزمون جهش (جابه‌جایی u/w و ترتیب draw) فقط تست مربوط را شکست داد؛ پاسخ تمرین اجرا شد'], ['warn', '🧪 اجرای WPF و شیدر روی GPU انجام نشد؛ ظاهر برگ‌ها و اینکه GLWpfControl جهت جلو/پشت را تغییر نمی‌دهد ⚠ تأیید نشد']],
+  sources: [
+    ['glFrontFace — «CCW پیش‌فرض است؛ جلو/پشت از جهت پیمایش رأس‌ها در مختصات پنجره» — docs.gl (Khronos man pages)', 'https://docs.gl/gl4/glFrontFace', 'ok'],
+    ['gl_FrontFacing — «false وقتی قطعه از پشت آمده؛ تعیین با علامت مساحت» — docs.gl (Khronos)', 'https://docs.gl/sl4/gl_FrontFacing', 'ok'],
+    ['Fragment Shader (ورودی‌های داخلی، شامل gl_FrontFacing) — Khronos OpenGL Wiki', 'https://www.khronos.org/opengl/wiki/Fragment_Shader', 'ok'],
+    ['رفتار GLWpfControl (آیا خروجی برعکس می‌شود و جهت را عوض می‌کند): بررسی نشد', 'https://github.com/opentk/GLWpfControl', 'warn']
+  ]
+},
+
+{
+  id: 19, title: 'الگوی Strategy: یک رابط، چند شکل درخت', minutes: 25, safeAfter: 3,
+  hook: 'الان فقط یک الگوریتم رشد داریم. برای «کاج» ساده‌ترین کار یک <code>if (kind == Pine)</code> در پنجره است؛ برای درخت بعدی یکی دیگر، و بعدی... در دمو یک شکل تازه اضافه کن و در دو طراحی بشمار چند فایل باید دست بخورد. (یک صداقت: در طراحی ما هم <i>یک خط</i> ویرایش می‌شود؛ این را در قدم ۴ توضیح می‌دهم.)',
+  hookWidget: 'strategySim',
+  recap: 'درس ۱۸ را مرور کن: ۱) برگ = کارت با ۴ رأس و ۲ مثلث. ۲) ترتیب گوشه‌ها = «رو». ۳) برگ‌ها جریان تصادفی جدا دارند. <details><summary>یادآوری کوتاه</summary><code>Leaves.Cards</code> نوک‌ها را از خود لیست شاخه‌ها (<code>Depth == آخرین نسل</code>) پیدا می‌کند، نه از <code>MaxDepth</code>. امروز می‌فهمیم چرا این انتخاب خوب بود: الگوریتم دیگری که لیست دیگری بدهد، بدون هیچ تغییری برگ می‌گیرد.</details>',
+  steps: [
+    {
+      title: 'مسئله: «کدام الگوریتم؟» را کجا بنویسیم', minutes: 5,
+      problem: 'می‌خواهیم کاربر شکل درخت را از یک لیست انتخاب کند. <code>MainWindow</code> باید فقط بگوید «درخت را بساز»، نه «چطور».',
+      options: [
+        '<b><code>enum</code> و <code>switch</code> در <code>RebuildTree</code>:</b> سریع‌ترین راه. ولی هر شکل تازه یعنی ویرایش enum، switch، لیست ComboBox و تست‌ها؛ پنجره الگوریتم‌ها را می‌شناسد.',
+        '<b>یک <code>Func&lt;GrowthSettings, IReadOnlyList&lt;Branch&gt;&gt;</code>:</b> سبک؛ ولی نام ندارد (برای ComboBox)، و «قرارداد» جایی نوشته نمی‌شود که تست بتواند روی همه‌ی شکل‌ها اجرا شود.',
+        '<b>رابط <code>IGrowthStrategy</code> (Strategy):</b> هر شکل یک کلاس با <code>Name</code> و <code>Grow</code> است. پنجره فقط رابط را می‌شناسد.'
+      ],
+      choice: 'گزینه‌ی سوم. طبق توضیح Refactoring.Guru در الگوی Strategy، «context» (اینجا پنجره) فقط از طریق رابط با الگوریتم‌ها حرف می‌زند و به همین دلیل می‌توان الگوریتم تازه افزود بی‌آنکه context عوض شود. این همان اصل <b>باز برای توسعه، بسته برای ویرایش</b> (OCP) است. نام (<code>Name</code>) هم برای UI لازم است. <code>ForkingGrowth</code> فقط دور <code>TreeGrower</code> پیچیده می‌شود: <b>هیچ ریاضی تازه‌ای</b> و هیچ تست قدیمی لازم نیست عوض شود.',
+      code: [
+        { file: 'IGrowthStrategy.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/IGrowthStrategy.cs', src: dd(`
+namespace TreeMaker.Growth;
+
+/// <summary>One way to grow a tree. The app talks to this interface only; each shape of tree is a class. Added in lesson 19.</summary>
+public interface IGrowthStrategy
+{
+    string Name { get; } // shown in the UI
+    IReadOnlyList<Branch> Grow(GrowthSettings settings);
+}`),
+          why: 'دو عضو بیشتر نیاز نیست: یک نام برای انسان و یک متد برای ماشین. هر چه بیشتر بشود، هر الگوریتم تازه را سخت‌تر می‌کند.' },
+        { file: 'ForkingGrowth.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/ForkingGrowth.cs', src: dd(`
+namespace TreeMaker.Growth;
+
+/// <summary>The recursive tree of lessons 16 and 17, now behind the interface. It adds no new maths. Added in lesson 19.</summary>
+public sealed class ForkingGrowth : IGrowthStrategy
+{
+    public string Name => "Forking";
+
+    public IReadOnlyList<Branch> Grow(GrowthSettings settings) => TreeGrower.Grow(settings);
+}`),
+          why: '<code>TreeGrower</code> همان‌طور که بود می‌ماند (درس ۱۶ و ۱۷ بازنویسی نمی‌شوند). کلاس جدید فقط یک «آداپتور» نازک است.' }
+      ],
+      see: '<code>dotnet build app/TreeMaker.Core/TreeMaker.Core.csproj</code> ← سبز. هنوز کسی از رابط استفاده نمی‌کند.',
+      errors: [
+        '<code>CS0535: does not implement interface member</code> ← <code>Name</code> یا <code>Grow</code> را با نوع یا نام متفاوت نوشته‌ای؛ امضا باید دقیقاً یکی باشد.',
+        'نوشتن <code>static</code> برای <code>Grow</code> ← متد رابط باید <b>نمونه‌ای</b> باشد؛ برای همین <code>ForkingGrowth</code> یک کلاس معمولی است و <code>TreeGrower</code> ایستا ماند.'
+      ],
+      widgets: ['guess19a']
+    },
+    {
+      title: 'یک DRY کوچک: جهت روی مخروط', minutes: 3,
+      problem: 'کاج هم به «جهت روی مخروط دور محور Y» نیاز دارد، همان محاسبه‌ی <code>Leaves.Facing</code> که در درس ۱۸ خصوصی بود. حالا دو جا لازم دارد.',
+      options: [
+        '<b>کپی‌کردن:</b> سریع؛ ولی فرمول ظریف است (سینوس و کسینوس را جابه‌جا کنی، همه‌ی شاخه‌ها کج می‌شوند) و دو نسخه از هم دور می‌افتند.',
+        '<b>بیرون‌کشیدن به <code>Cone.Direction</code>:</b> یک تابع خالص و تست‌پذیر؛ هر دو استفاده‌کننده یکی را صدا می‌زنند.'
+      ],
+      choice: 'گزینه‌ی دوم، <b>زیر چتر تست</b>: تست طلایی برگ‌ها (درس ۱۸) دست‌نخورده می‌ماند. اگر بعد از جابه‌جایی کد همان تست سبز بماند، یعنی رفتار عوض نشده؛ این تعریف عملی «Refactor» است. (قاعده‌ی سه بار نیست: اینجا دو بار است ولی فرمول ظریف است.)',
+      code: [
+        { file: 'Cone.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/Cone.cs (بدنه‌ی کلاس)', src: dd(`
+// angle = degrees away from straight up (0 = up, 90 = flat); yaw = which way it leans, around Y.
+public static Vector3 Direction(float yawDegrees, float angleDegrees)
+{
+    float yaw = MathHelper.DegreesToRadians(yawDegrees), a = MathHelper.DegreesToRadians(angleDegrees);
+    return new Vector3(MathF.Sin(a) * MathF.Cos(yaw), MathF.Cos(a), MathF.Sin(a) * MathF.Sin(yaw));
+}`),
+          why: 'همان فرمول <code>Facing</code> با نام‌های عمومی‌تر. <code>using OpenTK.Mathematics;</code> بالای فایل است.' },
+        { file: 'Leaves.cs', place: 'در حلقه‌ی <code>Cards</code> (و <code>Facing</code> حذف شود)', src: dd(`
+AddCard(v, i, tip.End, Cone.Direction(yaw, tilt), s.LeafSize / 2f); // tilt = angle from straight up`),
+          why: 'تنها خط تغییرکرده‌ی برگ‌ها؛ متد <code>Facing</code> پاک شد.' }
+      ],
+      see: '<code>dotnet test</code> ← همان ۷۴ تست سبز، از جمله <code>Seed5_GoldenValues</code> و تست جهت. اگر طلایی افتاد، فرمول <code>Cone</code> را با <code>Facing</code> قدیمی مقایسه کن (<code>snapshots/lesson-18/Leaves.cs.txt</code>).',
+      errors: [
+        'تست طلایی افتاد ← در جابه‌جایی <code>yaw</code> و <code>a</code> (زاویه) را جابه‌جا کرده‌ای؛ ترتیب پارامترها <code>(yaw, angle)</code> است.',
+        'فراموش کردن حذف <code>Facing</code> ← کامپایل می‌شود ولی کد مرده می‌ماند؛ هشدار نمی‌دهد چون خصوصی و صدازده‌نشده است (IDE0051 را روشن کن).'
+      ]
+    },
+    {
+      title: 'کاج: یک ساقه و حلقه‌های شاخه', minutes: 7,
+      problem: 'کاج بازگشتی نیست: یک ساقه‌ی راست و روی آن حلقه‌هایی از شاخه‌ی کناری که به سمت نوک کوتاه‌تر می‌شوند.',
+      options: [
+        '<b>L-system:</b> قدرتمند ولی یک زبان و یک تفسیرگر تازه می‌خواهد؛ برای یک شکل زیادی است (⚠ شاید در درس‌های بعد).',
+        '<b>همان بازگشت با <code>Children = 1</code>:</b> ساقه‌ی کج می‌دهد، نه حلقه‌های شاخه.',
+        '<b>دو حلقه‌ی روشن:</b> حلقه‌ی «طبقه» (از پایین به بالا) و داخلش حلقه‌ی «شاخه‌های هر طبقه». کوتاه، خوانا، قابل تست.'
+      ],
+      choice: 'گزینه‌ی سوم. دو قاعده را از درس ۱۷ نگه می‌داریم: <b>دو draw برای هر شاخه به ترتیب ثابت</b> (زاویه، بعد طول) و <b>seed تنها منبع تصادف</b>. <code>MaxDepth</code> برای کاج یعنی «تعداد طبقه‌ها ÷ ۳» (<code>0</code> = فقط ساقه، مثل درخت دوشاخه‌ای). زاویه از قائم: <code>۶۰ + Spread</code>؛ با <code>Spread = 30</code> دقیقاً افقی (۹۰ درجه).',
+      code: [
+        { file: 'PineGrowth.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/PineGrowth.cs، اول <code>Grow</code> (بعد از <code>ThrowIf...</code> ها)', src: dd(`
+float height = s.TrunkLength * 2f;
+var list = new List<Branch> { new(Vector3.Zero, new Vector3(0f, height, 0f), 0) }; // the leader
+var rng = new SeededRandom(unchecked((ulong)s.Seed));
+int tiers = 3 * s.MaxDepth; // MaxDepth 0 = only the leader, like the forking tree`),
+          why: '«ساقه» یک <code>Branch</code> با <code>Depth = 0</code> است. شاخه‌های کناری <code>Depth = 1</code> دارند؛ برگ‌ها (درس ۱۸) روی آن‌ها می‌نشینند، چون بیشترین عمق همان است.' },
+        { file: 'PineGrowth.cs', place: 'ادامه‌ی <code>Grow</code> (و در پایان <code>return list;</code>)', src: dd(`
+for (int t = 0; t < tiers; t++)
+{
+    float along = 0.25f + 0.75f * t / tiers; // the lowest quarter of the trunk stays bare
+    var from = new Vector3(0f, height * along, 0f);
+    for (int k = 0; k < s.Children; k++)
+    {
+        // Two draws per side branch, angle first: the same rule as in lesson 17.
+        float angle = MathF.Min(60f + s.SpreadDegrees * (1f + s.Jitter * rng.Range(-1f, 1f)), 150f);
+        float len = s.TrunkLength * (1.1f - along) * (1f + s.Jitter * rng.Range(-0.5f, 0.5f));
+        var dir = Cone.Direction(360f * k / s.Children + 47f * t, angle); // angle from straight up
+        list.Add(new Branch(from, from + dir * len, 1));
+    }
+}`),
+          why: 'شاخه‌ی کناری از <i>وسط</i> ساقه شروع می‌شود، نه از انتهایش (فرق مهم با درخت دوشاخه‌ای). <code>1.1 − along</code> طول را از پایین به بالا کم می‌کند. <code>47f * t</code> هر طبقه را کمی می‌چرخاند تا شاخه‌ها روی هم نیفتند. <code>MathF.Min(…, 150f)</code> نمی‌گذارد شاخه به پایین بخوابد.' }
+      ],
+      see: '<code>dotnet test</code> ← تست‌های کاج: تعداد شاخه <code>1 + 3·MaxDepth·Children</code>، شروع شاخه‌ها از محور Y، کوتاه‌شدن به سمت بالا، و یک مقدار طلایی. ⚠ شکل واقعی (زیبایی) فقط روی ویندوز دیده می‌شود؛ 🧪 ندیدم.',
+      errors: [
+        'شاخه‌ها همه روی یک خط‌اند ← <code>k</code> را در زاویه‌ی <code>yaw</code> ننوشته‌ای (<code>360f * k / Children</code>).',
+        'نوک ساقه شاخه ندارد ← عمداً: <code>along</code> تا نزدیک ۱ می‌رود ولی دقیقاً ۱ نمی‌شود (<code>t / tiers</code> کمتر از ۱ است).'
+      ],
+      widgets: ['guess19b']
+    },
+    {
+      title: 'ثبت‌نام و اتصال: ComboBox بدون ویرایش پنجره', minutes: 5,
+      problem: 'حالا باید کاربر بتواند بین شکل‌ها انتخاب کند. چه کسی لیست شکل‌ها را می‌داند؟',
+      options: [
+        '<b>پنجره لیست را می‌سازد:</b> دوباره پنجره الگوریتم‌ها را می‌شناسد.',
+        '<b>یک جای واحد (<code>GrowthStrategies.All</code>):</b> ViewModel آن را نشان می‌دهد؛ ComboBox به ViewModel بایند می‌شود.',
+        '<b>کشف خودکار با Reflection:</b> نیاز به ویرایش ندارد، ولی جادو است و اشکال‌یابی‌اش سخت‌تر (⚠ در درس DI ۲۲ دوباره می‌بینیمش).'
+      ],
+      choice: 'گزینه‌ی دوم. <b>صداقت:</b> افزودن یک شکل تازه هنوز یک خط را در <code>GrowthStrategies</code> ویرایش می‌کند، پس OCP «کامل» نیست؛ ولی پنجره، ViewModel و XAML <b>دست‌نخورده</b> می‌مانند، و این همان چیزی است که اهمیت دارد. (DI در درس ۲۲ همان یک خط را هم برمی‌دارد.) سه چیز در XAML: <code>ItemsSource</code> لیست را می‌دهد، <code>DisplayMemberPath="Name"</code> می‌گوید هر آیتم را با ویژگی <code>Name</code> نشان بده (Microsoft Learn: «مسیر ویژگی که نمایش آبجکت است»)، و <code>SelectedItem</code> انتخاب را به ViewModel می‌برد.',
+      code: [
+        { file: 'GrowthStrategies.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/GrowthStrategies.cs (بدنه‌ی کلاس)', src: dd(`
+public static IReadOnlyList<IGrowthStrategy> All { get; } = new IGrowthStrategy[] { new ForkingGrowth(), new PineGrowth() };`),
+          why: 'تنها جایی که فهرست شکل‌ها نوشته می‌شود. شکل اول پیش‌فرض است.' },
+        { file: 'SceneViewModel.cs', place: 'کنار <code>TreeJitter</code> (و <code>using TreeMaker.Growth;</code> بالای فایل)', src: dd(`
+public IReadOnlyList<IGrowthStrategy> Strategies => GrowthStrategies.All; // the ComboBox lists these
+
+[ObservableProperty]
+public partial IGrowthStrategy SelectedStrategy { get; set; } = GrowthStrategies.All[0]; // the View asks it to grow the tree`),
+          why: '<code>Strategies</code> فقط‌خواندنی است (تغییر نمی‌کند)، پس <code>[ObservableProperty]</code> نمی‌خواهد. <code>SelectedStrategy</code> تغییر می‌کند و رویداد می‌فرستد.' },
+        { file: 'MainWindow.xaml.cs', place: 'در <code>OnViewModelChanged</code> (آخر شرط <code>or</code>) و در <code>RebuildTree</code>', src: dd(`
+or nameof(SceneViewModel.LeavesPerTip) or nameof(SceneViewModel.SelectedStrategy)) _treeDirty = true;
+var branches = _vm.SelectedStrategy.Grow(settings); // which algorithm? MainWindow does not know or care
+_treeMesh = new ColoredMesh(PrimitiveType.Lines, Skeleton.ToLines(branches, branches.Max(b => b.Depth)));`),
+          why: 'به‌جای <code>TreeGrower.Grow</code> حالا <code>SelectedStrategy.Grow</code> را صدا می‌زنیم. رنگ خطوط را هم از «بیشترین عمق واقعی لیست» می‌سازیم، نه از <code>MaxDepth</code> (کاج عمق ۱ دارد).' },
+        { file: 'MainWindow.xaml', place: 'ردیف تازه‌ی «Shape» (بعد از ردیف Seed و قبل از <code>Viewport</code>)', src: dd(`
+<TextBlock Text="Shape" Margin="0,0,8,0" />
+<ComboBox Width="100" ItemsSource="{Binding Strategies}" DisplayMemberPath="Name"
+          SelectedItem="{Binding SelectedStrategy}" />
+<TextBlock Text="Seed" Margin="16,0,8,0" />`),
+          why: 'این سه خط در همان <code>StackPanel</code> ردیف Seed، قبل از <code>TextBox</code> آن قرار می‌گیرند. <code>SelectedItem</code> به‌صورت پیش‌فرض دوطرفه (TwoWay) بایند می‌شود. ⚠ پیش‌فرض‌بودن TwoWay برای <code>SelectedItem</code> در صفحه‌ی مستندات خوانده نشد؛ روی ویندوز دیده نشد.' }
+      ],
+      see: 'build سبز (۰ هشدار). روی ویندوز: ComboBox دو گزینه دارد، «Forking» و «Pine»؛ با انتخاب «Pine» درخت بلافاصله عوض می‌شود. (🧪 دیده نشد.)',
+      errors: [
+        'ComboBox خالی است ← <code>Strategies</code> را فیلد کرده‌ای؛ باید ویژگی عمومی باشد (Binding فقط ویژگی می‌خواند).',
+        'ComboBox پر است ولی متن‌ها «TreeMaker.Growth.ForkingGrowth» اند ← <code>DisplayMemberPath="Name"</code> را فراموش کرده‌ای.',
+        'انتخاب عوض می‌شود ولی درخت نه ← نام <code>SelectedStrategy</code> را به شرط <code>OnViewModelChanged</code> اضافه نکرده‌ای.'
+      ],
+      widgets: ['diag19'],
+      safe: true
+    },
+    {
+      title: 'تست قرارداد: یک Theory برای همه‌ی شکل‌ها', minutes: 5,
+      problem: 'هر شکل تازه باید چند قرارداد را رعایت کند: از مبدأ شروع شود، شاخه‌ی معلق نداشته باشد، تکرارپذیر باشد. این را برای هر شکل جدا بنویسیم؟',
+      options: [
+        '<b>تست جدا برای هر کلاس:</b> کسی که شکل تازه می‌نویسد باید یادش بماند تست هم بنویسد.',
+        '<b>یک <code>Theory</code> روی <code>GrowthStrategies.All</code>:</b> هر شکل ثبت‌شده <i>خودکار</i> زیر قرارداد می‌رود.'
+      ],
+      choice: 'گزینه‌ی دوم. «معلق نبودن» یعنی نقطه‌ی شروع هر شاخه روی یکی از شاخه‌های قبلی (روی پاره‌خط، نه فقط انتهایش) باشد؛ پس به تابع «فاصله‌ی نقطه تا پاره‌خط» نیاز داریم. ساقه‌ی کاج هم از این آزمون عبور می‌کند چون شاخه‌ها از وسط ساقه می‌رویند.',
+      code: [
+        { file: 'StrategyTests.cs', place: 'بالای کلاس تست (app/TreeMaker.Tests/)', src: dd(`
+public static IEnumerable<object[]> Every() => GrowthStrategies.All.Select(s => new object[] { s });
+
+private static float DistanceToSegment(Vector3 p, Branch b)
+{
+    var d = b.End - b.Start;
+    float t = Math.Clamp(Vector3.Dot(p - b.Start, d) / d.LengthSquared, 0f, 1f);
+    return (b.Start + d * t - p).Length;
+}`),
+          why: '<code>MemberData</code> فهرست آرگومان‌ها را از یک متد ایستا می‌گیرد؛ هر عضو یک اجرای جدا با نام همان شکل است. <code>Clamp</code> نقطه را روی خود پاره‌خط نگه می‌دارد.' },
+        { file: 'StrategyTests.cs', place: 'تست قرارداد', src: dd(`
+[Theory]
+[MemberData(nameof(Every))]
+public void EveryStrategy_StartsAtTheOrigin_AndEveryBranchGrowsOutOfAnEarlierOne(IGrowthStrategy strategy)
+{
+    var all = strategy.Grow(new GrowthSettings(MaxDepth: 3, Seed: 9, Jitter: 0.4f));
+    Assert.Equal(Vector3.Zero, all[0].Start);
+    for (int i = 1; i < all.Count; i++)
+        Assert.True(all.Take(i).Any(parent => DistanceToSegment(all[i].Start, parent) < 1e-4f), $"branch {i} floats in the air");
+}`),
+          why: 'اگر شکل تازه‌ای شاخه‌ی معلق بسازد، پیام نام همان شکل و شماره‌ی شاخه را می‌دهد.' }
+      ],
+      see: '<code>dotnet test</code> ← ۸۶ تست سبز (۷۴ + ۱۲). <b>آزمون جهش ۱:</b> کلاس <code>BrokenGrowth</code> با یک شاخه‌ی معلق ساختم و به فهرست اضافه کردم ← دقیقاً یک اجرای Theory (با نام «Broken») افتاد. <b>آزمون جهش ۲:</b> جابه‌جایی دو draw در کاج ← فقط تست طلایی کاج افتاد.',
+      errors: [
+        'تست می‌گوید «floats in the air» برای شکل خودت ← شاخه‌ی تازه از انتهای ساقه شروع نشده و روی ساقه هم نیست؛ <code>Start</code> را بررسی کن.',
+        '<code>MemberData</code> خطای «must return IEnumerable&lt;object[]&gt;» ← متد باید <code>public static</code> باشد.'
+      ]
+    }
+  ],
+  exercise: {
+    title: 'تمرین: شکل سوم، «چوب»',
+    task: 'کلاس <code>StickGrowth</code> بنویس که فقط یک شاخه‌ی راست به طول <code>TrunkLength</code> می‌دهد، و آن را ثبت کن (حدود ۱۲ خط). سؤال: چند فایل <i>موجود</i> را ویرایش کردی؟ و کدام تست‌ها خودکار برایش اجرا شدند؟',
+    hints: [
+      'رابط را پیاده کن: <code>Name</code> و <code>Grow</code>. لیست یک‌عضوی کافی است.',
+      '<code>new Branch(Vector3.Zero, new Vector3(0f, s.TrunkLength, 0f), 0)</code>',
+      'ثبت: یک <code>new StickGrowth()</code> به آرایه‌ی <code>GrowthStrategies.All</code> اضافه کن. جواب سؤال: یک فایل (همان فهرست)؛ تست قرارداد و تکرارپذیری برای «Stick» خودکار اجرا شدند.'
+    ],
+    answerFile: 'StickGrowth.cs',
+    answer: dd(`
+using OpenTK.Mathematics;
+
+namespace TreeMaker.Growth;
+
+public sealed class StickGrowth : IGrowthStrategy
+{
+    public string Name => "Stick";
+
+    public IReadOnlyList<Branch> Grow(GrowthSettings s)
+        => new[] { new Branch(Vector3.Zero, new Vector3(0f, s.TrunkLength, 0f), 0) };
+}
+// GrowthStrategies.cs: ... new PineGrowth(), new StickGrowth() };`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ موقتاً گذاشته و اجرا شد: ۸۸ تست سبز (دو اجرای Theory برای Stick اضافه شد). ComboBox هم خودکار «Stick» را نشان می‌دهد؛ ⚠ روی ویندوز دیده نشد.'
+  },
+  quiz: [
+    { q: 'در الگوی Strategy، <code>MainWindow</code> (context) از چه چیز شکل‌های درخت خبر دارد؟', o: ['فقط از رابط <code>IGrowthStrategy</code> (که از طریق ViewModel می‌آید)', 'از هر کلاس ‌شکل جدا، چون باید بداند کدام را بسازد', 'از <code>enum</code> شکل‌ها'], a: 0, e: 'Context با الگوریتم‌ها فقط از راه رابط حرف می‌زند. به همین دلیل شکل تازه بدون ویرایش پنجره اضافه می‌شود.' },
+    { q: 'چرا ثبت یک شکل تازه هنوز «یک خط ویرایش» دارد و این با OCP تناقض ندارد؟', o: ['OCP یعنی کد استفاده‌کننده (پنجره، ViewModel، XAML) بسته بماند؛ یک نقطه‌ی ثبت‌نام واحد پذیرفتنی است و می‌شود بعداً با DI آن را هم برداشت', 'چون OCP فقط درباره‌ی تست‌هاست', 'چون هر ویرایشی OCP را نقض می‌کند'], a: 0, e: 'طراحی باید «محل تغییر» را کوچک و قابل‌پیش‌بینی کند، نه صفر. صفرکردنش هزینه‌ی دیگری دارد (Reflection یا DI).' },
+    { q: 'چرا تست قرارداد را روی <code>GrowthStrategies.All</code> نوشتیم و نه روی دو کلاس مشخص؟', o: ['تا هر شکل ثبت‌شده‌ی آینده خودکار زیر همان قرارداد برود', 'چون <code>Theory</code> فقط با دو آرگومان کار می‌کند', 'چون کلاس‌ها را نمی‌شود مستقیم تست کرد'], a: 0, e: 'در آزمون جهش، <code>BrokenGrowth</code> فقط با ثبت‌شدن در فهرست گرفتار شد؛ نویسنده‌ی آن تست تازه‌ای ننوشت.' }
+  ],
+  summary: [
+    '<b>Strategy:</b> الگوریتم‌های قابل‌تعویض پشت یک رابط. Context فقط رابط را می‌شناسد؛ هر الگوریتم یک کلاس است.',
+    '<b>OCP عملی:</b> شکل تازه = یک کلاس + یک خط ثبت؛ پنجره، ViewModel و XAML دست‌نخورده. (و صادقانه: یک خط ویرایش می‌شود.)',
+    '<b>Refactor زیر چتر تست:</b> <code>Cone.Direction</code> بیرون کشیده شد و تست طلایی برگ‌ها بدون تغییر سبز ماند.',
+    '<b>تست قرارداد روی فهرست ثبت‌نام:</b> هر شکل آینده خودکار آزمون می‌شود؛ ۸۶ تست سبز.'
+  ],
+  next: 'درس ۲۰: UserControl. پایین پنجره الان شش ردیف پارامتر دارد و <code>MainWindow.xaml</code> شلوغ شده. ردیف‌های درخت را به یک کنترل جدا (<code>TreePanel</code>) می‌بریم و یاد می‌گیریم چرا نباید در آن <code>DataContext</code> را دست زد.',
+  commit: 'lesson-19: IGrowthStrategy (Strategy), ForkingGrowth, PineGrowth, Cone.Direction, strategy ComboBox, contract tests',
+  tag: 'lesson-19-done',
+  verify: [['ok', '✅ الگوی Strategy و ارتباط با OCP از Refactoring.Guru خوانده شد؛ <code>ItemsControl.DisplayMemberPath</code> از Microsoft Learn بررسی شد'], ['ok', '✅ build بدون خطا/هشدار؛ ۸۶ تست سبز؛ آزمون جهش (شاخه‌ی معلق ثبت‌شده، جابه‌جایی draw) فقط تست مربوط را شکست داد؛ پاسخ تمرین اجرا شد'], ['warn', '🧪 اجرای WPF روی ویندوز انجام نشد: ظاهر کاج و رفتار ComboBox دیده نشد؛ TwoWay پیش‌فرض بودن <code>SelectedItem</code> در مستندات خوانده نشد ⚠']],
+  sources: [
+    ['Strategy — الگوی طراحی، «Context فقط با رابط حرف می‌زند» و مزیت OCP — Refactoring.Guru', 'https://refactoring.guru/design-patterns/strategy', 'ok'],
+    ['ItemsControl.DisplayMemberPath — «مسیری به مقداری روی آبجکت که نمایش آن است» — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.itemscontrol.displaymemberpath', 'ok'],
+    ['ComboBox (WPF) — Items محتوای کنترل است؛ صفحه درباره‌ی SelectedItem و TwoWay ساکت است — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/combobox', 'warn'],
+    ['xUnit Theory و MemberData — مستندات xUnit: بررسی نشد (رفتار در اجرای واقعی تأیید شد)', 'https://xunit.net/docs/getting-started/v3/cheat-sheet', 'warn']
+  ]
+},
+
+{
+  id: 20, title: 'UserControl: پنل پارامتر درخت و ارث‌بردن DataContext', minutes: 20, safeAfter: 2,
+  hook: 'پایین پنجره الان شش ردیف پارامتر دارد و <code>MainWindow.xaml</code> شلوغ شده. ردیف‌های درخت را در یک کنترل جدا (<code>TreePanel</code>) جمع می‌کنیم. ولی یک خط «به‌ظاهر بی‌گناه» (<code>DataContext = new ...</code> در سازنده‌ی کنترل) باعث می‌شود اسلایدرها حرکت کنند و درخت تکان نخورد. در دمو ببین چرا.',
+  hookWidget: 'ctxSim',
+  recap: 'درس ۱۹ را مرور کن: ۱) <code>IGrowthStrategy</code> و ثبت‌نام در <code>GrowthStrategies</code>. ۲) ComboBox به ViewModel بایند می‌شود. <details><summary>و از درس ۷</summary><code>DataContext</code> یعنی «از کجا بخوانم». <code>{Binding X}</code> ویژگی <code>X</code> را روی <code>DataContext</code> جستجو می‌کند. امروز ببینیم این «از کجا» به کنترل‌های داخلی چطور می‌رسد.</details>',
+  steps: [
+    {
+      title: 'مسئله و ساخت TreePanel', minutes: 6,
+      problem: 'شش ردیف در یک فایل XAML. پیدا کردن «ردیف برگ‌ها» سخت شده و هر ردیف تازه فایل را بزرگ‌تر می‌کند.',
+      options: [
+        '<b>کامنت و بخش‌بندی:</b> ارزان، ولی فایل همان‌قدر بزرگ است و نمی‌شود بخش را جدا باز کرد یا جای دیگر گذاشت.',
+        '<b>Style یا DataTemplate:</b> برای ظاهر یا نمایش یک آیتم‌اند، نه برای جمع‌کردن «چند کنترل با هم».',
+        '<b><code>UserControl</code>:</b> مجموعه‌ای از کنترل‌های موجود را در یک واحد با نام می‌گذارد. طبق Microsoft Learn ساده‌ترین راه ساخت کنترل تازه است، به‌شرط اینکه به شخصی‌سازی پیچیده (Template) نیاز نداشته باشی.'
+      ],
+      choice: 'گزینه‌ی سوم. محدودیتش را بدان: <code>UserControl</code> قالب (<code>ControlTemplate</code>) را پشتیبانی نمی‌کند؛ اگر بعداً کسی بخواهد ظاهرش را عوض کند، باید از <code>Control</code> ارث بری (درس ۲۱). برای یک پنل داخلی خودمان این مشکل نیست. سه ردیف درخت (عمق/زاویه، شکل/seed/Jitter، برگ‌ها) را به یک <code>StackPanel</code> داخل کنترل می‌بریم؛ همان <code>Style="{StaticResource PanelRow}"</code> درس ۱۲ و همان کلیدهای تم (درس ۱۴) همچنان کار می‌کنند، چون منابع سطح برنامه برای همه‌ی عناصر پنجره‌اند.',
+      code: [
+        { file: 'TreePanel.xaml', place: 'فایل تازه: app/TreeMaker/Controls/TreePanel.xaml (اول فایل)', src: dd(`
+<UserControl x:Class="TreeMaker.Controls.TreePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- No DataContext here: it is inherited from the window, so {Binding ...} reads the SceneViewModel. -->
+    <StackPanel>
+        <StackPanel Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <TextBlock Text="Tree depth" Margin="0,0,8,0" />
+            <Slider Width="120" Minimum="0" Maximum="7" TickFrequency="1" IsSnapToTickEnabled="True"
+                    Value="{Binding TreeDepth}" />
+            <TextBlock Margin="8,0,0,0" Text="{Binding TreeDepth}" />
+        </StackPanel>`),
+          why: '<code>x:Class</code> به کلاس code-behind اشاره می‌کند. اولین ردیف همان ردیف قدیمی «Tree depth» است، کلمه به کلمه از <code>MainWindow.xaml</code> برداشته شد. دو ردیف دیگر (Shape/Seed/Jitter و Leaves) همین‌طور منتقل شدند؛ فایل کامل در <code>/app</code> است.' },
+        { file: 'TreePanel.xaml.cs', place: 'فایل تازه: app/TreeMaker/Controls/TreePanel.xaml.cs', src: dd(`
+using System.Windows.Controls;
+
+namespace TreeMaker.Controls;
+
+public partial class TreePanel : UserControl
+{
+    public TreePanel() => InitializeComponent(); // nothing else: no DataContext line, on purpose
+}`),
+          why: '<code>InitializeComponent</code> XAML را می‌خواند و عناصر را می‌سازد. عمداً چیز دیگری در سازنده نیست؛ قدم ۳ دلیلش را می‌گوید.' }
+      ],
+      see: 'هنوز پنجره از کنترل استفاده نمی‌کند؛ ولی <code>dotnet build app/TreeMaker/TreeMaker.csproj -p:EnableWindowsTargeting=true</code> باید سبز باشد (کامپایلر XAML نام کلاس و فضای نام را می‌سنجد).',
+      errors: [
+        '<code>The type or namespace name ... does not exist</code> ← <code>x:Class</code> با <code>namespace</code> فایل <code>.cs</code> یکی نیست (<code>TreeMaker.Controls</code>).',
+        '<code>InitializeComponent does not exist</code> ← کلاس را <code>partial</code> ننوشته‌ای.',
+        '<code>StaticResource PanelRow</code> پیدا نمی‌شود ← منبع در <code>App.xaml</code> ادغام نشده (درس ۱۳)؛ در <code>MainWindow</code> کار می‌کرد چون همان‌جا به برنامه وصل است.'
+      ]
+    },
+    {
+      title: 'جای‌گذاری در پنجره', minutes: 3,
+      problem: 'سه <code>StackPanel</code> قدیمی را از <code>MainWindow.xaml</code> برداریم و یک خط جایشان بگذاریم.',
+      options: [
+        '<b>نگه‌داشتن هر دو (برای اطمینان):</b> دو ردیف تکراری با دو اسلایدر همزمان؛ سردرگمی.',
+        '<b>حذف کامل سه ردیف و یک خط تازه:</b> پنجره کوتاه می‌شود، و تغییر آینده‌ی پنل فقط یک فایل را عوض می‌کند.'
+      ],
+      choice: 'گزینه‌ی دوم. دو چیز لازم است: یک <code>xmlns</code> که فضای نام <code>TreeMaker.Controls</code> را به پیشوند <code>controls</code> می‌دهد، و خود عنصر. <code>DockPanel.Dock</code> روی خود کنترل گذاشته می‌شود، نه داخلش: «کجا بنشینم» تصمیم پنجره است، نه کنترل.',
+      code: [
+        { file: 'MainWindow.xaml', place: 'در تگ <code>&lt;Window&gt;</code>، کنار <code>xmlns:gl</code>', src: dd(`
+xmlns:controls="clr-namespace:TreeMaker.Controls"`),
+          why: 'همان قالب <code>clr-namespace:</code> که برای <code>gl:</code> (OpenTK) هم هست؛ چون کلاس در همین اسمبلی است، <code>assembly=</code> لازم نیست.' },
+        { file: 'MainWindow.xaml', place: 'به‌جای سه ردیف قدیمی (جایی که ردیف «Tree depth» بود)', src: dd(`
+<controls:TreePanel DockPanel.Dock="Bottom" /> <!-- depth, spread, shape, seed, jitter, leaves -->`),
+          why: 'یک خط. ردیف‌های درخت حالا بالای ردیف «Trunk sides» می‌نشینند، با همان ترتیب پایین‌به‌بالای <code>DockPanel</code>.' }
+      ],
+      see: 'build سبز (۰ هشدار)، ۸۶ تست سبز. روی ویندوز: ظاهر پنجره باید با قبل یکی باشد، فقط ترتیب سه ردیف درخت کمی گروه‌بندی شده (عمق/زاویه، سپس شکل/seed، سپس برگ). 🧪 دیده نشد.',
+      errors: [
+        'اسلایدرها دیده می‌شوند ولی هیچ‌کدام کار نمی‌کند ← پنل بدون <code>DataContext</code> ساخته شده؛ یعنی کسی بالای آن (پنجره) <code>DataContext = _vm</code> نگذاشته. اینجا گذاشته است.',
+        '<code>Unknown namespace</code> ← فراموش‌کردن <code>xmlns:controls</code> یا غلط املایی <code>Controls</code>/<code>controls</code> (حروف مهم‌اند).'
+      ],
+      safe: true
+    },
+    {
+      title: 'چرا در TreePanel خط DataContext نمی‌نویسیم', minutes: 6,
+      problem: 'اسلایدرهای داخل <code>TreePanel</code> به <code>TreeDepth</code> بایند شده‌اند. این ویژگی را کدام شیء دارد؟ پنل از کجا ViewModel را می‌گیرد؟',
+      options: [
+        '<b>در سازنده: <code>DataContext = new SceneViewModel()</code>:</b> کار می‌کند... ولی یک ViewModel <i>دوم</i> می‌سازد. اسلایدر آن را عوض می‌کند، نه همان را که پنجره و صحنه می‌خوانند. درخت تکان نمی‌خورد.',
+        '<b>پنجره ViewModel را به پنل بدهد (سازنده یا ویژگی):</b> کار می‌کند ولی پنل را به «ViewModel خاص» قفل می‌کند و در XAML بدون پارامتر نمی‌شود نوشتش.',
+        '<b>هیچ‌کاری نکن:</b> <code>DataContext</code> ویژگی «ارثی» است؛ مقدارش از نزدیک‌ترین والد که آن را دارد می‌رسد، پس پنل خودبه‌خود همان <code>_vm</code> پنجره را می‌بیند.'
+      ],
+      choice: 'گزینه‌ی سوم. Microsoft Learn دقیقاً می‌گوید: <code>DataContext</code> یک dependency property با ارث‌بری است و اگر عنصر فرزند مقدار محلی یا از Style نداشته باشد، سیستم مقدار نزدیک‌ترین والد را می‌گذارد. <b>بهایش:</b> پنل یک وابستگی پنهان دارد («جایی که می‌نشینم باید ViewModel با این ویژگی‌ها داشته باشد»). این برای پنل داخلی خودمان قابل قبول است. برای کنترل قابل استفاده‌ی مجدد، راه درست <i>dependency property</i> است (درس ۲۱).',
+      code: [
+        { file: 'TreePanel.xaml', place: 'ردیف دوم کنترل (Shape، Seed، Jitter)', src: dd(`
+<StackPanel Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+    <TextBlock Text="Shape" Margin="0,0,8,0" />
+    <ComboBox Width="100" ItemsSource="{Binding Strategies}" DisplayMemberPath="Name"
+              SelectedItem="{Binding SelectedStrategy}" />
+    <TextBlock Text="Seed" Margin="16,0,8,0" />
+    <TextBox Width="70" Text="{Binding TreeSeed, UpdateSourceTrigger=PropertyChanged}" />
+    <Button Margin="8,0,0,0" Content="New seed" Command="{Binding NewSeedCommand}" />
+    <TextBlock Text="Jitter" Margin="16,0,8,0" />
+    <Slider Width="120" Minimum="0" Maximum="1" Value="{Binding TreeJitter}" />
+</StackPanel>`),
+          why: 'هیچ یک از این بایندها <code>Source</code> یا <code>DataContext</code> ندارد. همه از زنجیره‌ی ارث‌بری به <code>SceneViewModel</code> پنجره می‌رسند؛ حتی <code>ComboBox</code> و <code>Button</code> از همان.' }
+      ],
+      see: 'روی ویندوز: هر اسلایدر پنل درخت را بکش ← درخت بلافاصله عوض می‌شود. اگر <b>خودت</b> (فقط برای آزمایش) <code>DataContext = new SceneViewModel()</code> را به سازنده‌ی کنترل اضافه کنی، اسلایدرها حرکت می‌کنند ولی درخت نه. 🧪 این آزمایش را روی ویندوز نکردم؛ در تمرین یک تست لینوکسی برای جلوگیری از آن می‌نویسیم.',
+      errors: [
+        'درخت عوض نمی‌شود ولی اسلایدرها کار می‌کنند ← <code>DataContext</code> در سازنده‌ی کنترل ساخته شده (راه اول).',
+        '<code>this.DataContext = this</code> در UserControl ← از آن بدتر: حالا <code>{Binding TreeDepth}</code> روی خود کنترل جستجو می‌شود و چیزی نیست؛ همه‌ی بایندها بی‌صدا شکست می‌خورند.'
+      ],
+      widgets: ['guess20a']
+    },
+    {
+      title: 'تست: مسیر Binding را چه کسی می‌سنجد؟', minutes: 5,
+      problem: 'کامپایلر XAML درستیِ <code>{Binding TreeJiter}</code> (غلط املایی) را نمی‌سنجد؛ برنامه اجرا می‌شود و فقط آن اسلایدر بی‌اثر است. حالا که بایندها بین دو فایل پخش‌اند، پیدا کردنش سخت‌تر شده.',
+      options: [
+        '<b>با چشم و پنجره‌ی Output:</b> ویژوال‌استودیو خطای مسیر را آنجا می‌نویسد (⚠ دقیق متن پیام در این اجرا بررسی نشد)؛ وقتی کسی نگاه کند.',
+        '<b>تست متنی با Reflection:</b> نام اولین بخش هر <code>{Binding X}</code> باید ویژگی عمومی <code>SceneViewModel</code> باشد. روی لینوکس، بدون WPF، در ثانیه.'
+      ],
+      choice: 'گزینه‌ی دوم، همان فکر <code>XamlResourceTests</code> درس ۱۳. محدودیت‌هایش را بنویسیم: فقط <b>اولین بخش</b> مسیر را می‌سنجد و بایندهای <code>ElementName</code>/<code>Path=</code> را غلط می‌خواند (الان هیچ‌کدام در پروژه نیست؛ وقتی آمدند تست را تغییر بده).',
+      code: [
+        { file: 'BindingPathTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/BindingPathTests.cs (بدنه‌ی کلاس)', src: dd(`
+internal static IEnumerable<string> FirstPaths(string xaml)
+    => Regex.Matches(xaml, @"\\{Binding\\s+([A-Za-z_]\\w*)").Select(m => m.Groups[1].Value);
+
+[Fact]
+public void EveryBindingInTheAppXaml_NamesARealViewModelProperty()
+{
+    var known = typeof(SceneViewModel).GetProperties().Select(p => p.Name).ToHashSet();
+    var missing = XamlResourceTests.AppXaml().SelectMany(FirstPaths).Distinct().Where(p => !known.Contains(p));
+    Assert.Empty(missing);
+}`),
+          why: '<code>AppXaml()</code> همه‌ی فایل‌های <code>.xaml</code> برنامه را می‌دهد (از درس ۱۳)، پس <code>TreePanel.xaml</code> خودکار پوشش داده شد. دستورها (<code>NewSeedCommand</code>) هم ویژگی‌اند و تولید می‌شوند.' },
+        { file: 'BindingPathTests.cs', place: 'تست خودِ تست (مثل درس ۱۳)', src: dd(`
+[Fact]
+public void ATypoInABindingPath_IsReported()
+    => Assert.Equal(new[] { "CubeSped" }, FirstPaths("<TextBlock Text=\\"{Binding CubeSped}\\" />"));`),
+          why: 'تستی که هیچ‌وقت قرمز نشده، شاید اصلاً چیزی را نمی‌سنجد. این یکی نشان می‌دهد regex غلط املایی را می‌گیرد.' }
+      ],
+      see: '<code>dotnet test</code> ← ۸۸ تست سبز (۸۶ + ۲). <b>آزمون جهش:</b> در <code>TreePanel.xaml</code> نوشتم <code>{Binding TreeJiter}</code> ← تست افتاد با <code>Collection: ["TreeJiter"]</code>؛ برگرداندم ← سبز.',
+      errors: [
+        'تست برای <code>{Binding}</code> (بدون مسیر) خطا نمی‌دهد ← عمداً: مسیر خالی یعنی «خود DataContext»، و regex آن را نمی‌بیند.',
+        'مسیر درست است ولی تست می‌گوید نیست ← ویژگی خصوصی یا <code>[ObservableProperty]</code> هنوز تولید نشده؛ build را اول بزن.'
+      ],
+      widgets: ['guess20b']
+    }
+  ],
+  exercise: {
+    title: 'تمرین: تستی که جلوی «DataContext در سازنده» را می‌گیرد',
+    task: 'یک تست بنویس که شکست بخورد اگر هر فایل <code>*.xaml.cs</code> در پوشه‌ی <code>Controls</code> عبارت «<code>DataContext =</code>» داشته باشد (حدود ۷ خط). سؤال: این تست چه چیزی را <b>نمی‌گیرد</b>؟',
+    hints: [
+      'مسیر پوشه: <code>Path.Combine(XamlResourceTests.AppDir(), "Controls")</code> و <code>Directory.EnumerateFiles(…, "*.xaml.cs")</code>.',
+      '<code>Assert.DoesNotMatch(@"\\bDataContext\\s*=", File.ReadAllText(f))</code>',
+      'جواب سؤال: <code>SetBinding</code>، <code>DataContext</code> در XAML (<code>DataContext="{Binding …}"</code>)، و <code>this.DataContext</code> با <code>DataContext ==</code> را نمی‌گیرد؛ تستی ساده و متنی است، نه تحلیل کد.'
+    ],
+    answerFile: 'BindingPathTests.cs',
+    answer: dd(`
+[Fact]
+public void UserControls_NeverSetTheirOwnDataContext()
+{
+    var files = Directory.EnumerateFiles(Path.Combine(XamlResourceTests.AppDir(), "Controls"), "*.xaml.cs");
+    foreach (var f in files)
+        Assert.DoesNotMatch(@"\\bDataContext\\s*=", File.ReadAllText(f));
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ موقتاً گذاشته و اجرا شد. <b>آزمون جهش:</b> سازنده‌ی <code>TreePanel</code> را به <code>{ InitializeComponent(); DataContext = new SceneViewModel(); }</code> عوض کردم ← تست افتاد؛ برگرداندم ← ۸۹ تست سبز.'
+  },
+  quiz: [
+    { q: 'اسلایدر داخل <code>TreePanel</code> بدون هیچ خطی، ViewModel را از کجا می‌خواند؟', o: ['<code>DataContext</code> ویژگی ارثی است؛ از نزدیک‌ترین والد (<code>MainWindow</code>) می‌رسد', 'از یک متغیر سراسری', 'از <code>App.xaml</code>'], a: 0, e: 'Microsoft Learn: اگر فرزند مقدار محلی یا Style نداشته باشد، مقدار نزدیک‌ترین والد گذاشته می‌شود.' },
+    { q: 'چرا <code>DataContext = new SceneViewModel()</code> در سازنده‌ی کنترل ظاهراً درست ولی عملاً غلط است؟', o: ['یک ViewModel دوم می‌سازد که پنجره و صحنه آن را نمی‌خوانند؛ اسلایدر حرکت می‌کند و درخت نه', 'چون <code>new</code> در سازنده ممنوع است', 'چون <code>DataContext</code> فقط‌خواندنی است'], a: 0, e: 'دو ViewModel یعنی دو «حقیقت». ارث‌بری یک حقیقت می‌دهد.' },
+    { q: 'چه زمانی باید به‌جای <code>UserControl</code> از <code>Control</code> (و Template) استفاده کنیم؟', o: ['وقتی کسی باید بتواند ظاهر کنترل را با <code>ControlTemplate</code> عوض کند (درس ۲۱)', 'وقتی کنترل بیش از سه دکمه دارد', 'هر وقت از ViewModel استفاده می‌کنیم'], a: 0, e: 'UserControl فقط «ترکیب عناصر موجود» است و قالب‌پذیر نیست؛ Microsoft Learn همین را می‌گوید.' }
+  ],
+  summary: [
+    '<b>UserControl = جمع‌کردن عناصر موجود در یک واحد:</b> یک XAML و یک code-behind که فقط <code>InitializeComponent</code> دارد.',
+    '<b><code>DataContext</code> ارثی است:</b> کنترل داخلی همان ViewModel والد را می‌بیند؛ خطی ننویس که آن را عوض کند.',
+    '<b>بهای پنهان:</b> پنل به «ViewModel با این ویژگی‌ها» وابسته است. راه جدی‌تر: dependency property (درس ۲۱).',
+    '<b>تست متنی مسیر Binding:</b> چیزی که کامپایلر نمی‌گیرد، تست ارزان می‌گیرد؛ ۸۸ تست سبز.'
+  ],
+  next: 'درس ۲۱: CustomControl. یک «اسلایدر برچسب‌دار» می‌سازیم که با <code>ControlTemplate</code> قابل شخصی‌سازی است و به‌جای ارث‌بری DataContext، <i>dependency property</i> دارد. (⚠ این درس در این اجرا شروع نشد.)',
+  commit: 'lesson-20: TreePanel UserControl (DataContext inherited), binding-path text tests',
+  tag: 'lesson-20-done',
+  verify: [['ok', '✅ UserControl و محدودیت Template از Microsoft Learn؛ ارث‌بری DataContext از صفحه‌ی <code>FrameworkElement.DataContext</code> بررسی شد'], ['ok', '✅ build بدون خطا/هشدار (کامپایلر XAML کلاس و فضای نام را می‌سنجد)؛ ۸۸ تست سبز؛ آزمون جهش (غلط املایی Binding) و تمرین اجرا شد'], ['warn', '🧪 اجرای WPF روی ویندوز انجام نشد؛ چینش ردیف‌ها و آزمایش «ViewModel دوم» دیده نشد. متن دقیق پیام خطای Binding در Output بررسی نشد ⚠']],
+  sources: [
+    ['UserControl Class — «ساده‌ترین راه ساخت کنترل؛ قالب‌پذیر نیست؛ برای Template از Control ارث ببر» — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.usercontrol', 'ok'],
+    ['FrameworkElement.DataContext — «dependency property با Inherits؛ مقدار نزدیک‌ترین والد» — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.frameworkelement.datacontext', 'ok'],
+    ['Control Authoring Overview (در صفحه‌ی UserControl ارجاع شده): باز نشد', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/control-authoring-overview', 'warn'],
+    ['متن پیام خطای Binding در پنجره‌ی Output: بررسی نشد', 'https://learn.microsoft.com/en-us/dotnet/desktop/wpf/data/', 'warn']
   ]
 }
 
@@ -4267,8 +4928,8 @@ const ROAD = [
   ['A — پنجره، OpenGL و ریاضیات', ['۱ پنجره و اولین مثلث|1', '۲ دوربین مداری و MVP|2', '۳ ماتریس Model + تست واحد|3', '۴ مش با ایندکس، نرمال، نور|4', '۵ Git برای پروژه|5']],
   ['B — MVVM و WPF', ['۶ ObservableObject|6', '۷ Binding + شبیه‌ساز|7', '۸ Command|8', '۹ Converter|9', '۱۰ ObservableProperty و field (جدید C# 14)|10', '۱۱ اتصال VM به صحنه + Core|11']],
   ['C — Style و تم', ['۱۲ Style و Trigger|12', '۱۳ ResourceDictionary|13', '۱۴ تم روشن/تیره|14']],
-  ['D — تولید تنه و شاخه', ['۱۵ تنه: استوانه و پرچم کثیف|15', '۱۶ شاخه‌ی بازگشتی|16', '۱۷ seed و تکرارپذیری|17', '۱۸ برگ', '۱۹ Strategy برای رشد']],
-  ['E — کنترل‌ها', ['۲۰ UserControl', '۲۱ CustomControl', '۲۲ DI', '۲۳ لاگ']],
+  ['D — تولید تنه و شاخه', ['۱۵ تنه: استوانه و پرچم کثیف|15', '۱۶ شاخه‌ی بازگشتی|16', '۱۷ seed و تکرارپذیری|17', '۱۸ برگ: کارت و gl_FrontFacing|18', '۱۹ Strategy برای رشد|19']],
+  ['E — کنترل‌ها', ['۲۰ UserControl و DataContext|20', '۲۱ CustomControl', '۲۲ DI', '۲۳ لاگ']],
   ['F — متریال و رندر', ['۲۴ تکسچر', '۲۵ Cutout', '۲۶ حالت‌های رندر', '۲۷ متریال به‌عنوان داده']],
   ['G — گراف نود', ['۲۸ مدل گراف', '۲۹ ارزیابی گراف', '۳۰ ویرایشگر: نمایش', '۳۱ ویرایشگر: اتصال', '۳۲ مقدار پورت (union؟ جدید C# 15)']],
   ['H — Undo، ذخیره، بارگذاری', ['۳۳ Undo/Redo', '۳۴ ادغام تغییرات', '۳۵ JSON', '۳۶ نسخه‌ی فایل', '۳۷ async و خطا']],
@@ -5186,6 +5847,114 @@ W.seedSim = () => {
 };
 W.guess17a = () => guessWidget('حدس بزن', 'var a = new Random(42).Next();   // computed on .NET 10\n// the same line, compiled and run on some future major .NET version', 'آیا مطمئنیم <code>a</code> همان عدد است؟', ['نه؛ مستندات می‌گوید پیاده‌سازی بین نسخه‌های اصلی .NET ثابت نمی‌ماند و نباید فرض کرد', 'بله؛ seed یکسان یعنی همیشه عدد یکسان', 'فقط روی ویندوز فرق می‌کند'], 0, 'در همان نسخه دنباله‌ی یکسان می‌دهد، ولی Microsoft صریح می‌نویسد بین نسخه‌ها فرض نکن. برای فایل‌هایی که باید سال‌ها معتبر بمانند، مولد خودت را داشته باش.');
 W.guess17b = () => guessWidget('آزمون جهش در ذهن', 'float spread = s.SpreadDegrees * (1f + s.Jitter * rng.Range(-1f, 1f));\nfloat len    = length * s.LengthFactor * (1f + s.Jitter * rng.Range(-0.5f, 0.5f));\n// a teammate swaps these two lines (draw order changes)', 'تست <code>SameSeed_GrowsTheSameTree</code> چه می‌شود، و چه کسی می‌فهمد؟', ['سبز می‌ماند (هر ترتیب ثابتی با خودش برابر است)؛ فقط تست طلایی می‌افتد', 'می‌افتد، چون درخت عوض شده', 'برنامه خطا می‌دهد'], 0, 'تست «همان seed» دو اجرای <i>همین کد</i> را مقایسه می‌کند. دو درخت قدیمی و جدید را فقط مقدار ثابت‌شده (golden) مقایسه می‌کند. این را در آزمون جهش واقعاً دیدم.');
+
+/* 18 --------------------------------------------------------------- */
+W.cardSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: دو رویِ یک کارت و gl_FrontFacing'), h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'همان ریاضی <code>Facing</code> و <code>AddCard</code> به جاوااسکریپت. نور ثابت است. «جلو/پشت» را از <b>علامت مساحت مثلث روی صفحه</b> می‌خوانیم، دقیقاً مثل GPU. دوربین را پایین ببر (زیر برگ) تا پشت کارت را ببینی.' }));
+  const P = { yaw: 40, tilt: 35, el: 30, fix: false };
+  const canvas = h('canvas', { 'aria-label': 'کارت سه‌بعدی' }), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const unit = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
+  const LIGHT = unit([.4, 1, .6]);
+  function draw() {
+    const yaw = P.yaw * Math.PI / 180, tilt = P.tilt * Math.PI / 180, el = P.el * Math.PI / 180;
+    const n = [Math.sin(tilt) * Math.cos(yaw), Math.cos(tilt), Math.sin(tilt) * Math.sin(yaw)];
+    let u = cross([0, 1, 0], n); u = Math.hypot(...u) < 1e-3 ? [1, 0, 0] : unit(u); // same edge case as AddCard
+    const w = cross(n, u);
+    const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+      const p = [0, 1, 2].map(i => (a * u[i] + b * w[i]) * .4);
+      return [p[0], p[1] * Math.cos(el) - p[2] * Math.sin(el)]; // camera elevation, then drop depth (orthographic)
+    });
+    let area = 0; pts.forEach((p, i) => { const q = pts[(i + 1) % 4]; area += (p[0] * q[1] - q[0] * p[1]) / 2; });
+    const front = area > 0, flip = !front && P.fix;
+    const nl = flip ? n.map(x => -x) : n, diffuse = Math.max(dot(nl, LIGHT), 0), br = .25 + .75 * diffuse;
+    const ctx = ctx2d(canvas); if (!ctx) return;
+    const cw = canvas.width, ch = canvas.height, sc = Math.min(cw, ch) * .45;
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.fillStyle = `rgb(${Math.round(70 * br)},${Math.round(210 * br)},${Math.round(80 * br)})`; ctx.strokeStyle = '#e8eefc'; ctx.lineWidth = 2;
+    ctx.beginPath(); pts.forEach((p, i) => { const X = cw / 2 + p[0] * sc, Y = ch / 2 - p[1] * sc; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const ny = n[1] * Math.cos(el) - n[2] * Math.sin(el); // the stored normal, projected
+    ctx.strokeStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(cw / 2, ch / 2); ctx.lineTo(cw / 2 + n[0] * sc * .5, ch / 2 - ny * sc * .5); ctx.stroke();
+    out.innerHTML = `ما <b>${front ? 'جلو (CCW)' : 'پشت (CW)'}</b> را می‌بینیم · مساحت علامت‌دار ${area.toFixed(3)} · روشنایی <b>${Math.round(br * 100)}٪</b>` +
+      (!front && !P.fix ? '<br>⚠ پشت کارت: شیدر نرمال ذخیره‌شده (پیکان زرد) را می‌خواند، یعنی سمتی که از ما دور است؛ پس روشنایی همان رو را نشان می‌دهد، انگار نور از کارت رد شده.' : '') +
+      (flip ? '<br>✅ <code>gl_FrontFacing = false</code> ← نرمال برعکس شد؛ روشنایی حالا مال همان سمتی است که می‌بینیم.' : '');
+  }
+  const defs = [['yaw', 'جهت خم‌شدن (yaw)', 0, 360, 1], ['tilt', 'شیب از قائم (tilt)', 0, 60, 1], ['el', 'ارتفاع دوربین', -60, 70, 1]];
+  const rows = defs.map(([k, label, mn, mx, st]) => { const o = h('output', null, P[k]); const r = h('input', { type: 'range', min: mn, max: mx, step: st, value: P[k], 'aria-label': label, oninput: () => { P[k] = +r.value; o.textContent = P[k]; draw(); } }); return h('div', { class: 'row' }, h('label', null, label), r, o); });
+  const cb = h('input', { type: 'checkbox', onchange: e => { P.fix = e.target.checked; draw(); } });
+  box.append(canvas, ...rows, h('label', { class: 'row', style: 'cursor:pointer' }, cb, h('span', null, 'خط شیدر: <code>if (!gl_FrontFacing) n = -n;</code>'.replace(/<[^>]+>/g, ''))), out);
+  queueMicrotask(draw);
+  const onR = () => draw(); window.addEventListener('resize', onR); cleanups.push(() => window.removeEventListener('resize', onR));
+  return box;
+};
+W.guess18a = () => guessWidget('خروجی را حدس بزن', 'var s = new GrowthSettings(MaxDepth: 3, Children: 2, LeavesPerTip: 3);\nvar m = Leaves.Cards(TreeGrower.Grow(s), s);\nConsole.WriteLine(m.Indices.Length);', 'چه چاپ می‌شود؟', ['144', '96', '576'], 0, 'نوک‌ها 2³ = 8 تا، هر نوک ۳ کارت = ۲۴ کارت؛ هر کارت ۶ ایندکس ← ۱۴۴. عدد ۹۶ تعداد <i>رأس‌ها</i> است (۲۴×۴) و ۵۷۶ تعداد <i>floatها</i> (۹۶×۶): سه عدد از یک مش، با سه معنی.');
+W.guess18b = () => guessWidget('کدام اتفاق می‌افتد؟', '// LitFragment, now for EVERY mesh (cube, trunk, leaves):\nvec3 n = normalize(vNormal);\nif (!gl_FrontFacing) n = -n;\nfloat diffuse = max(dot(n, uToLight), 0.0);', 'مکعب سبز (بسته، با ترتیب CCW از بیرون) بعد از این خط چه می‌شود؟', ['ظاهرش عوض نمی‌شود: وجه‌های پشتی آن همیشه پشت یک وجه جلویی پنهان‌اند', 'نیمی از وجه‌هایش تیره می‌شود', 'ناپدید می‌شود'], 0, 'تست عمق قطعه‌های پشتی را که پشت وجه جلویی‌اند حذف می‌کند. فقط شکل‌های <i>باز</i> (برگ) پشتشان دیده می‌شود. (⚠ روی GPU آزموده نشد؛ استدلال از مرجع Khronos.)');
+
+/* 19 --------------------------------------------------------------- */
+W.strategySim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: شکل تازه اضافه کن و تغییرها را بشمار'), h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'نمای کناری و دوبعدی از دو شکل (کاج: ساقه + حلقه‌ی شاخه). «چوب» را اضافه کن و دو طراحی را مقایسه کن.' }));
+  const shapes = ['Forking', 'Pine']; let sel = 'Forking'; const P = { depth: 4, spread: 30 };
+  const canvas = h('canvas', { 'aria-label': 'شکل درخت' }), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const segsFor = name => {
+    if (name === 'Forking') { const s = []; grow2D({ depth: P.depth, kids: 2, spread: P.spread, factor: .7, jit: 0, swap: false }, () => .5, s, 0, 0, 0, 1.5, 0); return s; }
+    if (name === 'Pine') {
+      const s = [[0, 0, 0, 3, 0]], tiers = 3 * P.depth, a = (60 + P.spread) * Math.PI / 180;
+      for (let t = 0; t < tiers; t++) { const al = .25 + .75 * t / tiers, y = 3 * al, len = 1.5 * (1.1 - al); [-1, 1].forEach(sd => s.push([0, y, sd * Math.sin(a) * len, y + Math.cos(a) * len, 1])); }
+      return s;
+    }
+    return [[0, 0, 0, 1.5, 0]]; // Stick
+  };
+  function draw() {
+    const segs = segsFor(sel); draw2DTree(canvas, segs, { depth: sel === 'Forking' ? P.depth : 1 });
+    const k = shapes.length - 1; // shapes added after the first one
+    out.innerHTML = `شکل: <b>${sel}</b> · شاخه‌ها: ${segs.length}<br>فهرست ثبت‌نام: <code>${shapes.join(', ')}</code><br>` +
+      `<b>طراحی if/switch:</b> ویرایش فایل‌های موجود ≈ <b>${3 * k}</b> (enum، switch در RebuildTree، آیتم ComboBox)<br><b>Strategy:</b> ویرایش فایل‌های موجود = <b>${k}</b> (یک خط فهرست) + ${k} فایل تازه · ویرایش پنجره/ViewModel/XAML = <b>۰</b>`;
+  }
+  const picker = h('select', { style: selStyle, 'aria-label': 'شکل', onchange: () => { sel = picker.value; draw(); } });
+  const refill = () => { picker.replaceChildren(...shapes.map(n => h('option', { value: n, selected: n === sel }, n))); };
+  const add = h('button', { class: 'btn', type: 'button', onclick: () => { if (!shapes.includes('Stick')) { shapes.push('Stick'); sel = 'Stick'; add.disabled = true; refill(); draw(); } } }, '➕ شکل «چوب» (Stick) را اضافه کن');
+  const defs = [['depth', 'عمق', 0, 7, 1], ['spread', 'زاویه', 10, 60, 1]];
+  const rows = defs.map(([k, label, mn, mx, st]) => { const o = h('output', null, P[k]); const r = h('input', { type: 'range', min: mn, max: mx, step: st, value: P[k], 'aria-label': label, oninput: () => { P[k] = +r.value; o.textContent = P[k]; draw(); } }); return h('div', { class: 'row' }, h('label', null, label), r, o); });
+  refill(); box.append(canvas, h('div', { class: 'row' }, h('label', null, 'شکل'), picker, add), ...rows, out); queueMicrotask(draw);
+  const onR = () => draw(); window.addEventListener('resize', onR); cleanups.push(() => window.removeEventListener('resize', onR));
+  return box;
+};
+W.guess19a = () => guessWidget('کدام فایل‌ها؟', '// new file: StickGrowth.cs  (class StickGrowth : IGrowthStrategy)\n// goal: "Stick" appears in the ComboBox and grows a tree', 'جز فایل تازه، کدام فایل‌های <i>موجود</i> را باید ویرایش کنی؟', ['فقط GrowthStrategies.cs (یک عضو در آرایه)', 'GrowthStrategies.cs و MainWindow.xaml.cs', 'MainWindow.xaml، SceneViewModel.cs و GrowthStrategies.cs'], 0, 'پنجره و ViewModel فقط رابط و فهرست را می‌شناسند؛ ComboBox به <code>Strategies</code> بایند است. (همین یک خط را DI در درس ۲۲ هم برمی‌دارد.)');
+W.guess19b = () => guessWidget('خروجی را حدس بزن', 'var n = new PineGrowth()\n    .Grow(new GrowthSettings(MaxDepth: 4, Children: 3)).Count;\nConsole.WriteLine(n);', 'n چند است؟', ['37', '13', '49'], 0, 'طبقه‌ها: ۳×۴ = ۱۲؛ هر طبقه ۳ شاخه ← ۳۶؛ به‌اضافه‌ی ساقه = ۳۷. عدد ۱۳ مربوط به <code>MaxDepth: 2, Children: 2</code> است؛ ۴۹ اگر طبقه‌ها را ۴×۴ می‌گرفتی.');
+W.diag19 = () => diagramWidget('نمودار Strategy (فلش = «استفاده می‌کند از»)', [
+  { name: 'IGrowthStrategy', kind: 'رابط', file: 'Core/Growth', role: 'قرارداد: <code>Name</code> و <code>Grow(settings)</code>.', not: 'هیچ الگوریتمی را؛ فقط شکل قرارداد را.', uses: ['GrowthSettings'] },
+  { name: 'ForkingGrowth', kind: 'کلاس', file: 'Core/Growth', role: 'آداپتور نازک دور <code>TreeGrower</code>.', not: 'پنجره، ViewModel یا GL را.', uses: ['IGrowthStrategy'] },
+  { name: 'PineGrowth', kind: 'کلاس', file: 'Core/Growth', role: 'ساقه و حلقه‌های شاخه؛ از <code>Cone.Direction</code> و <code>SeededRandom</code> استفاده می‌کند.', not: 'پنجره، ViewModel یا GL را.', uses: ['IGrowthStrategy', 'GrowthSettings'] },
+  { name: 'GrowthStrategies', kind: 'فهرست', file: 'Core/Growth', role: 'تنها جایی که شکل‌ها ثبت می‌شوند.', not: 'اینکه کدام انتخاب شده.', uses: ['ForkingGrowth', 'PineGrowth'] },
+  { name: 'SceneViewModel', kind: 'ViewModel', file: 'Core/ViewModels', role: 'فهرست و انتخاب فعلی را نگه می‌دارد.', not: 'هیچ شکل مشخصی را؛ فقط رابط را.', uses: ['GrowthStrategies', 'IGrowthStrategy'] },
+  { name: 'MainWindow', kind: 'View', file: 'TreeMaker', role: 'هنگام ساخت درخت <code>SelectedStrategy.Grow</code> را صدا می‌زند.', not: 'اینکه چند شکل هست یا چطور رشد می‌کنند.', uses: ['SceneViewModel', 'IGrowthStrategy'] },
+  { name: 'GrowthSettings', kind: 'رکورد', file: 'Core/Growth', role: 'داده‌ی ورودی همه‌ی شکل‌ها.', not: 'هیچ رفتاری را.', uses: [] }
+]);
+
+/* 20 --------------------------------------------------------------- */
+W.ctxSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: DataContext از کجا می‌رسد؟'), h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'هر سطر یک عنصر در درخت بصری است. تیک را بزن (همان خطی که در سازنده‌ی <code>TreePanel</code> نباید باشد) و اسلایدر عمق را بکش.' }));
+  const vm1 = { name: 'ViewModel #1 (همان که پنجره و صحنه می‌خوانند)', depth: 4 }, vm2 = { name: 'ViewModel #2 (ساخته‌شده در سازنده‌ی TreePanel)', depth: 4 };
+  let bad = false;
+  const nodes = ['Window', 'DockPanel', 'TreePanel', 'StackPanel', 'Slider «Tree depth»'];
+  const local = i => (i === 0 ? vm1 : (i === 2 && bad ? vm2 : null));
+  const eff = i => { for (let k = i; k >= 0; k--) if (local(k)) return { vm: local(k), from: k }; };
+  const list = h('div', { class: 'log', style: 'font-size:.85rem;direction:ltr;text-align:left' }), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const range = h('input', { type: 'range', min: 0, max: 7, step: 1, value: 4, 'aria-label': 'Tree depth', oninput: () => { eff(4).vm.depth = +range.value; paint(); } });
+  function paint() {
+    list.replaceChildren(...nodes.map((n, i) => { const e = eff(i); return h('div', null, '  '.repeat(i) + n + '  →  ' + (local(i) ? 'DataContext محلی: ' : 'ارث از ' + nodes[e.from] + ': ') + (e.vm === vm1 ? 'VM#1' : 'VM#2')); }));
+    const e = eff(4);
+    range.value = e.vm.depth;
+    out.innerHTML = `اسلایدر روی <b>${e.vm === vm1 ? 'VM#1' : 'VM#2'}</b> می‌نویسد (عمق ${e.vm.depth}). صحنه از <b>VM#1</b> می‌خواند: ${'🌲'.repeat(Math.min(vm1.depth, 7)) || '▫'} عمق ${vm1.depth}.<br>` +
+      (e.vm === vm1 ? '✅ همان ViewModel است؛ با کشیدن اسلایدر درخت عوض می‌شود.' : '⚠ دو ViewModel! اسلایدر عدد VM#2 را عوض می‌کند، صحنه هیچ‌وقت خبردار نمی‌شود.');
+  }
+  const cb = h('input', { type: 'checkbox', onchange: e => { bad = e.target.checked; paint(); } });
+  box.append(list, h('div', { class: 'row' }, h('label', null, 'عمق'), range), h('label', { class: 'row', style: 'cursor:pointer' }, cb, h('span', null, 'در سازنده‌ی TreePanel: DataContext = new SceneViewModel();')), out);
+  paint(); return box;
+};
+W.guess20a = () => guessWidget('چه می‌شود؟', 'public TreePanel()\n{\n    InitializeComponent();\n    DataContext = new SceneViewModel();\n}', 'اسلایدر «Tree depth» را می‌کشی. روی ویندوز چه می‌بینی؟', ['اسلایدر و عدد کنارش حرکت می‌کنند، ولی درخت در صحنه عوض نمی‌شود', 'درخت عوض می‌شود ولی اسلایدر ثابت می‌ماند', 'خطای کامپایل'], 0, 'کنترل ViewModel دوم را می‌خواند و می‌نویسد؛ پنجره و صحنه ViewModel اول را. (🧪 این را روی ویندوز اجرا نکردم؛ از قانون ارث‌بری مستندات استنباط شد و در دمو شبیه‌سازی شد.)');
+W.guess20b = () => guessWidget('چه می‌شود؟', '<TextBlock Text="{Binding TreeJiter}" />\n<!-- typo: TreeJiter instead of TreeJitter -->', 'برنامه با این غلط املایی چه می‌کند؟', ['می‌سازد و اجرا می‌شود؛ فقط آن TextBlock خالی می‌ماند', 'خطای کامپایل XAML', 'برنامه هنگام باز شدن پنجره می‌افتد'], 0, 'کامپایلر مسیر Binding را نمی‌سنجد. ما از تست <code>BindingPathTests</code> کمک می‌گیریم که نام را با ویژگی‌های <code>SceneViewModel</code> مقایسه می‌کند. (⚠ متن پیام Output در این اجرا بررسی نشد.)');
 
 /* quiz */
 function quizView(L) {

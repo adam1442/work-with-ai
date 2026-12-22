@@ -8,4 +8,6 @@ public sealed record GrowthSettings(
     float LengthFactor = 0.7f,  // each generation is this much shorter
     float SpreadDegrees = 30f,  // angle between a child and its parent
     int Seed = 0,               // same seed + same settings = same tree
-    float Jitter = 0f);         // 0 = perfectly regular; 1 = spread and length vary by up to 100% / 50%
+    float Jitter = 0f,          // 0 = perfectly regular; 1 = spread and length vary by up to 100% / 50%
+    int LeavesPerTip = 3,       // leaf cards on the end of every tip branch; 0 = bare tree
+    float LeafSize = 0.3f);     // side length of one square card

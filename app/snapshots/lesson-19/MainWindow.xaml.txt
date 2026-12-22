@@ -1,0 +1,78 @@
+<Window x:Class="TreeMaker.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:gl="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
+        Title="TreeMaker" Width="1000" Height="650"
+        Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.Text}">
+
+    <DockPanel>
+        <!-- Scene parameters. DockPanel docks in order: this one is first, so it sits at the very bottom. -->
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <TextBlock Text="Cube height" Margin="0,0,8,0" />
+            <Slider Width="200" Minimum="0.5" Maximum="3" Value="{Binding CubeHeight}" />
+            <CheckBox Content="Show grid" Margin="16,0,0,0" IsChecked="{Binding ShowGrid}" />
+            <CheckBox Content="Dark theme" Margin="16,0,0,0" IsChecked="{Binding IsDarkTheme}" />
+        </StackPanel>
+
+        <!-- Outside Viewport: dragging the slider must not orbit the camera. -->
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8">
+            <TextBlock Text="Cube speed" Margin="0,0,8,0" />
+            <Slider Width="200" Minimum="0" Maximum="180"
+                    Value="{Binding CubeSpeed, Mode=TwoWay}" />
+            <TextBox Width="60" Margin="8,0,0,0"
+                     Text="{Binding CubeSpeed, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Margin="8,0,0,0" Style="{StaticResource RevText}"
+                       Foreground="{Binding CubeSpeed, Converter={StaticResource SpeedToBrush}}"
+                       Text="{Binding RevolutionsPerMinute, Mode=OneWay, StringFormat='{}{0:F1} rev/min'}" />
+            <Button Margin="16,0,0,0"
+                    Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" />
+            <Button Margin="8,0,0,0"
+                    Content="Reset speed" Command="{Binding ResetCommand}" />
+            <TextBlock Margin="12,0,0,0" Text="Paused" Style="{StaticResource PausedBadge}" />
+        </StackPanel>
+
+        <!-- Trunk parameters. Docked after the two rows above, so it sits just above them. -->
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <TextBlock Text="Trunk sides" Margin="0,0,8,0" />
+            <Slider Width="200" Minimum="3" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"
+                    Value="{Binding TrunkSegments}" />
+            <TextBlock Margin="8,0,0,0" Text="{Binding TrunkSegments}" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <TextBlock Text="Tree depth" Margin="0,0,8,0" />
+            <Slider Width="120" Minimum="0" Maximum="7" TickFrequency="1" IsSnapToTickEnabled="True"
+                    Value="{Binding TreeDepth}" />
+            <TextBlock Margin="8,0,0,0" Text="{Binding TreeDepth}" />
+            <TextBlock Text="Spread" Margin="16,0,8,0" />
+            <Slider Width="120" Minimum="10" Maximum="60" Value="{Binding TreeSpread}" />
+            <TextBlock Margin="8,0,0,0" Text="{Binding TreeSpread, StringFormat='{}{0:F0}°'}" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <TextBlock Text="Shape" Margin="0,0,8,0" />
+            <ComboBox Width="100" ItemsSource="{Binding Strategies}" DisplayMemberPath="Name"
+                      SelectedItem="{Binding SelectedStrategy}" />
+            <TextBlock Text="Seed" Margin="16,0,8,0" />
+            <TextBox Width="70" Text="{Binding TreeSeed, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Margin="8,0,0,0" Content="New seed" Command="{Binding NewSeedCommand}" />
+            <TextBlock Text="Jitter" Margin="16,0,8,0" />
+            <Slider Width="120" Minimum="0" Maximum="1" Value="{Binding TreeJitter}" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <TextBlock Text="Leaves per tip" Margin="0,0,8,0" />
+            <Slider Width="120" Minimum="0" Maximum="8" TickFrequency="1" IsSnapToTickEnabled="True"
+                    Value="{Binding LeavesPerTip}" />
+            <TextBlock Margin="8,0,0,0" Text="{Binding LeavesPerTip}" />
+        </StackPanel>
+
+        <!-- Background="Transparent" makes the Grid hit-testable, so it receives mouse events. -->
+        <Grid x:Name="Viewport" Background="Transparent"
+              MouseDown="OnMouseDown"
+              MouseMove="OnMouseMove"
+              MouseWheel="OnMouseWheel">
+            <gl:GLWpfControl x:Name="GlView" />
+        </Grid>
+    </DockPanel>
+</Window>

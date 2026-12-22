@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     private IndexedMesh? _trunkMesh; // rebuilt whenever the segment count changes
     private bool _trunkDirty = true; // true at the start, so the first frame builds it
     private ColoredMesh? _treeMesh; // the skeleton: one line per branch
+    private IndexedMesh? _leafMesh; // leaf cards; null when there are none
     private bool _treeDirty = true;
     private readonly Transform _tree = new() { Position = new(-3f, 0f, -2f) };
     private readonly Transform _trunk = new() { Position = new(3f, 0f, 0f) };
@@ -51,7 +52,8 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(SceneViewModel.IsDarkTheme)) ApplyTheme();
         if (e.PropertyName == nameof(SceneViewModel.TrunkSegments)) _trunkDirty = true; // no GL here: only raise a flag
         if (e.PropertyName is nameof(SceneViewModel.TreeDepth) or nameof(SceneViewModel.TreeSpread)
-            or nameof(SceneViewModel.TreeSeed) or nameof(SceneViewModel.TreeJitter)) _treeDirty = true;
+            or nameof(SceneViewModel.TreeSeed) or nameof(SceneViewModel.TreeJitter)
+            or nameof(SceneViewModel.LeavesPerTip) or nameof(SceneViewModel.SelectedStrategy)) _treeDirty = true;
     }
 
     private void ApplyTheme()
@@ -102,15 +104,19 @@ public partial class MainWindow : Window
         DrawCube(viewProj, (float)delta.TotalSeconds);
         DrawLit(_trunkMesh!, _trunk.ToMatrix(), viewProj, new(0.55f, 0.38f, 0.22f));
         DrawTree(viewProj);
+        if (_leafMesh != null) DrawLit(_leafMesh, _tree.ToMatrix(), viewProj, new(0.3f, 0.8f, 0.3f));
     }
 
     private void RebuildTree()
     {
         _treeMesh?.Dispose();
+        _leafMesh?.Dispose();
         var settings = new GrowthSettings(MaxDepth: _vm.TreeDepth, SpreadDegrees: (float)_vm.TreeSpread,
-            Seed: _vm.TreeSeed, Jitter: (float)_vm.TreeJitter);
-        var lines = Skeleton.ToLines(TreeGrower.Grow(settings), settings.MaxDepth);
-        _treeMesh = new ColoredMesh(PrimitiveType.Lines, lines);
+            Seed: _vm.TreeSeed, Jitter: (float)_vm.TreeJitter, LeavesPerTip: _vm.LeavesPerTip);
+        var branches = _vm.SelectedStrategy.Grow(settings); // which algorithm? MainWindow does not know or care
+        _treeMesh = new ColoredMesh(PrimitiveType.Lines, Skeleton.ToLines(branches, branches.Max(b => b.Depth)));
+        var cards = Leaves.Cards(branches, settings);
+        _leafMesh = cards.Indices.Length == 0 ? null : new IndexedMesh(cards); // an empty buffer is not worth a GL object
         _treeDirty = false;
     }
 
