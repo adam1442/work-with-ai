@@ -1,46 +1,59 @@
-# HANDOFF.md — تحویل اجرای نهم (درس‌های ۲۱ تا ۲۳: CustomControl، DI، لاگ)
+# HANDOFF.md — تحویل اجرای دهم (درس‌های ۲۴ تا ۲۸: UV، تکسچر، Cutout، حالت‌های رندر، متریال) + رنگ‌آمیزی کد + GitHub Pages
 
 ## ⚠ اول این را بخوان
-1. **توکن گیت‌هاب این‌بار هم در متن چت آمد** (نهمین بار). **همین حالا در GitHub → Settings → Developer settings → Tokens آن را Revoke کن** و برای اجرای بعدی توکن در چت ننویس؛ بگو «از credential helper / متغیر محیطی استفاده کن».
-2. **اشتباه من (بار نهم):** `git clone` را با توکن داخل URL زدم (RULES §۲ ممنوع می‌کند). بلافاصله `git remote set-url origin https://github.com/adam1442/work-with-ai.git` زدم و `.git/config` را بررسی کردم (بدون توکن). push با `GIT_ASKPASS` (اسکریپت بیرون از مخزن، توکن از متغیر محیطی همان دستور) انجام شد. متن دستورها در لاگ این اجرا مانده، پس توکن باید باطل شود.
-3. اجرای بعد clone را **بدون توکن** بزن: `git clone https://github.com/adam1442/work-with-ai.git` (دستور کامل در درس ۵، قدم ۲).
+1. **توکن گیت‌هاب این‌بار هم در متن چت آمد** (دهمین بار). **همین حالا در GitHub → Settings → Developer settings → Tokens آن را Revoke کن** و توکن تازه را در چت ننویس؛ بگو «از credential helper / متغیر محیطی استفاده کن».
+2. **اشتباه من (بار دهم):** `git clone` را با توکن داخل URL زدم (RULES §۲ ممنوع می‌کند) و بعد از دیدن همین قاعده، بلافاصله `git remote set-url origin https://github.com/adam1442/work-with-ai.git` زدم و `.git/config` را بررسی کردم (بدون توکن). فراخوانی‌های API برای Pages و push هم توکن را فقط در متغیر محیطی همان دستور داشتند (`GIT_ASKPASS` برای push). متن آن دستورها در لاگ این اجرا مانده، پس توکن باید باطل شود.
+3. اجرای بعد clone را **بدون توکن** بزن: `git clone https://github.com/adam1442/work-with-ai.git`.
+
+## 🌐 دوره‌ی آنلاین (GitHub Pages)
+- نشانی: **https://adam1442.github.io/work-with-ai/** (در توضیحات مخزن [About → Website] و در `README.md` هم گذاشته شد).
+- با API رسمی GitHub فعال شد: منبع = شاخه‌ی `main`، پوشه‌ی ریشه، `build_type: legacy`؛ فایل `.nojekyll` اضافه شد. هر push روی `main` سایت را دوباره می‌سازد (چند دقیقه).
+- 🧪 **باز شدن واقعی صفحه را من ندیدم** (ساخت اول تازه شروع شده بود). اگر ۴۰۴ دیدی: Settings → Pages را نگاه کن.
 
 ## چه شد
 | مورد | وضعیت |
 |---|---|
-| وضعیت اولیه | clone شد؛ build ۰ خطا/۰ هشدار، ۸۸ تست سبز. کار نیمه‌تمام نبود. SDK: ابتدا `11.0.100-rc.3` (اشتباه من: `--quality preview`)، سپس `11.0.101` با `dotnet-install.sh --channel 11.0 --install-dir /tmp/dotnet2` |
-| درس ۲۱ — CustomControl | ۴ قدم، ۴ تعامل (`templateSim`، `dpSim`، دو حدس)، تمرین (`Snap`)، کوییز، ۵ منبع. `Controls/LabeledSlider.cs` (۵ DependencyProperty، Coercion)، `Themes/Generic.xaml`، `AssemblyInfo.cs` (ThemeInfo)، `TreeMaker.Core/ValueRange.cs`، ردیف‌های `TreePanel` با `LabeledSlider`. تست‌ها: `ValueRangeTests`، `ControlTemplateTests`، و `BindingPathTests` که `RelativeSource` را رد می‌کند (۹ تازه) |
-| درس ۲۲ — DI | ۴ قدم، ۴ تعامل (`diSim`، `diag22`، دو حدس)، تمرین (`EveryStrategyClass_IsRegistered`)، کوییز، ۴ منبع. `CompositionRoot` (Core)، `GrowthStrategies.AddGrowthStrategies`، `SceneViewModel(IEnumerable<IGrowthStrategy>)`، `App.OnStartup` بدون `StartupUri`، `MainWindow(SceneViewModel)`. `DependencyInjectionTests` + `TestHost` (۵ تازه؛ کل: ۱۰۲) |
-| درس ۲۳ — لاگ | ۴ قدم، ۳ تعامل (`logSim`، دو حدس)، تمرین (قالب در برابر درونیابی)، کوییز، ۴ منبع. `Growth/TreeBuilder.cs` (+`BuiltTree`) از `MainWindow.RebuildTree` بیرون کشیده شد، `[LoggerMessage]`، `AddLogging` در Core و `AddDebug` در `App`. `TreeBuilderTests` + `CapturingLogger` (۶ تازه؛ کل: ۱۰۸) |
-| snapshotها | `app/snapshots/lesson-20` (`TreePanel.xaml`، `BindingPathTests.cs`)، `lesson-21` (شش فایل پیش از DI)، `lesson-22` (چهار فایل پیش از لاگ)، هر کدام با README |
-| ابزار | `tools/smoke-site.cjs` شمار درس‌ها را از `index.html` می‌خواند (دیگر عدد ثابت ندارد)؛ `check-site.mjs` سبز؛ jsdom: بدون خطای JS |
-| تعداد درس این اجرا | **۳، کمتر از «۵ تا ۱۰» خواسته‌شده.** هر درس طبق RULES کد واقعی، تست، آزمون جهش و تمرینِ اجراشده دارد. درس ۲۴ (تکسچر) اندازه‌ی یک درس نیست: چیدمان رأس عوض می‌شود و بیش از ده فایل و تست و snapshot را لمس می‌کند (جزئیات در ROADMAP «اجرای ۹»). به‌جای شروع نیمه‌کاره، آن را برای اجرای بعد دو درس طراحی کردم |
+| وضعیت اولیه | clone شد؛ ۱۰۸ تست سبز، کار نیمه‌تمام نبود. SDK `11.0.101` با `dotnet-install.sh --channel 11.0` |
+| درس ۲۴ — UV | ۴ قدم، ۳ تعامل (`uvProbe`، `guess24a`، `seamSim`)، تمرین، کوییز. `MeshData.FloatsPerVertex = 8` (اول refactor با مقدار ۶، بعد ۸)، UV روی مکعب/برگ/استوانه، **حلقه‌ی درز** (`4s+4` رأس)، `IndexedMesh` با attribute ۲، «Show UV». ۱۱۳ تست |
+| درس ۲۵ — تکسچر | ۳ قدم، ۳ تعامل (`texSim`، `mipSim`، `guess25a`). `TextureData` و `ProceduralTextures.Bark` (شیارهای دورزننده، seed) در Core؛ `Texture2D` (mipmap، Repeat، `LinearMipmapLinear`)؛ sampler و تنه‌ی پوست‌دار. ۱۱۷ تست |
+| درس ۲۶ — Cutout | ۳ قدم، ۳ تعامل (`cutSim`، `guess26a`، `mipCut`). `ProceduralTextures.Leaf` (آلفا ۰/۲۵۵، رنگ شفاف‌ها سبز)، `uCutoff` و `discard`. ۱۲۱ تست |
+| درس ۲۷ — حالت‌های رندر | ۳ قدم، ۳ تعامل (`modeSim`، `guess27a`، `guess27b`). `RenderMode` جای `ShowUv` را گرفت؛ `uMode`؛ `PolygonMode` (با `TriangleFace` پس از هشدار CS0618). ۱۲۵ تست |
+| درس ۲۸ — متریال | ۳ قدم، ۲ تعامل (`matSim`، `guess28a`). `Material` (record)، `Materials`، `TextureKind`، `ForMode` با `with`؛ `DrawLit(material)`؛ دیکشنری بافت‌ها. ۱۳۰ تست |
+| رنگ‌آمیزی کد | تابع `highlight` در `index.html` (بدون کتابخانه): C#/GLSL، XAML/XML، ترمینال؛ پالت تیره و روشن با متغیر CSS؛ شماره‌ی خط (انتخاب‌نشدنی و کپی‌نشدنی)، برچسب زبان؛ دکمه‌ی «کپی» همان متن خام را کپی می‌کند. کدهای بلوک‌های «حدس بزن» هم رنگی شدند |
+| سایت | منوی بالا: درس‌های ۲۱ تا ۲۸ اضافه شد (از قبل فقط تا ۲۰ بود)؛ «۴۹ درس»؛ `ROAD` به‌روز |
+| snapshotها | `app/snapshots/lesson-23` تا `lesson-27` (فایل‌هایی که هر درس عوض کرد، به‌صورت `.txt`) با README |
+| آزمون جهش | ۶ جهش روی کد درس‌ها، هر کدام فقط تست مربوط را شکست (درز، UV مکعب، دور زدن ستون‌ها، `ForMode`، کد `Unlit`، آلفای نیمه‌شفاف). با کپی `.bak` و بازگردانی خودکار |
+| تمرین‌ها | هر پنج پاسخ روی کپی موقت اجرا شد (سبز؛ تمرین ۲۷ ابتدا دو تست و بعد یک تست شکست و در پایان سبز) |
+| تعداد درس این اجرا | **۵** (از «۵ تا ۱۰» کمترین). هر درس کد واقعی + تست + جهش + تمرین اجراشده دارد؛ کیفیت را به تعداد ترجیح دادم و چون وقت صرف رنگ‌آمیزی و Pages هم شد، از ۶ شروع نکردم |
 
 ## تصمیم‌ها و دلیل‌ها
-- **`LabeledSlider`: Step پیش‌فرض ۰٫۰۱ و snap همیشه روشن**، نه یک DP جدا برای «روان/پله‌ای». یک ویژگی کمتر، و اسلایدر عدد صحیح فقط `Step="1"` می‌گیرد. بها: عدد کنار اسلایدر با قالب `0.##` نوشته می‌شود (برای خطای اعشاری دودویی). ⚠ اجرا نشد.
-- **Coerce با قاعده‌ی خالص در Core (`ValueRange`)** به‌جای منطق داخل DP: تست‌پذیر روی لینوکس؛ `LabeledSlider` فقط چسب است. بازه‌ی وارونه = «حداقل برنده است» (تصمیم من، نه رفتار `RangeBase`).
-- **`Value` در قالب با `Binding … TemplatedParent, Mode=TwoWay`** و بقیه با `TemplateBinding` (مستندات: یک‌طرفه). `BindingPathTests` را عوض کردم نه `Generic.xaml` را بایند ساختگی کنم.
-- **DI: ریشه‌ی ترکیب در Core (`CompositionRoot`) و `MainWindow` فقط در `App` ثبت می‌شود.** `ValidateOnBuild` + `ValidateScopes` روشن؛ تست‌ها از همان container استفاده می‌کنند. **صادقانه در درس:** «افزودن شکل» از «یک خط در `GrowthStrategies`» به «یک خط در `AddGrowthStrategies`» تغییر کرد؛ حذف نشد. (قبلاً در درس ۱۹ نوشته بودم DI آن را برمی‌دارد؛ آن جمله اصلاح شد.)
-- **شکل‌ها Transient، ViewModel Singleton** (توصیه‌ی مستندات: Singleton فقط برای حالت‌دار). ViewModel یک‌بار فهرست را می‌گیرد، پس Transientها عملاً «اسیر» می‌شوند؛ چون بی‌حالت‌اند ضرری ندارد (در درس ذکر شد).
-- **`TreeBuilder` در Core با `ILogger<TreeBuilder>`** و خروجی `float[]` + `MeshData`. درخت خالی دیگر `InvalidOperationException` نمی‌دهد (قبلاً `Max` روی لیست خالی): Warning و درخت خالی (تست دارد).
-- **لاگ: قالب نام‌دار و `[LoggerMessage]`**، یک خط در هر بازسازی (نه برای هر شاخه). مقصد و حداقل سطح در `App` (`AddDebug`، `Debug`).
-- **`ValidateOnBuild` ثبت‌های lambda را تحلیل نکرد** (روی لینوکس دیده شد) و در درس ثبت شد.
-- **باگ در کار خودم، حین اجرا:** آزمون جهش را با `git checkout` برگرداندم، ولی فایل untracked بود و جهش ماند؛ فوراً دیدم و دستی برگرداندم و فایل را بازبینی کردم. از آن به بعد کپی `.bak` گرفتم.
+- **اول refactor، بعد رفتار:** `FloatsPerVertex` ابتدا با مقدار ۶ وارد شد و تست‌ها سبز ماندند؛ بعد ۸. (در درس هم همین ترتیب آمد.) ۶ی «ایندکس هر کارت» (`/ 6` در `TreeBuilder`، `cards * 6` در تست) عمداً دست نخورد.
+- **درز استوانه = حلقه‌ی اضافه** (نه `fract` در شیدر). هزینه: دو رأس بیشتر، و تست‌های شمار رأس (`4s+4`) عوض شدند.
+- **عکس‌ها با کد ساخته می‌شوند** (`ProceduralTextures`) به‌جای PNG: تست‌پذیر روی لینوکس، بدون فایل، تکرارپذیر با seed. بارگذار فایل (WPF) در درس نیامد؛ ⚠ در ROADMAP یادداشت شد که ردیف‌ها باید وارونه‌شوند.
+- **`ShowUv` موقت بود و درس ۲۷ آن را با `RenderMode` عوض کرد** (در درس ۲۴ هم همین گفته شد). کد قدیمی در `snapshots/lesson-26`.
+- **`Material` ارجاع به بافت را با `TextureKind` (نام) می‌دهد نه `Texture2D`:** داده‌ی بی‌GL، قابل‌تست و قابل‌ذخیره.
+- **Wireframe + Cutout تعامل دارد:** در Wireframe آستانه صفر می‌شود (`Material.ForMode`)، وگرنه لبه‌ی کارت (آلفای ۰) discard می‌شود. این از منطق شیدر می‌آید، نه از مشاهده.
+- **رنگ‌آمیزی:** خودم نوشتم (بدون کتابخانه) تا سایت آفلاین و بدون build بماند (RULES §۴). محدودیت: ساده است (regex)، نه parser واقعی؛ مثلاً در C# هر `PascalCase` بدون `(` را «نوع» می‌داند مگر بعد از `.` (آن‌وقت «ویژگی»).
+- **Pages از شاخه، نه Actions:** هیچ فایل workflow نمی‌خواهد و با توکن بدون scope `workflow` هم می‌شود.
+
+## مشکلاتی که دیدم
+- `(uint)v.Count / MeshData.FloatsPerVertex` → `long` می‌شود و کامپایل نمی‌شود؛ باید `(uint)(v.Count / …)`.
+- `GL.PolygonMode(MaterialFace, …)` در OpenTK 4.9.4 منسوخ است (CS0618)؛ `TriangleFace`.
+- صفحه‌ی OpenGL Wiki با محافظ ربات بسته بود؛ فقط docs.gl استفاده شد.
+- ابزار `web_fetch` به بعضی صفحه‌های Khronos/docs.gl جواب نداد؛ با `curl` صفحه‌ها خوانده شد (Khronos Wiki با محافظ ربات بسته بود).
 
 ## تست‌نشده‌ها (مهم‌ترین اول)
-1. **اجرای WPF و OpenGL روی ویندوز** (از اجراهای قبل هم مانده). تازه‌ها: پیدا شدن `Generic.xaml` در زمان اجرا (`DefaultStyleKey` + `ThemeInfo`)؛ ظاهر `LabeledSlider`؛ snap با `Step=0.01`؛ ترتیب Coerce با Binding؛ باز شدن پنجره بدون `StartupUri`؛ خروجی `AddDebug` در Output؛ `ColoredMesh` با آرایه‌ی خالی (حالت «درخت خالی») ⚠.
-2. استایل ضمنی `TextBlock` داخل قالب تم‌سطح، و `BindsTwoWayByDefault` در مستندات باز نشد ⚠.
-3. اعداد طلایی (برگ، کاج) فقط روی لینوکس x64 (از قبل).
-4. **سایت** فقط با jsdom؛ **ظاهر واقعی دموها، RTL، تم روشن و موبایل دیده نشد.**
-5. فونت‌ها هنوز در `assets/fonts/` نیستند.
-6. پاسخ تمرین‌های ۲۱ تا ۲۳ روی کپی موقت اجرا شد؛ هیچ‌کدام در `/app` نیستند.
-7. صفحه‌های «Dependency injection in .NET»، «Logging providers»، «Compile-time logging source generation» و `BindsTwoWayByDefault` باز نشدند (در SOURCES علامت ⚠ دارند).
+1. **اجرای WPF و OpenGL روی ویندوز** (از همه‌ی اجراها): UV رنگی، پوست تنه، شکل برگ، ComboBox حالت‌ها، Wireframe، پیدا شدن `Generic.xaml` (از درس ۲۱) و همه‌ی موارد قبلی ⚠. تازه‌ها: `glTexImage2D` با `Rgba8` و داده‌ی `byte[]`، رفتار «بافت ناقص»، `GL.PolygonMode(TriangleFace…)` در core profile.
+2. **سایت فقط با jsdom (و Node برای highlighter)؛ ظاهر واقعی رنگ‌ها، تم روشن، RTL و موبایل دیده نشد.** مرورگر واقعی نداشتم.
+3. **صفحه‌ی Pages** (بالا).
+4. فونت‌ها هنوز در `assets/fonts/` نیستند (فونت سیستم).
+5. پاسخ تمرین‌های ۲۴ تا ۲۸ در `/app` نیستند.
+6. صفحه‌ی «with expression»، «glVertexAttribPointer»، مشخصات GLSL برای `discard` و alpha-to-coverage باز نشدند (در SOURCES با ⚠).
 
 ## چک‌لیست RULES §۱۱
-توکن در diff نیست (`git diff --cached | grep -i "ghp_"` ← فقط عبارت‌های grep خودِ درس ۵) · کد درس = `/app` (`node tools/check-site.mjs` سبز) · کدها ≤۱۵ خط (حداکثر ۱۳) · ادعاهای تأییدنشده ⚠ دارند · این فایل به‌روز است.
+توکن در diff نیست (`git diff --cached | grep -i "ghp_"` ← خالی) · کد درس = `/app` (`node tools/check-site.mjs` سبز) · کدها ≤۱۵ خط (حداکثر ۱۳) · ادعاهای تأییدنشده ⚠ دارند · این فایل به‌روز است.
 
-## درس بعدی: ۲۴ — UV و چیدمان رأس ۸عددی (نیمه‌ی اول «تکسچر»)
-- طرح: `MeshData.Vertices` از `x,y,z,nx,ny,nz` به `x,y,z,nx,ny,nz,u,v` برود. `Primitives.Cube` (هر وجه 0..1)، `Primitives.Cylinder` (u = زاویه/۲π، v = ارتفاع)، `Leaves.Cards` (کارت 0..1). `IndexedMesh`: `Stride = 8 * sizeof(float)` و `VertexAttribPointer(2, 2, …)`؛ `LitVertex` ورودی `aUv` و `out vUv`؛ `LitFragment` موقتاً UV را به‌صورت رنگ (r=u، g=v) نشان دهد تا UV دیده شود (هنوز تکسچر نیست). همه‌ی هندسه در Core و روی لینوکس قابل‌تست است.
-- ⚠ قبل از نوشتن: Khronos «Vertex Specification» و «Texture»؛ `Leaves` و `Cylinder` تست‌های طلایی و `* 6` / `/ 6` دارند: `grep -rn "\b6\b" app --include=*.cs` را بزن. snapshotهای درس‌های ۴، ۱۵، ۱۸ برای خط‌های قدیمی لازم می‌شوند (`check-site.mjs` نشان می‌دهد).
-- درس ۲۵ (بارگذاری تکسچر: `glTexImage2D`، mipmap، wrap/filter) و بعد Cutout. اگر پیشنهاد را نپذیرفتی، شماره‌ها را در ROADMAP به‌روز نکن؛ اگر پذیرفتی، شماره‌ی ۲۵ به بعد را یکی جلو ببر و `ROAD` در `index.html` را هم.
-- یادآوری: «کد درس = کد `/app`»؛ فایل تازه‌ی خالص در `TreeMaker.Core`؛ رنگ جدید XAML فقط با کلید تم در هر دو فایل؛ شکل رشد تازه = کلاس + یک خط در `AddGrowthStrategies`؛ هر `{TemplateBinding X}` = یک DP به نام `X`؛ هر سرویس بی‌حالت = Transient.
+## درس بعدی: ۲۹ — مدل گراف نود (فاز G، بدون UI)
+- `Node`، `Port`، `Edge` در `TreeMaker.Core` (فایل‌های خالص، تست روی لینوکس). مسئله‌ی طراحی: گراف را «تغییرناپذیر» بسازیم (مثل `Material`) یا قابل‌تغییر؟ چه کسی اتصال نامعتبر (نوع ناسازگار، چرخه) را رد می‌کند: سازنده‌ی `Edge` یا `Graph.Connect`؟ (درس ۳۰ ارزیابی و تشخیص چرخه است.)
+- از `Material` الگوی «داده‌ی خالص + تست قرارداد روی همه‌ی مقدارهای enum» را بیاور؛ از درس ۱۹ (Strategy) برای انواع نود.
+- شماره‌های بعدی در ROADMAP و `ROAD` یکی جلو رفته‌اند (گراف ۲۹–۳۳). یادآوری: «کد درس = کد `/app`»؛ هر فایل تازه‌ی خالص در Core؛ هر سرویس بی‌حالت = Transient؛ هر `{TemplateBinding X}` = یک DP به نام `X`؛ رأس = `MeshData.FloatsPerVertex`.
