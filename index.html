@@ -145,6 +145,7 @@ body.focus .hero-extra{display:none}
       <a href="#/lesson/2" data-r="lesson/2">درس ۲</a>
       <a href="#/lesson/3" data-r="lesson/3">درس ۳</a>
       <a href="#/lesson/4" data-r="lesson/4">درس ۴</a>
+      <a href="#/lesson/5" data-r="lesson/5">درس ۵</a>
     </nav>
     <span class="spacer"></span>
     <button class="btn pri" id="btnContinue" title="برو به آخرین جایی که بودی">▶ از اینجا ادامه بده</button>
@@ -1472,13 +1473,210 @@ public sealed class IndexedMesh : IDisposable
     ['Khronos: Vertex Specification (VAO و element array buffer؛ صفحه خطای 403 داد و باز نشد)', 'https://www.khronos.org/opengl/wiki/Vertex_Specification', 'warn'],
     ['«جهت پیش‌فرض وجه جلو در OpenGL پادساعت‌گرد است» (از حافظه؛ ما culling را روشن نکردیم و تست فقط یکی‌بودن جهت با نرمال را می‌سنجد)', 'https://www.khronos.org/opengl/wiki/Face_Culling', 'warn']
   ]
+},
+{
+  id: 5, title: 'Git برای این پروژه: commit کوچک، tag و branch', minutes: 22, safeAfter: 2,
+  hook: 'امروز کد برنامه عوض نمی‌شود. یک «تور ایمنی» می‌سازیم: هر درس یک عکس قابل‌برگشت دارد، آزمایش‌های ترسناک روی شاخه‌ی جدا انجام می‌شود و توکن هرگز وارد مخزن نمی‌شود. برای ذهنی که زود می‌پرد، تور ایمنی یعنی جرأت آزمایش. ویجت پایین را امتحان کن: <b>ویرایش ← add ← ویرایش ← commit</b>.',
+  hookWidget: 'gitAreas',
+  recap: 'درس ۴ را سه جمله‌ای مرور کن: ۱) <code>MeshData</code> فقط داده است، <code>IndexedMesh</code> آن را به GPU می‌برد و <code>MainWindow</code> تصمیم می‌گیرد کِی رسم شود (SRP). ۲) EBO یعنی آرایه‌ی ایندکس و <code>DrawElements</code>. ۳) نرمال برای نور است و مکعب ۲۴ رأس دارد. <details><summary>یادآوری کوتاه</summary>امروز هیچ فایلی در <code>/app</code> عوض نمی‌شود. پروژه همان است که در پایان درس ۴ build شد؛ ما فقط یاد می‌گیریم چطور از آن مراقبت کنیم.</details>',
+  steps: [
+    {
+      title: 'سه جا و یک commit کوچک', minutes: 6,
+      problem: 'فایلی را ویرایش کرده‌ای. کدام نسخه‌اش وارد تاریخچه می‌شود؟ بسیاری فکر می‌کنند <code>git add</code> یعنی «ذخیره». نه؛ add یعنی «این نسخه را برای commit بعدی کنار بگذار».',
+      options: [
+        'همیشه <code>git add -A</code> و یک commit بزرگ ← سریع است، ولی تاریخچه می‌شود «امروز یک چیزهایی کردم» و نمی‌شود فقط یک بخش را برگرداند.',
+        '<b>هر commit یک فکر:</b> با staging انتخاب می‌کنی چه چیزی برود و پیام می‌نویسی «چه و چرا». کمی کار بیشتر، برگشت‌پذیری خیلی بهتر.'
+      ],
+      choice: 'گزینه‌ی دوم. سه جا را بشناس: <b>working tree</b> (فایل‌های روی دیسک)، <b>staging</b> (چیزی که commit بعدی را می‌سازد) و <b>repository</b> (تاریخچه). یک قاعده‌ی ساده برای اندازه: اگر پیام commit بدون «و» نوشته نمی‌شود، احتمالاً دو commit است.',
+      code: [
+        { file: 'ترمینال', place: 'فقط اگر پوشه‌ات از zip آمده و پوشه‌ی <code>.git</code> ندارد', src: dd(`
+git init -b main
+git add -A
+git commit -m "init: TreeMaker after lesson 4"`),
+          why: 'zip فقط فایل‌ها را دارد، نه تاریخچه را. <code>init</code> مخزن خالی می‌سازد و <code>-b main</code> نام شاخه را تعیین می‌کند. اگر مخزن را clone کرده‌ای، این قدم را رد کن.' },
+        { file: 'ترمینال', place: 'ریشه‌ی مخزن، بعد از ویرایش یک فایل', src: dd(`
+git status
+git diff
+git add app/TreeMaker/Rendering/Transform.cs
+git diff --staged
+git commit -m "lesson-03: Transform.ToMatrix with S*R*T order"`),
+          why: '<code>status</code> می‌گوید چه عوض شده. <code>diff</code> تفاوت «دیسک» با «staging» را نشان می‌دهد و <code>diff --staged</code> تفاوت «staging» با «آخرین commit» را؛ یعنی دقیقاً همان چیزی که commit می‌گیرد. اول نگاه کن، بعد commit.' },
+        { file: 'ترمینال', place: 'وقتی در یک فایل دو فکر مخلوط شده', src: dd(`
+git add -p
+git restore --staged app/TreeMaker/MainWindow.xaml.cs
+git log --oneline -5`),
+          why: '<code>add -p</code> تکه‌تکه می‌پرسد کدام تغییر برود (<code>y</code> بله، <code>n</code> نه). <code>restore --staged</code> فایل را از staging برمی‌گرداند <b>بدون پاک‌کردن ویرایش‌هایت</b>. <code>log --oneline</code> تاریخچه را کوتاه نشان می‌دهد.' }
+      ],
+      see: '<code>git status</code> می‌گوید <code>nothing to commit, working tree clean</code> و <code>git log --oneline</code> در بالاترین خط پیام تو را دارد.',
+      errors: [
+        '<code>nothing added to commit but untracked files present</code> ← فایل تازه هنوز track نشده؛ اول <code>git add &lt;file&gt;</code>.',
+        'بعد از add دوباره ویرایش کردی و فایل هم در «Changes to be committed» است هم در «Changes not staged» ← طبیعی است؛ commit فقط نسخه‌ی add‌شده را می‌گیرد (ویجت بالا و حدس زیر).',
+        '<code>fatal: not a git repository</code> ← در پوشه‌ی اشتباه هستی یا هنوز <code>git init</code> نزده‌ای.'
+      ],
+      widgets: ['guess5a']
+    },
+    {
+      title: 'توکن هرگز در مخزن', minutes: 6,
+      problem: 'یک فایل <code>.env</code>، یک یادداشت یا یک توکن می‌تواند ناخواسته commit شود. بعد از push در تاریخچه می‌ماند؛ حذف فایل در commit بعدی آن را از تاریخچه پاک نمی‌کند.',
+      options: [
+        'به حافظه و دقت خودم تکیه کنم ← برای ذهنی که زود می‌پرد، همین قدم است که یک روز فراموش می‌شود.',
+        '<b>سیستم بسازم:</b> <code>.gitignore</code> برای فایل‌های رازدار، یک بررسی ثابت قبل از هر commit، و توکن فقط در جایی که خارج از مخزن است (credential helper یا متغیر محیطی).'
+      ],
+      choice: 'گزینه‌ی دوم: ایمنی را به عادت و ابزار بسپار، نه به حافظه. توجه: <code>.gitignore</code> فقط فایل‌های <b>track‌نشده</b> را کنار می‌گذارد و جای یک بررسی نهایی را نمی‌گیرد.',
+      code: [
+        { file: '.gitignore', place: 'ریشه‌ی مخزن (همین حالا در مخزن هست؛ نیمه‌ی دوم فایل)', src: dd(`
+# Never commit secrets: tokens, keys, .env files
+.env
+*.pem
+*.token
+TestResults/`),
+          why: 'هر الگو یک نوع فایل را نادیده می‌گیرد. <code>bin/</code> و <code>obj/</code> (خروجی build) در نیمه‌ی اول همین فایل‌اند.' },
+        { file: 'ترمینال', place: 'قبل از هر commit', src: dd(`
+git add -A
+git diff --cached | grep -i "ghp_\\|token"`),
+          why: '<code>--cached</code> یعنی «آنچه در staging است». اگر <code>grep</code> خطی چاپ کرد، خطر است. <b>سکوت یعنی چیزی با این الگو پیدا نشد</b>، نه اینکه همه‌چیز قطعاً امن است. فقط خط‌های تغییر‌یافته را می‌بیند.' },
+        { file: 'ترمینال', place: 'ویندوز با Git for Windows', src: dd(`
+git config --global credential.helper manager
+git remote -v`),
+          why: 'Git Credential Manager یک‌بار از تو ورود می‌خواهد (مرورگر) و توکن را در ذخیره‌گاه امن سیستم‌عامل نگه می‌دارد، نه در فایل پروژه. <code>remote -v</code> باید آدرس <b>بدون توکن</b> را نشان دهد.' },
+        { file: 'ترمینال', place: 'برای اسکریپت‌ها و اجراهای خودکار (Git Bash / لینوکس)', src: dd(`
+printf '#!/bin/sh\\ncase "$1" in Username*) echo "$GH_USER";; *) echo "$GH_TOKEN";; esac\\n' > ~/askpass.sh
+chmod +x ~/askpass.sh
+read -rs GH_TOKEN && export GH_TOKEN
+GH_USER=me GIT_ASKPASS=~/askpass.sh git push`),
+          why: 'طبق مستندات Git، اگر <code>GIT_ASKPASS</code> تنظیم باشد، Git آن برنامه را با یک پرسش صدا می‌زند و جواب را از خروجی‌اش می‌خواند. <code>read -rs</code> توکن را بدون نمایش می‌گیرد؛ نه در فایل می‌ماند نه در آدرس.' }
+      ],
+      see: '<code>git remote -v</code> فقط <code>https://github.com/...</code> نشان می‌دهد و <code>grep</code> هیچ خطی چاپ نمی‌کند. این <b>نقطه‌ی توقف امن</b> است.',
+      errors: [
+        'فایل <code>.env</code> را در <code>.gitignore</code> گذاشتی ولی هنوز در <code>git status</code> می‌آید ← قبلاً track شده بود. <code>git rm --cached .env</code> و commit (فایل روی دیسک می‌ماند).',
+        '<code>git remote -v</code> توکن را در آدرس نشان می‌دهد ← <code>git remote set-url origin https://github.com/OWNER/REPO.git</code> و توکن را باطل (revoke) کن.',
+        'توکن یک‌بار push شد ← حذف فایل کافی نیست. توکن را همان لحظه در GitHub باطل و تازه بساز.'
+      ],
+      safe: true,
+      widgets: ['guess5b']
+    },
+    {
+      title: 'tag: برچسب پایان هر درس', minutes: 5,
+      problem: 'می‌خواهی بعد از دو هفته به «پایان درس ۴» برگردی. شماره‌ی commit را از کجا می‌دانی؟',
+      options: [
+        'hash را در یک یادداشت بنویسم ← فراموش می‌شود و با کپی خراب می‌شود.',
+        'tag سبک (<code>git tag name</code>) ← فقط اشاره‌گر است.',
+        '<b>tag توضیح‌دار (annotated)</b> ← نام، تاریخ و پیام دارد و Pro Git هم همین را توصیه می‌کند.'
+      ],
+      choice: 'گزینه‌ی سوم، با الگوی ثابت <code>lesson-N-done</code>. tag مثل شاخه‌ای است که هرگز جلو نمی‌رود: فقط یک commit را نام‌گذاری می‌کند.',
+      code: [
+        { file: 'ترمینال', place: 'روی commit فعلی، یا با hash روی commit قدیمی‌تر', src: dd(`
+git tag -a lesson-4-done -m "End of lesson 4: IndexedMesh and a simple light"
+git tag -l "lesson-*"
+git log --oneline
+git tag -a lesson-3-done -m "End of lesson 3" a1b2c3d`),
+          why: '<code>-a</code> یعنی توضیح‌دار و <code>-m</code> پیامش. خط آخر «tag بعداً» است: <code>a1b2c3d</code> هفت حرف اول hash از <code>log</code> است (نمونه).' },
+        { file: 'ترمینال', place: 'فرستادن و دیدن یک tag', src: dd(`
+git push origin lesson-4-done
+git switch --detach lesson-4-done
+git status
+git switch -`),
+          why: '<code>push</code> به‌طور پیش‌فرض tag نمی‌فرستد؛ باید نامش را بدهی. <code>--detach</code> فقط برای <b>نگاه‌کردن</b> است. <code>switch -</code> به جای قبلی برمی‌گرداند.' }
+      ],
+      see: '<code>git status</code> در حالت نگاه‌کردن می‌گوید <code>HEAD detached at lesson-4-done</code>؛ بعد از <code>switch -</code> دوباره روی <code>main</code> هستی.',
+      errors: [
+        '<code>fatal: tag \'lesson-4-done\' already exists</code> ← tag جابه‌جا نمی‌شود. اگر اشتباهی ساختی: <code>git tag -d lesson-4-done</code> و دوباره بساز.',
+        'tag در GitHub دیده نمی‌شود ← <code>git push</code> ساده tag نمی‌فرستد؛ <code>git push origin lesson-4-done</code>.',
+        'در حالت detached commit زدی و بعد جایی رفتی ← commit به هیچ شاخه‌ای تعلق ندارد. قبل از رفتن: <code>git switch -c rescue</code>.'
+      ],
+      widgets: ['guess5c']
+    },
+    {
+      title: 'branch: آزمایش بدون ترس', minutes: 5,
+      problem: 'می‌خواهی ببینی <code>Transform</code> با کواترنیون بهتر است یا نه (ROADMAP برای درس‌های باد/شاخه این را نگه داشته). ولی نمی‌خواهی <code>main</code> که build می‌شود خراب شود.',
+      options: [
+        'کپی‌کردن پوشه‌ی پروژه ← سنگین و درهم.',
+        'کد قدیمی را comment کنم ← شلوغ و بدون برگشت تمیز.',
+        '<b>یک شاخه‌ی آزمایشی</b> ← طبق Pro Git شاخه فقط یک اشاره‌گر سبک به یک commit است؛ ساختنش آنی است.'
+      ],
+      choice: 'گزینه‌ی سوم. اسم شاخه را از جنس کار بگذار: <code>experiment/…</code>. اگر خوب شد، merge می‌کنی؛ اگر نشد، دور می‌اندازی و <code>main</code> دست‌نخورده می‌ماند.',
+      code: [
+        { file: 'ترمینال', place: 'شروع آزمایش', src: dd(`
+git switch -c experiment/quaternion
+git add -A
+git commit -m "try: quaternion yaw in Transform"
+git switch main`),
+          why: '<code>switch -c</code> شاخه را می‌سازد و همان لحظه به آن می‌رود. بعد از commit به <code>main</code> برمی‌گردیم؛ فایل‌های دیسک همان لحظه به حالت <code>main</code> برمی‌گردند.' },
+        { file: 'ترمینال', place: 'اگر آزمایش خوب بود', src: dd(`
+git log --oneline --graph --all
+git merge experiment/quaternion
+git branch -d experiment/quaternion`),
+          why: '<code>--graph --all</code> همه‌ی شاخه‌ها را نقاشی می‌کند. <code>merge</code> کار را به <code>main</code> می‌آورد و <code>-d</code> نام شاخه را (نه commitها را) پاک می‌کند.' },
+        { file: 'ترمینال', place: 'اگر آزمایش خوب نبود', src: dd(`
+git branch -d experiment/quaternion
+git branch -D experiment/quaternion`),
+          why: 'خط اول امن است و اگر کار merge‌نشده باشد <b>امتناع می‌کند</b>. خط دوم زور می‌زند: فقط وقتی مطمئنی می‌خواهی دورش بریزی.' }
+      ],
+      see: 'بعد از merge، اگر <code>main</code> در این فاصله جلو نرفته بود، <code>Fast-forward</code> می‌بینی (commit اضافه نمی‌شود). اگر هر دو جلو رفته بودند، <code>Merge made by the \'ort\' strategy</code> و یک commit ادغام. این <b>نقطه‌ی توقف امن</b> است.',
+      errors: [
+        '<code>error: The branch \'…\' is not fully merged.</code> ← در آن شاخه کاری هست که جای دیگر نیست. merge کن، یا مطمئنی؟ <code>-D</code>.',
+        '<code>error: You have local changes to \'…\'; not switching branches.</code> ← ویرایش‌هایت با شاخه‌ی مقصد تداخل دارند؛ اول commit کن (یا ویرایش را برگردان).',
+        'بعد از <code>switch main</code> کدی که نوشتی «گم شد» ← گم نشده؛ روی شاخه‌ی آزمایشی است. <code>git switch experiment/quaternion</code>.'
+      ],
+      safe: true,
+      widgets: ['order5']
+    }
+  ],
+  exercise: {
+    title: 'تمرین: tag و شاخه‌ی Plane',
+    task: 'تمرین درس ۴ (متد <code>Primitives.Plane</code>) را در یک شاخه‌ی آزمایشی انجام بده: اول روی commit فعلی tag <code>lesson-4-done</code> بزن، بعد شاخه‌ی <code>experiment/plane</code> بساز، <code>Plane</code> را بنویس، قبل از commit تغییر staging را ببین و توکن را جست‌وجو کن، بعد به <code>main</code> برگرد و merge کن.',
+    hints: [
+      'tag توضیح‌دار: <code>git tag -a lesson-4-done -m "..."</code>. اگر قبلاً ساخته بودی، خطای «already exists» عادی است.',
+      'شاخه: <code>git switch -c experiment/plane</code>. بعد فایل <code>Primitives.cs</code> را ویرایش کن (متد <code>Plane</code> از تمرین درس ۴).',
+      'قبل از commit: <code>git add</code> برای همان یک فایل، <code>git diff --staged</code> و <code>git diff --cached | grep -i "ghp_\\|token"</code>.',
+      'برگشت: <code>git switch main</code>، بعد <code>git merge experiment/plane</code>، و در آخر <code>git branch -d experiment/plane</code>.'
+    ],
+    answerFile: 'ترمینال',
+    answer: dd(`
+git tag -a lesson-4-done -m "End of lesson 4"
+git switch -c experiment/plane
+# ... write Primitives.Plane, then:
+git add app/TreeMaker/Rendering/Primitives.cs
+git diff --staged
+git diff --cached | grep -i "ghp_\\|token"
+git commit -m "try: Primitives.Plane"
+git switch main
+git merge experiment/plane
+git branch -d experiment/plane
+git tag -l "lesson-*"`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست. همین توالی (با فایلی دیگر) روی یک مخزن موقت واقعاً اجرا شد: merge با <code>Fast-forward</code> انجام شد و <code>-d</code> بدون خطا پاک کرد.'
+  },
+  quiz: [
+    { q: 'فایلی را ویرایش و <code>git add</code> کردی، بعد دوباره ویرایشش کردی و <code>git commit -m x</code> (بدون <code>-a</code>) زدی. چه چیزی ثبت می‌شود؟', o: ['نسخه‌ای که add کرده بودی', 'آخرین نسخه‌ی روی دیسک', 'commit خطا می‌دهد'], a: 0, e: 'commit از staging ساخته می‌شود. ویرایش دوم روی دیسک می‌ماند و در <code>git status</code> زیر «Changes not staged» دیده می‌شود. (این را روی مخزن موقت اجرا کردیم.)' },
+    { q: 'چرا توکن را داخل آدرس remote (<code>https://user:TOKEN@github.com/…</code>) نمی‌گذاریم؟', o: ['چون آدرس در <code>.git/config</code> به‌صورت متن ساده می‌ماند و با <code>git remote -v</code> یا کپی‌کردن پوشه لو می‌رود', 'چون GitHub آدرس‌های طولانی را رد می‌کند', 'چون push را کند می‌کند'], a: 0, e: 'آدرس remote در تنظیمات مخزن ذخیره می‌شود. تست کردیم: <code>git config --get remote.origin.url</code> همان رشته را با توکن (ساختگی) برگرداند.' },
+    { q: 'تفاوت <code>git branch -d</code> و <code>-D</code> چیست؟', o: ['<code>-d</code> اگر شاخه merge نشده باشد امتناع می‌کند؛ <code>-D</code> به هر حال پاک می‌کند', '<code>-d</code> فقط شاخه‌ی محلی و <code>-D</code> شاخه‌ی GitHub را پاک می‌کند', 'هیچ تفاوتی ندارند'], a: 0, e: 'پیام واقعی: «The branch … is not fully merged. If you are sure you want to delete it, run git branch -D …». پیام <code>Deleted branch … (was 57a2bc0)</code> hash آخرین commit را می‌دهد؛ پس اگر اشتباه کردی، می‌شود با <code>git switch -c name hash</code> شاخه را برگرداند.' }
+  ],
+  summary: [
+    '<b>سه جا:</b> working tree ← (<code>add</code>) ← staging ← (<code>commit</code>) ← repository. commit فقط staging را می‌گیرد.',
+    '<b>commit کوچک:</b> یک فکر، یک پیام «چه و چرا». قبل از آن <code>diff --staged</code>.',
+    '<b>توکن هرگز در مخزن:</b> <code>.gitignore</code> + بررسی <code>grep</code> + credential helper یا <code>GIT_ASKPASS</code>. لو رفت؟ فوراً revoke.',
+    '<b>tag</b> = نام ثابت برای یک commit (<code>lesson-N-done</code>)؛ <b>branch</b> = مسیر آزمایشی که جلو می‌رود. <code>push</code> ساده tag نمی‌فرستد.'
+  ],
+  next: 'درس ۶: چرا MVVM؟ (شروع فاز B). اولین ViewModel با <code>ObservableObject</code> از CommunityToolkit.Mvvm. قبل از آن، با شاخه‌ی <code>experiment/…</code> یک ایده‌ات را امتحان کن 🙂',
+  commit: 'lesson-05: git workflow (small commits, tags, branches, no tokens)',
+  tag: 'lesson-5-done',
+  verify: [['ok', '✅ همه‌ی دستورهای این درس روی یک مخزن موقت واقعاً اجرا شد (Git 2.39.5) و خروجی‌ها با متن درس چک شد'], ['ok', '✅ build و ۱۵ تست درس‌های قبل روی لینوکس (SDK 11.0.101) هنوز سبز است (کد /app این درس عوض نشد)'], ['warn', '🧪 Git Credential Manager روی ویندوز و <code>GIT_ASKPASS</code> روی Windows (PowerShell) اجرا نشد؛ فقط مستندات و اسکریپت لینوکسی']],
+  sources: [
+    ['Pro Git: Tagging (tag توضیح‌دار، tag بعداً، push نکردن پیش‌فرض tag، detached HEAD)', 'https://git-scm.com/book/en/v2/Git-Basics-Tagging', 'ok'],
+    ['Pro Git: Branches in a Nutshell (شاخه = اشاره‌گر سبک، git switch، log --graph --all)', 'https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell', 'ok'],
+    ['git-switch (switch -c، --detach، switch -، خطای local changes)', 'https://git-scm.com/docs/git-switch', 'ok'],
+    ['gitcredentials (ترتیب GIT_ASKPASS، credential.helper، helperهای امن)', 'https://git-scm.com/docs/gitcredentials', 'ok'],
+    ['Git Credential Manager: تنظیم <code>credential.helper manager</code>', 'https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/configuration.md', 'ok'],
+    ['Pro Git: Recording Changes و git-restore (add، diff --staged، restore --staged، add -p؛ صفحه‌ها باز نشد؛ رفتار با اجرای واقعی Git 2.39.5 تأیید شد)', 'https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes', 'warn'],
+    ['«حذف فایل در commit بعدی توکن را از تاریخچه پاک نمی‌کند» (منطق عمومی Git؛ مستند رسمی GitHub برای پاک‌سازی باز نشد)', 'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository', 'warn']
+  ]
 }
 
 ];
 
 /* ---------- roadmap (short mirror of ROADMAP.md) ---------- */
 const ROAD = [
-  ['A — پنجره، OpenGL و ریاضیات', ['۱ پنجره و اولین مثلث|1', '۲ دوربین مداری و MVP|2', '۳ ماتریس Model + تست واحد|3', '۴ مش با ایندکس، نرمال، نور|4', '۵ Git برای پروژه']],
+  ['A — پنجره، OpenGL و ریاضیات', ['۱ پنجره و اولین مثلث|1', '۲ دوربین مداری و MVP|2', '۳ ماتریس Model + تست واحد|3', '۴ مش با ایندکس، نرمال، نور|4', '۵ Git برای پروژه|5']],
   ['B — MVVM و WPF', ['۶ ObservableObject', '۷ Binding + شبیه‌ساز', '۸ Command', '۹ Converter', '۱۰ ObservableProperty و field (جدید C# 14)', '۱۱ اتصال VM به صحنه']],
   ['C — Style و تم', ['۱۲ Style و Trigger', '۱۳ ResourceDictionary', '۱۴ تم روشن/تیره']],
   ['D — تولید تنه و شاخه', ['۱۵ تنه', '۱۶ شاخه‌ی بازگشتی', '۱۷ seed و تکرارپذیری', '۱۸ برگ', '۱۹ Strategy برای رشد']],
@@ -1822,6 +2020,47 @@ W.diag4 = () => diagramWidget('نمودار پایان درس ۴ (SRP: «چه» 
   { name: 'MainWindow', kind: 'View (تصمیم «کِی»)', file: 'MainWindow.xaml.cs', role: 'هر فریم تصمیم می‌گیرد چه چیزی با کدام شیدر و ماتریس رسم شود.', not: 'چیدمان VBO/EBO و فرمول نور را نمی‌داند.', uses: ['IndexedMesh', 'Primitives', 'ShaderProgram', 'Transform'] }
 ]);
 
+/* ===== lesson 5 widgets (added in the lesson 5 run) ===== */
+
+/* L5 hook: the three places of git. v = file on disk, i = staging, h = last commit (letters = versions). */
+W.gitAreas = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 سه جای git: دیسک، staging، تاریخچه'),
+    h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'یک فایل (<code>Transform.cs</code>) و سه جا برای نسخه‌هایش. امتحان کن: <b>ویرایش ← add ← ویرایش دوباره ← commit</b> و ببین کدام نسخه وارد تاریخچه شد. اشتباه‌کردن اینجا هیچ هزینه‌ای ندارد.' }));
+  const st = { v: 0, i: 0, h: 0, log: ['A'] };
+  const L = n => String.fromCharCode(65 + n);
+  const cell = (title, sub) => { const o = h('b', { style: 'font-size:1.5rem' }); return { o, el: h('div', { style: 'flex:1;min-width:110px;text-align:center;padding:8px;border:2px solid var(--line);border-radius:12px;background:var(--panel)' }, h('small', { class: 'muted' }, title), h('div', null, o), h('small', { class: 'muted' }, sub)) }; };
+  const cw = cell('دیسک (working tree)', 'ویرایش اینجا'), ci = cell('staging', 'commit بعدی از اینجا'), ch = cell('تاریخچه (آخرین commit)', 'ثبت‌شده');
+  const row = h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0' }, cw.el, ci.el, ch.el);
+  const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const fb = h('div', { class: 'fb', 'aria-live': 'polite' }, 'با «ویرایش» شروع کن.');
+  function paint(msg) {
+    cw.o.textContent = L(st.v); ci.o.textContent = L(st.i); ch.o.textContent = L(st.h);
+    const staged = st.i !== st.h, unstaged = st.v !== st.i;
+    let s = 'On branch main\n';
+    if (staged) s += 'Changes to be committed:\n  (use "git restore --staged <file>..." to unstage)\n\tmodified:   Transform.cs\n\n';
+    if (unstaged) s += 'Changes not staged for commit:\n  (use "git add <file>..." to update what will be committed)\n\tmodified:   Transform.cs\n';
+    if (!staged && !unstaged) s += 'nothing to commit, working tree clean';
+    out.textContent = '$ git status\n' + s.trimEnd() + '\n\n$ git log --oneline\n' + st.log.map(x => 'commit with version ' + x).reverse().join('\n');
+    if (msg) fb.innerHTML = msg;
+  }
+  const btn = (label, fn) => h('button', { class: 'btn', type: 'button', onclick: fn }, label);
+  const bar = h('div', { class: 'row', style: 'flex-wrap:wrap' },
+    btn('✏️ ویرایش فایل', () => { if (st.v >= 20) return; st.v++; paint('فقط <b>دیسک</b> عوض شد. نه staging خبر دارد نه تاریخچه.'); }),
+    btn('git add', () => { if (st.i === st.v) { paint('چیزی برای add نبود: staging همین حالا همان نسخه‌ی دیسک است.'); return; } st.i = st.v; paint(`نسخه‌ی <b>${L(st.v)}</b> وارد staging شد. add یعنی «عکس از همین لحظه».`); }),
+    btn('git commit', () => { if (st.i === st.h) { paint('<b>چیزی در staging نیست</b>؛ commit چیزی ثبت نمی‌کند، حتی اگر دیسک ویرایش شده باشد.'); return; } st.h = st.i; st.log.push(L(st.h)); paint(`نسخه‌ی <b>${L(st.h)}</b> ثبت شد.` + (st.v !== st.i ? ` ولی روی دیسک نسخه‌ی <b>${L(st.v)}</b> است که هنوز ثبت نشده؛ دوباره add کن.` : '')); }),
+    btn('git restore --staged', () => { if (st.i === st.h) { paint('در staging چیزی نبود که برگردد.'); return; } st.i = st.h; paint('staging به آخرین commit برگشت؛ <b>ویرایش‌هایت روی دیسک سالم ماند</b>.'); }),
+    btn('از نو', () => { st.v = st.i = st.h = 0; st.log = ['A']; paint('از نو.'); }));
+  box.append(row, bar, out, fb); paint(); return box;
+};
+
+W.guess5a = () => guessWidget('خروجی را حدس بزن', '# file is version A in the last commit\n# edit -> B,  git add file,  edit -> C\ngit commit -m "x"', 'کدام نسخه وارد تاریخچه می‌شود؟', ['B (نسخه‌ای که add شد)', 'C (آخرین نسخه‌ی روی دیسک)', 'commit خطا می‌دهد'], 0, 'commit از staging ساخته می‌شود. نسخه‌ی C روی دیسک می‌ماند و در <code>git status</code> زیر «Changes not staged for commit» می‌آید. این را روی مخزن موقت اجرا کردیم؛ با ویجت بالا هم امتحانش کن.');
+W.guess5b = () => guessWidget('خروجی را حدس بزن', 'git add -A\ngit diff --cached | grep -i "ghp_\\|token"\n# the terminal prints nothing', 'سکوت یعنی چه؟', ['در خط‌های تغییریافته‌ی staging این دو الگو پیدا نشد؛ ولی رازی با شکل دیگر را نمی‌بیند', 'commit قطعاً امن است', 'grep خراب شده است'], 0, '<code>grep</code> وقتی چیزی پیدا نکند چیزی چاپ نمی‌کند (با کد خروج ۱). پس این بررسی «شبکه‌ی ایمنی» است نه «تضمین»؛ برای همین <code>.gitignore</code> و credential helper هم لازم‌اند.');
+W.guess5c = () => guessWidget('خروجی را حدس بزن', 'git switch --detach lesson-4-done\n# ...edit a file...\ngit commit -am "quick fix"\ngit switch main', 'commit «quick fix» چه می‌شود؟', ['به هیچ شاخه‌ای تعلق ندارد و فقط با hash پیدا می‌شود', 'tag به آن commit می‌رود', 'به main اضافه می‌شود'], 0, 'Pro Git: در detached HEAD، tag همان‌جا می‌ماند و commit جدید به هیچ شاخه‌ای تعلق ندارد، مگر با hash دقیق. اگر ارزش نگه‌داشتن دارد، همان لحظه <code>git switch -c نام</code> بزن (مستندات git-switch).');
+W.order5 = () => orderWidget('مرتب کن: یک آزمایش با شاخه', 'این شش دستور یک آزمایش کامل‌اند (آزمایش خوب شد و می‌خواهیم نگهش داریم). چند ترتیب معتبر هست؛ قاعده‌ها را رعایت کن.', [
+  { id: 'sw', t: 'git switch -c experiment/quaternion' }, { id: 'ad', t: 'git add -A' }, { id: 'cm', t: 'git commit -m "try: quaternion yaw"' },
+  { id: 'bk', t: 'git switch main' }, { id: 'mg', t: 'git merge experiment/quaternion' }, { id: 'dl', t: 'git branch -d experiment/quaternion' }
+], [['sw', 'ad', 'اول شاخه‌ی تازه، بعد کار روی آن؛ وگرنه تغییرها روی <code>main</code> می‌روند.'], ['ad', 'cm', '<code>add</code> قبل از <code>commit</code>: commit فقط staging را می‌گیرد.'], ['cm', 'bk', 'قبل از رفتن به main کارت را commit کن.'], ['bk', 'mg', 'merge روی شاخه‌ای انجام می‌شود که در آن هستی؛ ما می‌خواهیم داخل <code>main</code> ادغام کنیم.'], ['mg', 'dl', '<code>-d</code> تا merge نکرده‌ای امتناع می‌کند (not fully merged).']]);
+
 /* quiz */
 function quizView(L) {
   const sec = h('section', { class: 'sec', id: `L${L.id}-quiz` }, h('h2', null, '✅ کوییز ۳ سؤالی'));
@@ -1875,7 +2114,7 @@ function lessonView(L) {
   addSec(quizView(L));
   addSec(h('section', { id: `L${L.id}-sum` }, h('h2', null, '📝 خلاصه و قدم بعدی'), h('ul', { html: L.summary.map(x => `<li>${x}</li>`).join('') }),
     h('div', { class: 'block' }, h('h3', null, 'قدم بعدی'), h('div', { html: L.next })),
-    h('div', { class: 'block' }, h('h3', null, 'Commit پیشنهادی'), codeBlock({ file: 'ترمینال', place: 'ریشه‌ی مخزن', src: `git add -A\ngit commit -m "${L.commit}"\ngit tag ${L.tag}`, why: 'قبل از commit مطمئن شو توکن یا رمزی در تغییرات نیست: <code>git diff --cached</code>.' })),
+    h('div', { class: 'block' }, h('h3', null, 'Commit پیشنهادی'), codeBlock({ file: 'ترمینال', place: 'ریشه‌ی مخزن', src: `git add -A\ngit diff --cached | grep -i "ghp_\\|token"\ngit commit -m "${L.commit}"\ngit tag -a ${L.tag} -m "${L.commit}"`, why: 'خط دوم باید ساکت باشد (درس ۵): اگر چیزی چاپ کرد، قبل از commit ببینش. tag هم توضیح‌دار است.' })),
     h('div', { class: 'block' }, h('h3', null, 'منابع این درس'), h('ul', { class: 'sources' }, L.sources.map(([t, u, st]) => h('li', null, h('span', { class: 'tag ' + st }, st === 'ok' ? '✅ بررسی شد' : '⚠ تأییدنشده'), ' ', h('a', { href: u, target: '_blank', rel: 'noopener' }, t)))))));
   return root;
 }

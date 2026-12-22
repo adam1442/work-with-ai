@@ -11,12 +11,12 @@
 | 02 | دوربین مداری و ماتریس‌های Model/View/Projection | Refactor، DRY، کلاس بدون وابستگی به GL (قابل‌تست) | ✅ |
 | 03 | ماتریس Model: انتقال، چرخش، مقیاس و ترتیب ضرب | تست واحد اول (xUnit) برای OrbitCamera و Transform | ✅ |
 | 04 | مش با ایندکس (EBO)، نرمال و نور ساده | SRP: جداکردن Mesh از Renderer (MeshData / IndexedMesh / MainWindow) | ✅ |
-| 05 | Git برای این پروژه: commit کوچک، tag، branch | Git | 🔜 |
+| 05 | Git برای این پروژه: commit کوچک، tag، branch | Git (سه جا، `.gitignore`/توکن، tag، branch) | ✅ |
 
 ## فاز B — MVVM و WPF
 | # | درس | مفهوم‌های جانبی | وضعیت |
 |---|---|---|---|
-| 06 | چرا MVVM؟ اولین ViewModel با ObservableObject | جداسازی نگرانی‌ها | ⬜ |
+| 06 | چرا MVVM؟ اولین ViewModel با ObservableObject | جداسازی نگرانی‌ها | 🔜 |
 | 07 | Binding: Mode، UpdateSourceTrigger، DataContext + شبیه‌ساز | — | ⬜ |
 | 08 | Command: RelayCommand و CanExecute | الگوی Command | ⬜ |
 | 09 | Converter: IValueConverter | — | ⬜ |
@@ -108,6 +108,11 @@
 - پروژه‌ی `TreeMaker.Tests` فعلاً فایل‌های ریاضی خالص را با `<Compile Include ... Link>` لینک می‌کند (درس ۳). **قاعده‌ی بازبینی:** وقتی فایل‌های خالص به حدود ۵ رسیدند یا مدل گراف (درس ۲۸) آمد، آن‌ها را به کتابخانه‌ی `TreeMaker.Core` (`net11.0`) ببر. اکنون ۴ فایل لینک شده‌اند (OrbitCamera، Transform، MeshData، Primitives).
 - ماتریس نرمال (ترانهاده‌ی وارون) برای مقیاس غیریکنواخت در درس ۴ فقط نام برده شد؛ جای مناسب برای پیاده‌سازی: درس ۲۶ (حالت‌های رندر/نمایش نرمال‌ها) یا ۲۷ (متریال).
 - چرخش فقط حول Y است (`Transform.YawDegrees`). اگر درس‌های باد/شاخه (۱۶، ۳۸) چرخش آزاد خواستند، همان‌جا کواترنیون بیاور.
+
+## یادداشت‌های مسیر (اضافه‌شده در اجرای ۳)
+- درس ۵ کد `/app` را عوض نکرد؛ فقط tag پیشنهاد/ساخته شد. `lesson-4-done` روی commit `9816e6d` (کد پایان درس ۴) است. برای درس‌های ۱ تا ۳ tag ساخته نشد، چون تاریخچه‌ی مخزن آن‌ها را جدا نگه نمی‌دارد (snapshotها در `app/snapshots/` هستند).
+- قبل از درس ۶: README و NuGet رسمی `CommunityToolkit.Mvvm` (نسخه‌ی pin‌شده 8.4.2 در csproj) و صفحه‌ی Microsoft Learn «ObservableObject» را بخوان؛ `app/TreeMaker/TreeMaker.csproj` از قبل پکیج را دارد ولی هنوز در کد استفاده نشده.
+- مدل ادامه‌ی درس ۶: اولین ViewModel باید از `MainWindow.xaml.cs` فقط یک چیز بگیرد (مثلاً سرعت چرخش مکعب `20f` که الان ثابت داخل `DrawCube` است)، نه همه‌چیز.
 
 ## قاعده‌ی تغییر مسیر
 اگر یک درس از ۲۵ دقیقه بیشتر شد، دو درس شود (مثل «داکینگ خودمان ۱/۲») و شماره‌ها در این جدول به‌روز شوند.

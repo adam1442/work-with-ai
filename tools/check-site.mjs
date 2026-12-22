@@ -17,7 +17,7 @@ function walk(dir) {
     return e.isDirectory() ? (['bin', 'obj'].includes(e.name) ? [] : walk(p)) : [p];
   });
 }
-const files = walk('app').concat(['global.json']);
+const files = walk('app').concat(['global.json', '.gitignore']);
 const norm = s => s.replace(/\s+/g, ' ').trim();
 let problems = 0;
 const fail = m => { problems++; console.log('✗', m); };

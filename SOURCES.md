@@ -52,3 +52,16 @@
 - ⚠ Khronos Vertex Specification: خطای HTTP 403؛ ادعای «VAO وضعیت element array buffer را نگه می‌دارد» از آموزش OpenTK آمده نه Khronos.
 - ⚠ «وجه جلو در OpenGL به‌صورت پیش‌فرض پادساعت‌گرد است»: از حافظه. culling روشن نشد؛ تست فقط هم‌جهتی با نرمال ذخیره‌شده را می‌سنجد.
 - 🧪 شیدرهای `LitVertex/LitFragment` روی GPU کامپایل/اجرا نشدند (لینوکس بدون WPF/GL)؛ GLSL از روی آموزش OpenTK نوشته و هماهنگ با ضرب سطری ماتریس شد.
+
+## درس ۵ (Git؛ کد `/app` عوض نشد)
+- ✅ Pro Git — Tagging: tag سبک و توضیح‌دار (`-a -m`)، «توصیه می‌شود annotated باشد»، tag بعداً با hash، `git push` به‌طور پیش‌فرض tag نمی‌فرستد (`git push origin <tag>`)، `git tag -d`، detached HEAD و «commit جدید به هیچ شاخه‌ای تعلق ندارد». https://git-scm.com/book/en/v2/Git-Basics-Tagging
+- ✅ Pro Git — Branches in a Nutshell: «شاخه یک اشاره‌گر سبک و متحرک به یک commit است»، `git log --oneline --decorate --graph --all`، از Git 2.23 `git switch` / `git switch -c` / `git switch -`. https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell
+- ✅ git-switch: `-c`، `--detach`، `-` ، پیام `error: You have local changes to '…'; not switching branches.`، «برای نگه‌داشتن کار در detached: `git switch -c`». https://git-scm.com/docs/git-switch
+- ✅ gitcredentials: ترتیب درخواست رمز (`GIT_ASKPASS` ← `core.askPass` ← `SSH_ASKPASS` ← ترمینال)، «برنامه با پرسش صدا زده می‌شود و پاسخ از stdout خوانده می‌شود»، helperهای امن (libsecret، osxkeychain، wincred، Git Credential Manager). https://git-scm.com/docs/gitcredentials
+- ✅ Git Credential Manager — configuration: `git config --global credential.helper manager`. https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/configuration.md
+- ✅ اجرای واقعی روی مخزن موقت و یک clone از همین مخزن، با Git 2.39.5 (لینوکس): `status` پس از edit→add→edit (هر دو بخش Changes to be committed و not staged)، `diff` / `diff --staged` (هر کدام فقط نسخه‌ی خودش)، commit فقط نسخه‌ی staged را می‌گیرد، `restore --staged` ویرایش را نگه می‌دارد، `add -p`، `git init -b main`، `.gitignore` روی فایل از قبل track‌شده اثر ندارد و `git rm --cached` لازم است، `git tag -a` / «tag already exists»، `switch --detach` و `switch -`، `branch -d` روی شاخه‌ی merge‌نشده امتناع می‌کند و `-D` پاک می‌کند، merge با `Fast-forward` وقتی main جلو نرفته و `Merge made by the 'ort' strategy` وقتی هر دو جلو رفته‌اند، `git config --get remote.origin.url` توکن (ساختگی) داخل آدرس را عیناً برمی‌گرداند، `grep` بدون تطابق با کد خروج ۱.
+- ✅ اسکریپت `askpass.sh` درس: خروجی‌اش برای پرسش `Username…` مقدار `GH_USER` و برای پرسش دیگر `GH_TOKEN` است (آزموده شد). استفاده‌ی واقعی با GitHub در push همین اجرا انجام شد (نتیجه در HANDOFF).
+- ⚠ Pro Git — Recording Changes و صفحه‌ی git-restore: باز نشد. رفتار `add`/`diff`/`restore`/`add -p` فقط با اجرای واقعی تأیید شد.
+- ⚠ «حذف فایل در commit بعدی، توکن را از تاریخچه‌ی push‌شده پاک نمی‌کند»: منطق عمومی Git؛ صفحه‌ی GitHub Docs «Removing sensitive data from a repository» باز نشد (در درس با ⚠ آمده).
+- 🧪 Git Credential Manager روی ویندوز و `GIT_ASKPASS` روی PowerShell اجرا نشد.
+- ✅ SDK: `dotnet build` و ۱۵ تست با SDK 11.0.101 (لینوکس) روی `/app` بدون تغییر سبز ماند (۰ هشدار، ۰ خطا).
