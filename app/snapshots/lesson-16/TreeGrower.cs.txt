@@ -1,0 +1,35 @@
+using OpenTK.Mathematics;
+
+namespace TreeMaker.Growth;
+
+/// <summary>Grows a tree skeleton by recursion: a branch ends, and its children start where it ended. Added in lesson 16.</summary>
+public static class TreeGrower
+{
+    public static IReadOnlyList<Branch> Grow(GrowthSettings s)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(s.MaxDepth, 0);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(s.MaxDepth, 8); // Children^MaxDepth grows very fast
+        ArgumentOutOfRangeException.ThrowIfLessThan(s.Children, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(s.Children, 4);
+        var list = new List<Branch>();
+        Grow(list, s, Vector3.Zero, Vector3.UnitY, s.TrunkLength, 0);
+        return list;
+    }
+
+    private static void Grow(List<Branch> list, GrowthSettings s, Vector3 start, Vector3 dir, float length, int depth)
+    {
+        var end = start + dir * length;
+        list.Add(new Branch(start, end, depth));
+        if (depth >= s.MaxDepth) return; // base case: without it the recursion never stops
+        for (int k = 0; k < s.Children; k++)
+            Grow(list, s, end, Tilt(dir, s.SpreadDegrees, 360f * k / s.Children + 47f * depth), length * s.LengthFactor, depth + 1);
+    }
+
+    // Tilt dir away from itself by `spread` degrees, towards the side that is `around` degrees around dir.
+    private static Vector3 Tilt(Vector3 dir, float spread, float around)
+    {
+        var side = Vector3.Cross(dir, MathF.Abs(dir.Y) < 0.99f ? Vector3.UnitY : Vector3.UnitX).Normalized();
+        side = Vector3.Transform(side, Quaternion.FromAxisAngle(dir, MathHelper.DegreesToRadians(around)));
+        return Vector3.Transform(dir, Quaternion.FromAxisAngle(side, MathHelper.DegreesToRadians(spread))).Normalized();
+    }
+}

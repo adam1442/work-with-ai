@@ -25,6 +25,21 @@ public partial class SceneViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsDarkTheme { get; set; } = true; // the View swaps the theme dictionary and the GL clear colour
 
+    [ObservableProperty]
+    public partial int TrunkSegments { get; set; } = 12; // sides of the trunk; the View rebuilds the mesh when it changes
+
+    [ObservableProperty]
+    public partial int TreeDepth { get; set; } = 4; // generations of branches; the View rebuilds the skeleton
+
+    [ObservableProperty]
+    public partial double TreeSpread { get; set; } = 30; // degrees between a child and its parent
+
+    [ObservableProperty]
+    public partial int TreeSeed { get; set; } = 1; // the recipe number: the same seed always grows the same tree
+
+    [ObservableProperty]
+    public partial double TreeJitter { get; set; } = 0.3; // 0 = regular, 1 = wild
+
     public string PauseLabel => IsPaused ? "Resume cube" : "Pause cube";
 
     // Read-only and computed: no field, no setter, so [NotifyPropertyChangedFor] announces it.
@@ -37,4 +52,7 @@ public partial class SceneViewModel : ObservableObject
     private void Reset() => CubeSpeed = DefaultSpeed;
 
     private bool CanReset() => CubeSpeed != DefaultSpeed;
+
+    [RelayCommand]
+    private void NewSeed() => TreeSeed = Random.Shared.Next(1, 100_000); // picking a seed may be random; using it is not
 }

@@ -155,3 +155,29 @@
 ## ابزارهای سایت (اجرای ۶)
 - ✅ `node tools/check-site.mjs`: درس‌های ۱۲ تا ۱۴ سبز (هر خط کد در `/app` یا snapshot هست).
 - ✅ `tools/smoke-site.cjs` (jsdom): ۱۴ درس بدون خطای JS رندر می‌شوند (جز `scrollTo` که در jsdom نیست و در اسکریپت بی‌اثر شد)، ویجت‌های ۱۲ تا ۱۴ کلیک شدند؛ سه ویجت مرتب‌کردن ترتیب درست را (و ترتیب معکوس را رد) می‌پذیرند؛ `precSim`، `lookupSim`، `themeSim`، `decide12` منطقشان با ورودی‌های ساختگی بررسی شد. ظاهر واقعی، RTL، تم روشن و موبایل دیده نشد.
+
+## درس ۱۵ (استوانه، winding، بازسازی مش با پرچم کثیف)
+- ✅ docs.gl (Khronos man pages): `glDrawElements` (یکی از GL_UNSIGNED_BYTE/SHORT/INT، `indices` آفست در بافر)؛ `glDeleteBuffers` (بافرِ حذف‌شده دیگر محتوا ندارد؛ صفر و نام‌های ناموجود بی‌صدا نادیده گرفته می‌شوند)؛ `glFrontFace` (مقدار اولیه `GL_CCW`؛ حذف پشت مثلث‌ها با `GL_CULL_FACE`). https://docs.gl/gl4/glFrontFace
+- ✅ `ArgumentOutOfRangeException.ThrowIfLessThan<T>(T value, T other, string? paramName)` — Microsoft Learn (صفحه‌ی صفحه توضیح پارامتر را مبهم نوشته؛ رفتار در تست `Cylinder_RejectsFewerThanThreeSegments` تأیید شد).
+- ✅ اجرای واقعی (لینوکس، SDK 11.0.101): build ۰ هشدار، ۴۴ تست سبز (۳۵ + ۹). آزمون جهش: برعکس‌کردن مثلث درپوش بالا ← `triangle 9 faces inward`. پاسخ تمرین (مساحت سطح) اجرا شد.
+- ⚠ GLWpfControl README (خوانده شد): `Start` و `Render` توضیح داده شده‌اند؛ اینکه `Render` روی رشته‌ی UI می‌آید صریح نیست. کد `_trunkDirty` بدون قفل است و به این فرض تکیه دارد.
+- ⚠ `Slider.IsSnapToTickEnabled` با `TickFrequency=1` و بایند `double`←`int` از دانش عمومی؛ صفحه‌ی مستندات خوانده نشد (یک آدرس تست‌شده برای صفحه پیدا نشد) و روی ویندوز اجرا نشد.
+- 🧪 ظاهر استوانه و اسلایدر روی ویندوز دیده نشد.
+
+## درس ۱۶ (بازگشت، کواترنیون، اسکلت خطی)
+- ✅ `StackOverflowException` (Microsoft Learn، خوانده شد): با `try/catch` گرفته نمی‌شود و فرایند پایان می‌یابد؛ توصیه: شمارنده یا شرط توقف در بازگشت.
+- ✅ `OpenTK.Mathematics` 4.9.4: امضاهای `Quaternion.FromAxisAngle(Vector3, float)`، `Vector3.Transform(Vector3, Quaternion)`، `Vector3.Cross`، `Vector3.Lerp(Vector3, Vector3, float)`، `Vector3.Normalized()` از فایل XML بسته‌ی NuGet (`~/.nuget/packages/opentk.mathematics/4.9.4/lib/netstandard2.1/OpenTK.Mathematics.xml`) خوانده شد. واحد زاویه (رادیان) با تست زاویه تأیید شد (تست با `DegreesToRadians` سبز).
+- ✅ اجرای واقعی: ۵۷ تست سبز. آزمون جهش: `depth >= MaxDepth` ← `depth >` ⇒ تست شمارش شکست خورد (`Expected: 40, Actual: 121` و …). پاسخ تمرین (Spread=0) اجرا شد.
+- ⚠ ضخامت خط (`GL.LineWidth` > ۱ در پروفایل Core) بررسی نشد؛ درس به آن تکیه نمی‌کند. L-system فقط نام برده شد.
+- 🧪 ظاهر اسکلت و اسلایدرهای عدد صحیح روی ویندوز دیده نشد.
+
+## درس ۱۷ (seed، SplitMix64، تست طلایی)
+- ✅ `Random` — Microsoft Learn (خوانده شد): «If the same seed is used for separate Random objects, they will generate the same series»؛ **Notes to Callers:** پیاده‌سازی بین نسخه‌های اصلی .NET تضمین ثابت‌ماندن ندارد؛ `Random.Shared` thread-safe است؛ برای رمزنگاری `RandomNumberGenerator`.
+- ✅ `splitmix64.c` (Vigna، خوانده شد): ثابت‌ها `0x9e3779b97f4a7c15`، `0xbf58476d1ce4e5b9`، `0x94d049bb133111eb`، شیفت‌های ۳۰، ۲۷، ۳۱؛ «The state can be seeded with any value». https://prng.di.unimi.it/splitmix64.c
+- ✅ بردار مرجع seed 0: `0xE220A8397B1DCDAF`، `0x6E789E6AA1B965F4`، `0x06C45D188009454F` با پیاده‌سازی مستقل پایتون (از روی همان کد C) حساب شد و با خروجی C# یکی بود.
+- ✅ اجرای واقعی: ۶۵ تست سبز. آزمون جهش: جابه‌جایی دو خط draw ← فقط `Seed5_GoldenValues_ChangeThemOnlyOnPurpose` افتاد و `SameSeed_GrowsTheSameTree` سبز ماند. پاسخ تمرین (میانگین) اجرا شد.
+- ⚠ اعداد طلایی روی لینوکس x64 گرفته شد؛ سازگاری ممیز شناور (`MathF.Sin/Cos`) بین CPU و سیستم‌عامل بررسی نشد (تحمل 1e-4).
+- ⚠ رفتار TextBox ← `int` با متن نامعتبر در WPF از دانش عمومی؛ اجرا نشد.
+
+## ابزارهای سایت (اجرای ۷)
+- ✅ `node tools/check-site.mjs`: درس‌های ۱ تا ۱۷ سبز. `tools/smoke-site.cjs` تا درس ۱۷ بدون خطای JS. اسکریپت یک‌بارمصرف دوم (canvas با `Proxy`) همه‌ی اسلایدر، چک‌باکس و دکمه‌های ویجت‌های ۱۵ تا ۱۷ را زد: بدون خطا؛ ولی **خروجی تصویری رسم دیده نشد** (jsdom چیزی نمی‌کشد).

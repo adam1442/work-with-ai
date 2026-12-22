@@ -155,6 +155,9 @@ body.focus .hero-extra{display:none}
       <a href="#/lesson/12" data-r="lesson/12">درس ۱۲</a>
       <a href="#/lesson/13" data-r="lesson/13">درس ۱۳</a>
       <a href="#/lesson/14" data-r="lesson/14">درس ۱۴</a>
+      <a href="#/lesson/15" data-r="lesson/15">درس ۱۵</a>
+      <a href="#/lesson/16" data-r="lesson/16">درس ۱۶</a>
+      <a href="#/lesson/17" data-r="lesson/17">درس ۱۷</a>
     </nav>
     <span class="spacer"></span>
     <button class="btn pri" id="btnContinue" title="برو به آخرین جایی که بودی">▶ از اینجا ادامه بده</button>
@@ -3537,6 +3540,725 @@ public void Text_OnWindow_HasContrastOf4_5(string theme)
     ['جایگزینی یک عضو MergedDictionaries و Uri نسبی در کد: از دانش عمومی، تأییدنشده روی ویندوز', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.resourcedictionary.source', 'warn']
   ]
 }
+,
+{
+  id: 15, title: 'تنه‌ی درخت: استوانه‌ی پارامتری و بازسازی مش با «پرچم کثیف»', minutes: 24, safeAfter: 3,
+  hook: 'امروز اولین تکه‌ی «درخت واقعی» ساخته می‌شود: یک استوانه‌ی قهوه‌ای که تعداد ضلعش را با اسلایدر عوض می‌کنی. سه چیز یاد می‌گیری: رأس‌ها را با حلقه و فرمول بساز، جهت مثلث‌ها را با تست ثابت کن، و بدان چرا اسلایدر نباید مستقیم به OpenGL دست بزند. در دمو ببین تعداد رأس و ایندکس با تعداد ضلع چطور رشد می‌کند.',
+  hookWidget: 'cylSim',
+  recap: 'درس ۱۴ را مرور کن: ۱) تصمیم «تیره یا روشن» در ViewModel است؛ هم دیکشنری XAML و هم رنگ OpenGL از آن می‌آیند. ۲) <code>MainWindow</code> با رویداد <code>PropertyChanged</code> خبردار می‌شود (Observer). ۳) از درس ۴: <code>MeshData</code> فقط داده است و <code>IndexedMesh</code> آن را به GPU می‌برد. <details><summary>یادآوری کوتاه</summary>امروز همان الگوی Observer را برای مش به کار می‌بریم، ولی با یک تفاوت مهم: ساختن مش به GPU نیاز دارد و GPU فقط داخل <code>OnRender</code> در دسترس است.</details>',
+  steps: [
+    {
+      title: 'حلقه‌ی کناره: رأس‌ها با فرمول', minutes: 4,
+      problem: 'می‌خواهیم یک استوانه با <code>segments</code> ضلع بسازیم که روی شبکه (y = 0) بایستد. در درس ۴ مکعب را با دست نوشتیم (۲۴ رأس)؛ برای ۳۲ ضلع دیگر نمی‌شود دست‌نویس کرد.',
+      options: [
+        '<b>هر رأس یک‌بار و نرمال مشترک بین کناره و درپوش:</b> رأس کمتر، ولی روی لبه‌ی بالا نرمال یا افقی است یا عمودی؛ هر دو را نمی‌شود با یک نرمال داشت، پس نور لبه را خراب می‌کند.',
+        '<b>دو حلقه‌ی رأس برای کناره (پایین و بالا) با نرمال افقی و رو به بیرون، و رأس‌های جدا برای درپوش‌ها:</b> دقیقاً همان منطق مکعب درس ۴ (نرمال متفاوت = رأس جدا).',
+        '<b>یک حلقه‌ی بالا و یک «فن» مثلثی:</b> برای مخروط خوب است، برای استوانه‌ی کناره‌دار کافی نیست.'
+      ],
+      choice: 'گزینه‌ی دوم. قانون درس ۴ همچنان برقرار است: <b>رأسی که نرمال دیگری می‌خواهد، رأس دیگری است.</b> کناره: نرمال افقی = جهت شعاع، یعنی <code>(cos a, 0, sin a)</code>. این بردار همان‌جا <i>طول ۱</i> دارد و موقعیت رأس فقط <code>n × radius</code> است؛ پس یک بردار دو کار می‌کند.',
+      code: [
+        { file: 'Primitives.cs', place: 'داخل کلاس <code>Primitives</code>، زیر <code>Cube</code> (app/TreeMaker.Core/Rendering/)', src: dd(`
+public static MeshData Cylinder(int segments = 12, float radius = 0.5f, float height = 1f)
+{
+    ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3); // fewer than 3 sides cannot enclose a volume
+    var v = new List<float>();
+    var i = new List<uint>();
+    AddSide(v, i, segments, radius, height);
+    AddCap(v, i, segments, radius, 0f, -1f);     // bottom cap: normal -Y
+    AddCap(v, i, segments, radius, height, 1f);  // top cap: normal +Y
+    return new MeshData(v.ToArray(), i.ToArray());
+}`),
+          why: 'اسکلت کار: کناره، درپوش پایین (نرمال −Y)، درپوش بالا (نرمال +Y). <code>ThrowIfLessThan</code> (از .NET 8) به‌جای <code>if</code> و <code>throw</code> دست‌نویس؛ با کمتر از ۳ ضلع حجمی وجود ندارد.' },
+        { file: 'Primitives.cs', place: 'زیر <code>Cylinder</code>', src: dd(`
+private static void Add(List<float> v, Vector3 p, Vector3 n) => v.AddRange(new[] { p.X, p.Y, p.Z, n.X, n.Y, n.Z });`),
+          why: 'یک رأس = ۶ عدد (موقعیت + نرمال)، همان قرارداد <code>MeshData</code>. اسم کوتاه یعنی حلقه‌ها خوانا می‌مانند.' },
+        { file: 'Primitives.cs', place: 'داخل <code>AddSide</code> (خط ایندکس در قدم ۲ می‌آید)', src: dd(`
+for (int k = 0; k < segments; k++)
+{
+    float a = MathHelper.TwoPi * k / segments;
+    var n = new Vector3(MathF.Cos(a), 0f, MathF.Sin(a)); // outward and horizontal
+    Add(v, n * radius, n);                               // vertex 2k: bottom ring
+    Add(v, n * radius + new Vector3(0f, height, 0f), n); // vertex 2k+1: top ring
+}`),
+          why: 'هر ضلع دو رأس می‌دهد: <b>پایین</b> در شماره‌ی <code>2k</code> و <b>بالا</b> در <code>2k+1</code>. این قاعده‌ی شماره‌گذاری در قدم بعد همه‌چیز را ساده می‌کند. <code>MathHelper.TwoPi</code> از OpenTK است.' }
+      ],
+      see: 'هنوز نمی‌شود build کرد: <code>AddSide</code> و <code>AddCap</code> کامل نیستند. اگر کامپایلر از <code>AddCap</code> شکایت کرد، طبیعی است؛ قدم ۳ آن را می‌سازد.',
+      errors: [
+        '<code>CS0103: AddSide does not exist</code> ← هنوز متد را ننوشته‌ای؛ امضای کامل در قدم ۲ و فایل <code>/app</code> هست.',
+        '<code>using OpenTK.Mathematics;</code> بالای <code>Primitives.cs</code> از درس ۴ هست؛ اگر <code>MathHelper</code> قرمز شد، آن را بررسی کن.',
+        'استوانه‌ی «چاق» یا «بلند» نشد؟ پارامترها را جابه‌جا نداده باشی: ترتیب <code>(segments, radius, height)</code>.'
+      ],
+      widgets: ['guess15a']
+    },
+    {
+      title: 'ایندکس‌ها و جهت مثلث‌ها (Winding)', minutes: 5,
+      problem: 'رأس‌ها آماده‌اند؛ حالا باید بگوییم کدام سه‌تا یک مثلث می‌سازند. هر ضلع یک «چهارضلعی» بین دو حلقه است، یعنی دو مثلث. ترتیب سه رأس تعیین می‌کند مثلث از کدام سو «جلو» حساب شود.',
+      options: [
+        '<b>جهت را حدسی انتخاب کن و با چشم بررسی کن:</b> ما Cull Face را روشن نکرده‌ایم، پس خطا دیده نمی‌شود و بعداً (درس ۲۶) غافلگیر می‌شویم.',
+        '<b>قاعده‌ی «پادساعتگرد از بیرون» و تست خودکار:</b> ضرب خارجی <code>(B−A)×(C−A)</code> باید هم‌جهت نرمال باشد. درس ۴ همین قاعده را برای مکعب داشت.',
+        '<b>هر مثلث را دوبار بکش (هر دو جهت):</b> هزینه‌ی دوبرابر و نرمال‌ها باز هم برای یک سو درست‌اند.'
+      ],
+      choice: 'گزینه‌ی دوم. طبق مستندات OpenGL «پیش‌فرض: مثلث‌های پادساعتگرد در مختصات پنجره روبه‌رو هستند» (<code>glFrontFace</code>، مقدار اولیه <code>GL_CCW</code>). حذف پشت مثلث‌ها (<code>GL_CULL_FACE</code>) فعلاً خاموش است، پس اشتباه در جهت امروز دیده نمی‌شود؛ ولی تست آن را می‌گیرد.',
+      code: [
+        { file: 'Primitives.cs', place: 'داخل حلقه‌ی <code>AddSide</code>، بعد از دو <code>Add</code>', src: dd(`
+uint b0 = (uint)(2 * k), b1 = (uint)(2 * ((k + 1) % segments)); // % wraps the last quad to the first ring
+i.AddRange(new[] { b0, b1 + 1, b1, b0, b0 + 1, b1 + 1 });`),
+          why: '<code>b0</code> رأس پایین ضلع فعلی و <code>b1</code> رأس پایین ضلع بعدی است (بالایشان یکی بیشتر). <code>%</code> باعث می‌شود ضلع آخر به حلقه‌ی اول وصل شود؛ بدون آن یک شکاف می‌ماند. مثلث اول <code>(b0، بالای b1، b1)</code> و دوم <code>(b0، بالای b0، بالای b1)</code> است؛ ترتیبی که با ضرب خارجی «بیرون‌رو» از کار درآمد.' }
+      ],
+      see: 'هنوز build نمی‌شود (<code>AddCap</code> نیست). ولی در قدم ۴ یک تست داریم که اگر این ترتیب را برعکس کنی دقیقاً می‌گوید «triangle N faces inward».',
+      errors: [
+        '<b>یک شکاف در استوانه</b> (یک ضلع کم) ← <code>% segments</code> را فراموش کرده‌ای.',
+        'نور درون استوانه تاریک و بیرون روشن است ← ترتیب سه رأس برعکس است (تست جهت می‌گیردش).',
+        '<code>uint</code> و <code>int</code>: ایندکس‌ها باید <code>uint</code> باشند چون <code>MeshData.Indices</code> و <code>DrawElementsType.UnsignedInt</code> این‌طور هستند.'
+      ],
+      widgets: ['windSim']
+    },
+    {
+      title: 'درپوش‌ها: رأس جدا و مثلث‌های فن', minutes: 4,
+      problem: 'سطح بالا و پایین یک دایره‌ی تخت‌اند. اگر آن‌ها را با رأس‌های کناره بسازیم، نرمال افقی روی سطح تخت می‌افتد و نور غلط می‌شود.',
+      options: [
+        '<b>رأس‌های کناره را برای درپوش هم استفاده کن:</b> نرمال افقی روی سطح بالایی = نور غلط (همان خطای رأس مشترک در مکعب).',
+        '<b>یک مرکز و یک حلقه‌ی رأس تازه با نرمال ±Y، و مثلث‌های «فن» (مرکز، رأس k، رأس k+۱):</b> هر درپوش <code>s+۱</code> رأس و <code>s</code> مثلث.',
+        '<b>یک چندضلعی بزرگ و تقسیم‌کننده‌ی خودکار (triangulation):</b> برای شکل دلخواه لازم است؛ برای دایره‌ی محدب، فن کافی است.'
+      ],
+      choice: 'گزینه‌ی دوم. چون چندضلعی محدب است، فن از مرکز همیشه درست است. <b>جهت</b> به رو به بالا یا پایین بودن بستگی دارد: برای نرمال +Y ترتیب را معکوس می‌کنیم. یک تابع برای هر دو درپوش، با پارامتر <code>ny</code>.',
+      code: [
+        { file: 'Primitives.cs', place: 'متد کامل <code>AddCap</code>', src: dd(`
+private static void AddCap(List<float> v, List<uint> i, int segments, float radius, float y, float ny)
+{
+    uint center = (uint)(v.Count / 6);
+    Add(v, new Vector3(0f, y, 0f), new Vector3(0f, ny, 0f));
+    for (int k = 0; k < segments; k++)
+    {
+        float a = MathHelper.TwoPi * k / segments;
+        Add(v, new Vector3(MathF.Cos(a) * radius, y, MathF.Sin(a) * radius), new Vector3(0f, ny, 0f));
+        uint p0 = center + 1 + (uint)k, p1 = center + 1 + (uint)((k + 1) % segments);
+        i.AddRange(ny > 0f ? new[] { center, p1, p0 } : new[] { center, p0, p1 }); // winding flips with the facing
+    }
+}`),
+          why: '<code>v.Count / 6</code> شماره‌ی رأس بعدی است (هر رأس ۶ عدد)، پس مرکز درپوش شماره‌ی درست را می‌گیرد، چه درپوش اول چه دوم. <code>ny</code> هم جای درپوش را (پایین یا بالا) و هم جهت مثلث‌ها را تعیین می‌کند.' }
+      ],
+      see: '<code>dotnet build app/TreeMaker.Core/TreeMaker.Core.csproj</code> باید با ۰ خطا و ۰ هشدار سبز شود. این <b>نقطه‌ی توقف امن</b> است؛ هنوز چیزی روی صفحه نیست.',
+      errors: [
+        'درپوش از بیرون «شفاف» دیده می‌شود (فقط داخلش پیداست) ← ترتیب <code>p0/p1</code> برعکس است.',
+        'ایندکس بیرون از آرایه (در اجرا: صفحه‌ی خالی یا خطای درایور) ← <code>center</code> را با <code>v.Count</code> <b>قبل از</b> اضافه‌کردن مرکز بگیر، نه بعدش.',
+        '<code>ny</code> را عدد صحیح گرفتی؟ <code>float</code> باشد تا مستقیم نرمال شود.'
+      ],
+      safe: true
+    },
+    {
+      title: 'تست‌های خالص: شمارش، بازه و جهت', minutes: 4,
+      problem: 'اجرای WPF روی هر لینوکسی ممکن نیست، ولی ریاضی استوانه بدون GL است. بیایید ثابت کنیم درست است، برای هر تعداد ضلع.',
+      options: [
+        '<b>فقط یک مقدار (۱۲) را امتحان کن:</b> باگ‌های «ضلع آخر» اغلب فقط با اعداد خاص دیده می‌شوند.',
+        '<b>تست پارامتری (<code>Theory</code>) با چند عدد مرزی (۳، ۸، ۳۲) و تست‌های ویژگی (جهت، بازه):</b> یک قانون، چند ورودی.',
+        '<b>مقایسه با یک فایل OBJ از Blender:</b> خوب است ولی هنوز parser نداریم (درس ۴۰).'
+      ],
+      choice: 'گزینه‌ی دوم. <b>۳</b> کوچک‌ترین حالت مجاز است، <b>۳۲</b> بزرگ‌ترین مقدار اسلایدر، و <b>۸</b> یک مقدار میانی. دو تست مهم: شمارش با فرمول (<code>4s+2</code> رأس، <code>12s</code> ایندکس) و جهت مثلث با ضرب خارجی.',
+      code: [
+        { file: 'CylinderTests.cs', place: 'تست شمارش (app/TreeMaker.Tests/)', src: dd(`
+[Theory]
+[InlineData(3)]
+[InlineData(8)]
+[InlineData(32)]
+public void Cylinder_VertexAndIndexCountsFollowTheFormula(int s)
+{
+    var m = Primitives.Cylinder(s);
+    Assert.Equal((4 * s + 2) * 6, m.Vertices.Length); // side 2s + two caps of (s + 1) each
+    Assert.Equal(12 * s, m.Indices.Length);           // side 2 triangles per segment + 2 caps of 1 triangle per segment
+}`),
+          why: 'فرمول را از شمارش دستی بیرون کشیدیم: کناره <code>2s</code> رأس، هر درپوش <code>s+1</code>. اگر کسی بعداً درپوش را بردارد یا رأس اضافه کند، این تست می‌افتد.' },
+        { file: 'CylinderTests.cs', place: 'تست جهت (بدنه‌ی حلقه)', src: dd(`
+for (int t = 0; t < m.Indices.Length; t += 3)
+{
+    uint a = m.Indices[t], b = m.Indices[t + 1], c = m.Indices[t + 2];
+    var geometric = Vector3.Cross(Pos(m, b) - Pos(m, a), Pos(m, c) - Pos(m, a));
+    Assert.True(Vector3.Dot(geometric, Normal(m, a)) > 0f, $"triangle {t / 3} faces inward");
+}`),
+          why: 'ضرب خارجی دو لبه، «نرمال هندسی» مثلث است. اگر با نرمال رأس هم‌جهت نباشد (ضرب داخلی ≤ ۰)، مثلث رو به داخل است. پیام شکست شماره‌ی مثلث را هم می‌گوید.' }
+      ],
+      see: '<code>dotnet test app/TreeMaker.Tests/TreeMaker.Tests.csproj</code> ← ۴۴ تست سبز (۳۵ قبلی + ۹ تازه). <b>آزمون جهش:</b> ترتیب مثلث درپوش بالا را برعکس کردم، تست با <code>triangle 9 faces inward</code> شکست خورد (برای ۳ ضلع: کناره ۶ مثلث، درپوش پایین ۳، پس مثلث ۹ اولین مثلث درپوش بالاست)، بعد برش گرداندم.',
+      errors: [
+        'تست جهت برای ضلع آخر می‌افتد ← معمولاً <code>%</code> بی‌دلیل برداشته یا ایندکس بالا/پایین جابه‌جا شده.',
+        '<code>Assert.Equal</code> با اعشاری دو سربار دارد: آرگومان سوم <code>int</code> (مثل <code>3</code>) یعنی «تعداد رقم اعشار»، و <code>float</code> (مثل <code>1e-5f</code>) یعنی «حد خطا». هر دو در این پروژه هستند؛ نوع عدد را عوض نکن بی‌آنکه معنایش را بدانی.',
+        'تستی که هیچ‌وقت نمی‌افتد بی‌ارزش است. یک‌بار عمداً کد را خراب کن و ببین قرمز می‌شود (آزمون جهش).'
+      ]
+    },
+    {
+      title: 'اسلایدر ← مش جدید: «پرچم کثیف» به‌جای ساختن در رویداد', minutes: 7,
+      problem: 'اسلایدر «Trunk sides» باید تنه را دوباره بسازد. درس ۱۱ گفت: تغییر پارامتر که یعنی ساخت مجدد، به <b>Push</b> (Observer) می‌رود. اما اینجا یک گیر هست: ساختن <code>IndexedMesh</code> یعنی <code>GL.GenBuffer</code>، و دستور GL فقط وقتی معتبر است که context فعال باشد (درس ۱).',
+      options: [
+        '<b>داخل <code>OnViewModelChanged</code> مش را بساز:</b> کوتاه‌ترین کد، ولی این متد از رویداد اسلایدر می‌آید و تضمینی نیست context فعال باشد. بدشانسی: صفحه‌ی خالی، خطای GL یا بافر روی context دیگر.',
+        '<b>یک پرچم <code>_trunkDirty</code>:</b> Observer فقط پرچم را روشن می‌کند؛ <code>OnRender</code> (که context فعال است) پرچم را می‌بیند، مش قدیمی را <code>Dispose</code> می‌کند و جدید می‌سازد. اسلایدر ۶۰ بار در ثانیه هم فقط پرچم را روشن می‌کند، و ساخت حداکثر یک‌بار در فریم است.',
+        '<b>تایمر/debounce:</b> کار اضافه؛ با پرچم لازم نیست (⚠ debounce برای کار سنگین‌تر بعداً).'
+      ],
+      choice: 'گزینه‌ی دوم. بونوس: پرچم در ابتدا <code>true</code> است، پس ساخت اولیه هم از همین مسیر می‌آید و برخلاف <code>ApplyCubeHeight()</code> دیگر لازم نیست «یک‌بار دستی» صدایش بزنیم. ⚠ فرض: رویداد <code>Render</code> و <code>PropertyChanged</code> روی یک رشته (UI) می‌آیند؛ README کنترل این را صریح نمی‌گوید.',
+      code: [
+        { file: 'SceneViewModel.cs', place: 'کنار بقیه‌ی ویژگی‌ها', src: dd(`
+[ObservableProperty]
+public partial int TrunkSegments { get; set; } = 12; // sides of the trunk; the View rebuilds the mesh when it changes`),
+          why: 'همان الگوی درس ۱۰: یک ویژگی با <code>[ObservableProperty]</code>. ViewModel از وجود OpenGL خبر ندارد.' },
+        { file: 'MainWindow.xaml', place: 'یک ردیف تازه بالای دو ردیف قبلی (قبل از <code>Viewport</code>)', src: dd(`
+<StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+    <TextBlock Text="Trunk sides" Margin="0,0,8,0" />
+    <Slider Width="200" Minimum="3" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"
+            Value="{Binding TrunkSegments}" />
+    <TextBlock Margin="8,0,0,0" Text="{Binding TrunkSegments}" />
+</StackPanel>`),
+          why: 'حداقل ۳ (همان حد <code>Cylinder</code>)، حداکثر ۳۲. <code>IsSnapToTickEnabled</code> با <code>TickFrequency=1</code> اسلایدر را روی عدد صحیح می‌چسباند. ⚠ بایند <code>double</code> به <code>int</code> و رفتار دقیق Snap روی ویندوز دیده نشد.' },
+        { file: 'MainWindow.xaml.cs', place: 'فیلدها (کنار <code>_cubeMesh</code>)', src: dd(`
+private IndexedMesh? _trunkMesh; // rebuilt whenever the segment count changes
+private bool _trunkDirty = true; // true at the start, so the first frame builds it
+private readonly Transform _trunk = new() { Position = new(3f, 0f, 0f) };`),
+          why: '<code>?</code> یعنی «شاید هنوز ساخته نشده». پرچم از اول <code>true</code> است. تنه ۳ واحد کنار مکعب می‌ایستد.' },
+        { file: 'MainWindow.xaml.cs', place: 'در <code>OnViewModelChanged</code> و اول <code>OnRender</code>', src: dd(`
+if (e.PropertyName == nameof(SceneViewModel.TrunkSegments)) _trunkDirty = true; // no GL here: only raise a flag
+if (_trunkDirty) RebuildTrunk(); // the context is current here, so GL calls are safe`),
+          why: 'دو خط، دو نقش: Observer فقط یادداشت می‌گذارد؛ <code>OnRender</code> کار را انجام می‌دهد. (خط اول داخل <code>OnViewModelChanged</code> و خط دوم بعد از <code>CreateScene</code> است.)' },
+        { file: 'MainWindow.xaml.cs', place: 'متد تازه زیر <code>OnRender</code>', src: dd(`
+private void RebuildTrunk()
+{
+    _trunkMesh?.Dispose(); // free the old GPU buffers first
+    _trunkMesh = new IndexedMesh(Primitives.Cylinder(_vm.TrunkSegments, 0.3f, 2f));
+    _trunkDirty = false;
+}`),
+          why: 'ترتیب مهم است: اول قدیمی آزاد شود (<code>glDeleteBuffers</code> برای بافرها و <code>DeleteVertexArray</code> برای VAO)، بعد جدید ساخته شود، آخر پرچم خاموش. بدون <code>Dispose</code> با هر حرکت اسلایدر بافر GPU نشت می‌کند.' },
+        { file: 'MainWindow.xaml.cs', place: 'متد تازه؛ <code>DrawCube</code> هم حالا آن را صدا می‌زند (DRY)', src: dd(`
+private void DrawLit(IndexedMesh mesh, Matrix4 model, Matrix4 viewProj, Vector3 color)
+{
+    _lit.Use();
+    _lit.SetMatrix("uMvp", model * viewProj);
+    _lit.SetMatrix("uModel", model);
+    _lit.SetVector3("uToLight", Vector3.Normalize(new(0.4f, 1f, 0.6f)));
+    _lit.SetVector3("uColor", color);
+    mesh.Draw();
+}`),
+          why: 'پنج خط یکسان بین <code>DrawCube</code> و تنه تکرار می‌شد. حالا <code>DrawCube</code> فقط زاویه را عوض می‌کند و <code>DrawLit</code> را صدا می‌زند؛ تنه هم همین‌طور (آخر <code>OnRender</code>: <code>DrawLit(_trunkMesh!, _trunk.ToMatrix(), viewProj, new(0.55f, 0.38f, 0.22f))</code>).' }
+      ],
+      see: 'build سبز (<code>dotnet build app/TreeMaker/TreeMaker.csproj -p:EnableWindowsTargeting=true</code>، ۰ هشدار). روی ویندوز: یک استوانه‌ی قهوه‌ای کنار مکعب؛ اسلایدر روی ۳ = منشور مثلثی، روی ۳۲ = تقریباً گرد. (🧪 اجرای ویندوز دیده نشد.)',
+      errors: [
+        'صفحه‌ی خالی یا قفل ← <code>RebuildTrunk</code> قبل از <code>CreateScene</code> یا خارج از <code>OnRender</code> صدا زده شده.',
+        '<code>NullReferenceException</code> روی <code>_trunkMesh!</code> ← پرچم از اول <code>false</code> است؛ باید <code>true</code> باشد.',
+        'مصرف حافظه‌ی GPU با کشیدن اسلایدر بالا می‌رود ← <code>Dispose</code> قدیمی را فراموش کرده‌ای.'
+      ],
+      safe: true,
+      widgets: ['order15', 'guess15b']
+    }
+  ],
+  exercise: {
+    title: 'تمرین: مساحت سطح را با فرمول بسنج',
+    task: 'تست‌های امروز شمارش و جهت را می‌سنجند، ولی نه «پر بودن» را. اگر یک مثلث جا بیفتد، شاید جای دیگر چیزی جبرانش کند. یک تست بنویس که مجموع مساحت همه‌ی مثلث‌ها را با مساحت <b>چندضلعی منتظم</b> مقایسه کند (کناره: <code>s·2r·sin(π/s)·h</code>، دو درپوش: <code>2·½·s·r²·sin(2π/s)</code>). تقریباً ۱۲ خط.',
+    hints: [
+      'مساحت یک مثلث: نصفِ طول ضرب خارجی دو لبه‌اش، <code>0.5f * Vector3.Cross(b - a, c - a).Length</code>.',
+      'حلقه‌ی روی ایندکس‌ها را مثل تست جهت بزن (قدم ۴) و مساحت‌ها را جمع کن.',
+      'کناره: هر ضلع یک مستطیل به عرض <code>2·r·sin(π/s)</code> (طول وتر) و ارتفاع <code>h</code> است. مقایسه با ۳ رقم اعشار بس است.'
+    ],
+    answerFile: 'CylinderTests.cs',
+    answer: dd(`
+[Fact]
+public void Cylinder_SurfaceAreaMatchesThePolygonFormula()
+{
+    int s = 10; float r = 0.3f, h = 2f;
+    var m = Primitives.Cylinder(s, r, h);
+    float area = 0f;
+    for (int t = 0; t < m.Indices.Length; t += 3)
+        area += 0.5f * Vector3.Cross(Pos(m, m.Indices[t + 1]) - Pos(m, m.Indices[t]), Pos(m, m.Indices[t + 2]) - Pos(m, m.Indices[t])).Length;
+    float side = s * 2f * r * MathF.Sin(MathF.PI / s) * h;
+    float caps = 2f * 0.5f * s * r * r * MathF.Sin(MathHelper.TwoPi / s);
+    Assert.Equal(side + caps, area, 3);
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ موقتاً گذاشته و اجرا شد (سبز).'
+  },
+  quiz: [
+    { q: 'چرا درپوش‌ها رأس‌های جدا از کناره دارند، با اینکه موقعیت لبه یکی است؟', o: ['چون نرمال لبه برای کناره افقی و برای درپوش عمودی است و یک رأس فقط یک نرمال دارد', 'چون OpenGL اجازه نمی‌دهد دو مثلث رأس مشترک داشته باشند', 'چون درپوش به رنگ دیگری است'], a: 0, e: 'همان قانون مکعب درس ۴: «نرمال متفاوت = رأس متفاوت». رأس مشترک، نور لبه را یک‌جور می‌کند و لبه‌ی تیز نرم دیده می‌شود.' },
+    { q: 'چرا در <code>OnViewModelChanged</code> فقط <code>_trunkDirty = true</code> می‌گذاریم و مش را همان‌جا نمی‌سازیم؟', o: ['چون ساخت مش به GL نیاز دارد و GL فقط وقتی context فعال است (داخل Render) مطمئن است', 'چون <code>bool</code> سریع‌تر از <code>new</code> است', 'چون ViewModel اجازه‌ی ساختن شیء ندارد'], a: 0, e: 'رویداد اسلایدر هر زمانی می‌آید، ولی <code>Render</code> از طرف کنترل با context فعال صدا زده می‌شود. پرچم کار را به لحظه‌ی امن می‌برد و چند تغییر پشت‌سرهم را هم در یک ساخت جمع می‌کند.' },
+    { q: 'در <code>RebuildTrunk</code> اگر <code>Dispose</code> نکنیم چه می‌شود؟', o: ['برنامه کار می‌کند ولی با هر تغییر اسلایدر بافر و VAO تازه روی GPU باقی می‌ماند (نشت)', 'مش جدید کشیده نمی‌شود', 'Garbage Collector خودش بافر GPU را آزاد می‌کند'], a: 0, e: 'شیء C# جمع می‌شود، ولی شناسه‌ی بافر OpenGL فقط با <code>glDeleteBuffers</code> آزاد می‌شود (⚠ فرض: کلاس‌های ما Finalizer ندارند؛ کد را نگاه کن). درس ۴۶ درباره‌ی نشت منابع GPU.' }
+  ],
+  summary: [
+    '<b>استوانه = حلقه + فرمول:</b> رأس‌های کناره <code>(cos a, 0, sin a)</code> هم نرمال و هم (ضرب در شعاع) موقعیت‌اند؛ درپوش‌ها رأس و نرمال جدا دارند. <code>4s+2</code> رأس، <code>12s</code> ایندکس.',
+    '<b>جهت مثلث (Winding)</b> را با تست ضرب خارجی ثابت کن، حتی وقتی چشمی دیده نمی‌شود. آزمون جهش اثبات می‌کند تست کار می‌کند.',
+    '<b>اسلایدر ← مش:</b> Observer پرچم می‌گذارد، <code>OnRender</code> (با context فعال) مش قدیمی را آزاد و جدید را می‌سازد. ۴۴ تست سبز.',
+    '<b>DRY:</b> <code>DrawLit</code> کد رسم مشترک مکعب و تنه است.'
+  ],
+  next: 'درس ۱۶: شاخه‌ی بازگشتی. تنه فقط یک خط راست است؛ درخت از «هر شاخه چند شاخه‌ی کوچک‌تر می‌زند» ساخته می‌شود. بازگشت (recursion)، حالت پایه، و چرخش با کواترنیون OpenTK را می‌بینی؛ همه در Core و با تست.',
+  commit: 'lesson-15: parametric cylinder trunk (Primitives.Cylinder), rebuild mesh in OnRender via dirty flag, DrawLit, cylinder tests',
+  tag: 'lesson-15-done',
+  verify: [['ok', '✅ API ها با مستندات رسمی (glDrawElements، glDeleteBuffers، glFrontFace، ThrowIfLessThan) بررسی شد'], ['ok', '✅ build بدون خطا/هشدار؛ ۴۴ تست سبز؛ آزمون جهش جهت درپوش شکست را نشان داد'], ['warn', '🧪 اجرای WPF/OpenGL روی ویندوز انجام نشد: ظاهر استوانه، Snap اسلایدر عدد صحیح، بایند double←int و هم‌رشته‌بودن Render با PropertyChanged ⚠ دیده نشد']],
+  sources: [
+    ['glDrawElements — OpenGL 4 reference (docs.gl)', 'https://docs.gl/gl4/glDrawElements', 'ok'],
+    ['glDeleteBuffers: حذف بافر و آزادشدن نام — docs.gl', 'https://docs.gl/gl4/glDeleteBuffers', 'ok'],
+    ['glFrontFace: پیش‌فرض GL_CCW، و حذف پشت مثلث‌ها با GL_CULL_FACE — docs.gl', 'https://docs.gl/gl4/glFrontFace', 'ok'],
+    ['ArgumentOutOfRangeException.ThrowIfLessThan — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.argumentoutofrangeexception.throwiflessthan', 'ok'],
+    ['GLWpfControl README (Start و رویداد Render؛ هم‌رشته‌بودن با UI صریح نیامده) — GitHub', 'https://github.com/opentk/GLWpfControl', 'warn'],
+    ['Slider.IsSnapToTickEnabled و بایند double به int: از دانش عمومی، خوانده نشد', 'https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.slider.issnaptotickenabled', 'warn']
+  ]
+}
+,
+{
+  id: 16, title: 'شاخه‌ی بازگشتی: هر شاخه چند شاخه‌ی کوچک‌تر می‌زند', minutes: 25, safeAfter: 4,
+  hook: 'امروز تنه‌ی تک‌خطی به یک اسکلت درخت تبدیل می‌شود: هر شاخه در نوکش چند شاخه‌ی کوتاه‌تر می‌زند، و آن‌ها هم همین کار را می‌کنند. این یعنی <b>بازگشت</b>. سه چیز را یاد می‌گیری: حالت پایه (کی بایستیم)، چرا تعداد شاخه‌ها منفجر می‌شود، و چرخش با کواترنیون. در دمو عمق و تعداد فرزندها را عوض کن و شمارنده را ببین.',
+  hookWidget: 'recSim',
+  recap: 'درس ۱۵ را مرور کن: ۱) <code>Primitives.Cylinder</code> رأس‌ها را با حلقه و فرمول می‌سازد و تست‌های خالص دارد. ۲) تغییر پارامتر مش، فقط یک <b>پرچم کثیف</b> می‌گذارد و <code>OnRender</code> مش را می‌سازد و مش قدیمی را <code>Dispose</code> می‌کند. ۳) کار منطقی در <code>TreeMaker.Core</code>، کار GL در برنامه. <details><summary>یادآوری کوتاه</summary>امروز همین الگو را تکرار می‌کنیم: منطق رشد در Core (تست‌پذیر)، و پرچم <code>_treeDirty</code> در <code>MainWindow</code>. فقط «شکل» مش فرق می‌کند: خط‌ها به‌جای مثلث.</details>',
+  steps: [
+    {
+      title: 'مدل داده: Branch و GrowthSettings', minutes: 4,
+      problem: 'قبل از الگوریتم باید بدانیم خروجی چیست. درخت را چطور نگه داریم؟ و چه اعدادی شکلش را تعیین می‌کنند؟',
+      options: [
+        '<b>درخت از اشیای تو در تو (هر شاخه لیست فرزندانش):</b> طبیعی به نظر می‌رسد، ولی برای رسم و تست باید دوباره پیمایش شود.',
+        '<b>یک فهرست تخت از شاخه‌ها (شروع، پایان، عمق):</b> ساده، سریع برای رسم، و تست‌ها فقط با <code>Count</code> و <code>Where</code> کار می‌کنند. رابطه‌ی پدر-فرزند را مختصات نگه می‌دارد (شروع فرزند = پایان پدر).',
+        '<b>رشته‌ی L-system و تفسیر آن:</b> الگوی کلاسیک؛ برای دوره‌ی ما بار مفهومی اضافه است (⚠ خارج از این درس).'
+      ],
+      choice: 'گزینه‌ی دوم. <code>Branch</code> یک <code>record struct</code> فقط‌خواندنی است: داده‌ی خالص، بدون رفتار. تنظیمات هم یک <code>record</code> جدا با مقدار پیش‌فرض است، تا <code>new GrowthSettings(MaxDepth: 2)</code> در تست‌ها کوتاه باشد.',
+      code: [
+        { file: 'Branch.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/Branch.cs', src: dd(`
+public readonly record struct Branch(Vector3 Start, Vector3 End, int Depth);`),
+          why: 'سه عدد: کجا شروع می‌شود، کجا تمام می‌شود، و چند انشعاب از تنه فاصله دارد (تنه = ۰). <code>readonly record struct</code> مقایسه‌ی ارزشی می‌دهد، که درس ۱۷ برای «دو درخت یکی‌اند؟» لازم دارد.' },
+        { file: 'GrowthSettings.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/GrowthSettings.cs', src: dd(`
+public sealed record GrowthSettings(
+    int MaxDepth = 4,           // 0 = only the trunk
+    int Children = 2,           // branches born at the end of each branch
+    float TrunkLength = 1.5f,
+    float LengthFactor = 0.7f,  // each generation is this much shorter
+    float SpreadDegrees = 30f); // angle between a child and its parent`),
+          why: 'پارامترهای نام‌دار با پیش‌فرض: خوانایی در تست و جای خالی برای افزودن‌های بعدی (درس ۱۷ دو عدد دیگر می‌آورد، بدون شکستن کد فعلی).' }
+      ],
+      see: 'build سبز نیست ولی نباید خطای تازه بدهد؛ فقط دو فایل داده‌ایم. (<code>using OpenTK.Mathematics;</code> بالای <code>Branch.cs</code>.)',
+      errors: [
+        '<code>Vector3</code> شناخته نمی‌شود ← <code>using OpenTK.Mathematics;</code> را بالای <code>Branch.cs</code> بگذار. پروژه‌ی Core از قبل <code>OpenTK.Mathematics</code> را دارد.',
+        '<code>record</code> و <code>record struct</code> را قاطی نکن: اولی کلاس است (مرجع)، دومی ساختار (مقدار). برای هزاران شاخه‌ی کوچک، ساختار بهتر است.'
+      ],
+      widgets: ['guess16a']
+    },
+    {
+      title: 'بازگشت و حالت پایه', minutes: 6,
+      problem: 'می‌خواهیم «شاخه‌ای بکشد، و در نوکش چند شاخه‌ی کوچک‌تر بزند». شاخه‌های کوچک‌تر دقیقاً همان کار را می‌کنند، فقط با طول کمتر و یک عمق بیشتر.',
+      options: [
+        '<b>حلقه‌ی تو در توی ثابت (برای عمق ۴ چهار حلقه):</b> عمق را در کد کاشته‌ای؛ اسلایدر عمق ممکن نیست.',
+        '<b>بازگشت (متد خودش را صدا می‌زند) با حالت پایه:</b> عمق یک پارامتر می‌شود. شرط توقف می‌گوید «از این عمق بیشتر نرو».',
+        '<b>صف یا پشته‌ی دستی به‌جای بازگشت:</b> می‌شود، ولی خواناییِ «هر شاخه همان کار را می‌کند» را از دست می‌دهد؛ عمق ما ≤ ۸ است و پشته‌ی فراخوانی کافی است.'
+      ],
+      choice: 'گزینه‌ی دوم. <b>حالت پایه</b> (<code>depth &gt;= MaxDepth ← return</code>) همان خط حیاتی است. طبق مستندات Microsoft، <code>StackOverflowException</code> با <code>try/catch</code> گرفته نمی‌شود و فرایند تمام می‌شود؛ توصیه‌شان «شمارنده یا شرط توقف» است، که MaxDepth ما همان است. و چون <code>Children^depth</code> شاخه می‌سازد، <code>MaxDepth ≤ 8</code> را هم در ورودی نگه می‌داریم.',
+      code: [
+        { file: 'TreeGrower.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/TreeGrower.cs، متد عمومی', src: dd(`
+public static IReadOnlyList<Branch> Grow(GrowthSettings s)
+{
+    ArgumentOutOfRangeException.ThrowIfLessThan(s.MaxDepth, 0);
+    ArgumentOutOfRangeException.ThrowIfGreaterThan(s.MaxDepth, 8); // Children^MaxDepth grows very fast
+    ArgumentOutOfRangeException.ThrowIfLessThan(s.Children, 1);
+    ArgumentOutOfRangeException.ThrowIfGreaterThan(s.Children, 4);
+    var list = new List<Branch>();
+    Grow(list, s, Vector3.Zero, Vector3.UnitY, s.TrunkLength, 0);
+    return list;
+}`),
+          why: 'اعتبارسنجی در مرز: ورودی خارجی (اسلایدر) نباید بتواند ۴^۱۰۰ شاخه بخواهد. نتیجه <code>IReadOnlyList</code> است تا بیرون نتواند فهرست را دست‌کاری کند. تنه از مبدأ و رو به بالا (<code>UnitY</code>) شروع می‌شود.' },
+        { file: 'TreeGrower.cs', place: 'متد خصوصی بازگشتی', src: dd(`
+private static void Grow(List<Branch> list, GrowthSettings s, Vector3 start, Vector3 dir, float length, int depth)
+{
+    var end = start + dir * length;
+    list.Add(new Branch(start, end, depth));
+    if (depth >= s.MaxDepth) return; // base case: without it the recursion never stops
+    for (int k = 0; k < s.Children; k++)
+        Grow(list, s, end, Tilt(dir, s.SpreadDegrees, 360f * k / s.Children + 47f * depth), length * s.LengthFactor, depth + 1);
+}`),
+          why: 'اول شاخه‌ی خودش را ثبت می‌کند (<b>پیش‌ترتیب</b>)، بعد برای هر فرزند خودش را با <b>طول کوچک‌تر، عمق بیشتر و شروع از نوک</b> صدا می‌زند. <code>360f·k/Children</code> فرزندها را دور شاخه مساوی پخش می‌کند و <code>47f·depth</code> هر نسل را کمی می‌چرخاند تا درخت یک صفحه‌ی تخت نشود.' }
+      ],
+      see: 'هنوز <code>Tilt</code> ننوشته‌ای، پس کامپایلر آن را می‌خواهد؛ قدم ۳ آن را می‌سازد. در دمو بالا، دکمه‌ی «قدم‌به‌قدم» ترتیب ثبت شاخه‌ها را نشان می‌دهد.',
+      errors: [
+        '<b>برنامه ناگهان بسته شد، بدون پیام</b> ← حالت پایه را برداشته‌ای (یا <code>depth + 1</code> را فراموش کرده‌ای): <code>StackOverflowException</code> و تمام. قابل گرفتن نیست.',
+        'شاخه‌ها همه روی هم‌اند ← <code>depth + 1</code> یا <code>length * LengthFactor</code> را نفرستاده‌ای؛ فرزند باید «کوچک‌تر» باشد.',
+        'جای <code>end</code> را با <code>start</code> عوض نکن: فرزند باید از <b>نوک</b> پدر شروع کند.'
+      ],
+      widgets: ['dfsSim', 'guess16b']
+    },
+    {
+      title: 'جهت فرزندها: چرخش با کواترنیون', minutes: 5,
+      problem: 'فرزند باید نسبت به پدر <code>SpreadDegrees</code> درجه کج شود، و «به کدام سو» کج شود به شماره‌ی فرزند بستگی دارد. در سه‌بعدی «کج‌شدن» یعنی چرخش حول یک محور عمود بر جهت پدر.',
+      options: [
+        '<b>زوایای اویلر (Yaw/Pitch/Roll) روی هر شاخه:</b> برای شاخه‌ی رو به بالا خوب است ولی ترکیب چند چرخش دردسر و تکینگی (gimbal lock) دارد.',
+        '<b>ماتریس چرخش دستی با sin/cos:</b> کار می‌کند؛ ولی هر محور دلخواه یک فرمول بلند می‌خواهد.',
+        '<b>کواترنیون <code>Quaternion.FromAxisAngle(محور، زاویه)</code>:</b> «حول این محور، این‌قدر بچرخ» را مستقیم بیان می‌کند. نام‌ها در OpenTK این است و جهت را با <code>Vector3.Transform</code> می‌چرخانیم.'
+      ],
+      choice: 'گزینه‌ی سوم. دو چرخش پشت‌سرهم: اول یک محور عمود (<code>side</code>) را حول جهت پدر به اندازه‌ی «شماره‌ی فرزند» می‌چرخانیم، بعد خود جهت پدر را حول <code>side</code> به اندازه‌ی Spread. نتیجه دقیقاً Spread درجه از پدر فاصله دارد (تست می‌کنیم). امضاها را از XML مستندات بسته‌ی NuGet (۴٫۹٫۴) خواندم؛ واحد زاویه <b>رادیان</b> است و تست زاویه آن را ثابت می‌کند.',
+      code: [
+        { file: 'TreeGrower.cs', place: 'متد تازه زیر <code>Grow</code>', src: dd(`
+private static Vector3 Tilt(Vector3 dir, float spread, float around)
+{
+    var side = Vector3.Cross(dir, MathF.Abs(dir.Y) < 0.99f ? Vector3.UnitY : Vector3.UnitX).Normalized();
+    side = Vector3.Transform(side, Quaternion.FromAxisAngle(dir, MathHelper.DegreesToRadians(around)));
+    return Vector3.Transform(dir, Quaternion.FromAxisAngle(side, MathHelper.DegreesToRadians(spread))).Normalized();
+}`),
+          why: 'خط اول: ضرب خارجی <code>dir</code> با یک محور مرجع، برداری عمود بر <code>dir</code> می‌دهد؛ اگر <code>dir</code> تقریباً عمودی باشد مرجع را عوض می‌کنیم (ضرب خارجی دو بردار موازی صفر است). خط دوم: آن را دور <code>dir</code> می‌چرخاند تا فرزندان دور شاخه پخش شوند. خط سوم: خود <code>dir</code> را حول آن محور کج می‌کند. <code>Normalized()</code> خطای گردکردن را می‌گیرد.' }
+      ],
+      see: '<code>dotnet build app/TreeMaker.Core/TreeMaker.Core.csproj</code> ← سبز، ۰ هشدار. <b>نقطه‌ی توقف امن.</b>',
+      errors: [
+        'همه‌ی فرزندها در یک صفحه‌اند ← <code>47f * depth</code> یا <code>360f * k / Children</code> نیست؛ بدون آن‌ها درخت تخت می‌شود.',
+        'زاویه‌ها خیلی بزرگ یا کوچک‌اند ← درجه را به رادیان نبرده‌ای: <code>MathHelper.DegreesToRadians</code>.',
+        '<code>NaN</code> در مختصات ← <code>Normalized()</code> روی بردار صفر؛ یعنی محور مرجع با <code>dir</code> موازی بوده.'
+      ],
+      safe: true
+    },
+    {
+      title: 'تست‌ها: شمارش، اتصال و زاویه', minutes: 5,
+      problem: 'بازگشت جاهایی خراب می‌شود که چشم نمی‌بیند: یک شاخه‌ی کم، یک فرزند که از جای غلط شروع شده، یک زاویه‌ی دو برابر. هر کدام را با یک تست کوچک می‌گیریم.',
+      options: [
+        '<b>نگاه کردن به تصویر:</b> شاخه‌ی گم‌شده یا زاویه‌ی ۶۰ به‌جای ۳۰ را با چشم نمی‌شود مطمئن گفت.',
+        '<b>ویژگی‌هایی که همیشه باید درست باشند (invariants):</b> تعداد = مجموع هندسی، شروع فرزند = پایان پدر، فاصله‌ی زاویه‌ای فرزند و پدر = Spread، طول هر نسل = طول تنه × ضریب<sup>عمق</sup>.',
+        '<b>مقایسه با مختصات از قبل ذخیره‌شده (golden):</b> برای تصادف مفید است (درس ۱۷)؛ برای قانون‌های ریاضی، ویژگی‌ها بهترند.'
+      ],
+      choice: 'گزینه‌ی دوم. اگر هرکدام از این چهار قانون برقرار باشد، اشتباه‌های رایج غیرممکن می‌شوند. فرمول شمارش: با <code>c</code> فرزند و عمق <code>d</code>، تعداد <code>(c^(d+1) − 1) / (c − 1)</code>؛ برای ۲ فرزند و عمق ۴ می‌شود ۳۱.',
+      code: [
+        { file: 'TreeGrowerTests.cs', place: 'تست شمارش (app/TreeMaker.Tests/)', src: dd(`
+[Theory]
+[InlineData(0, 2, 1)]
+[InlineData(1, 2, 3)]
+[InlineData(4, 2, 31)]
+[InlineData(3, 3, 40)]
+public void BranchCount_IsTheGeometricSum(int depth, int children, int expected)
+    => Assert.Equal(expected, TreeGrower.Grow(new GrowthSettings(MaxDepth: depth, Children: children)).Count);`),
+          why: 'چهار ردیف: فقط تنه، یک نسل، و دو حالت با فرزند متفاوت (۲ و ۳). عدد ۴۰ از <code>(3⁴−1)/2</code> است.' },
+        { file: 'TreeGrowerTests.cs', place: 'تست اتصال', src: dd(`
+var all = TreeGrower.Grow(new GrowthSettings(MaxDepth: 4));
+foreach (var b in all.Where(b => b.Depth > 0))
+    Assert.Contains(all, p => p.Depth == b.Depth - 1 && p.End == b.Start);`),
+          why: 'بدون هیچ مختصاتی: هر شاخه‌ی غیرتنه باید دقیقاً به نوک یک شاخه‌ی یک نسل بالاتر بچسبد. (<code>==</code> روی <code>Vector3</code> مقایسه‌ی دقیق است؛ چون فرزند همان <code>end</code> را می‌گیرد، گرد‌کردنی در کار نیست.)' },
+        { file: 'TreeGrowerTests.cs', place: 'تست زاویه', src: dd(`
+var all = TreeGrower.Grow(new GrowthSettings(MaxDepth: 1, SpreadDegrees: 30f));
+var trunkDir = (all[0].End - all[0].Start).Normalized();
+foreach (var child in all.Skip(1))
+    Assert.Equal(MathF.Cos(MathHelper.DegreesToRadians(30f)), Vector3.Dot(trunkDir, (child.End - child.Start).Normalized()), 1e-4f);`),
+          why: 'ضرب داخلی دو بردار یکه = کسینوس زاویه‌ی بینشان. اگر <code>Tilt</code> زاویه‌ی غلط (یا درجه به‌جای رادیان) بدهد، می‌افتد.' }
+      ],
+      see: '<code>dotnet test app/TreeMaker.Tests/TreeMaker.Tests.csproj</code> ← ۵۷ تست سبز (۴۴ + ۱۳ تازه؛ شامل دو تست محدوده/اعتبارسنجی و یک تست <code>Skeleton</code>). آزمون جهش: شرط توقف را عوض کردم ← تست شمارش افتاد.',
+      errors: [
+        'تست شمارش با ۳۲ به‌جای ۳۱ می‌افتد ← <code>depth &gt;= MaxDepth</code> را <code>&gt;</code> کرده‌ای: یک نسل اضافه.',
+        '<code>Assert.Equal(float, float, 1e-4f)</code>: آرگومان سوم <code>float</code> یعنی حد خطا (<code>int</code> یعنی تعداد رقم اعشار). مقایسه‌ی مختصات با <code>==</code> فقط وقتی درست است که دو مقدار از یک محاسبه آمده باشند.',
+        'تست «همه‌ی شاخه‌ها بالای صفر‌اند» ننویس: با Spread بزرگ شاخه‌ها می‌توانند به زیر مبدأ بروند.'
+      ]
+    },
+    {
+      title: 'اسکلت روی صحنه: خط‌ها، ViewModel و پرچم کثیف', minutes: 5,
+      problem: 'حالا می‌خواهیم درخت را ببینیم. هنوز لوله‌ی استوانه‌ای برای هر شاخه نداریم؛ ولی هر شاخه یک پاره‌خط است و <code>ColoredMesh</code> درس ۲ با <code>PrimitiveType.Lines</code> دقیقاً همین را می‌کشد (شبکه‌ی گرید هم همین است).',
+      options: [
+        '<b>برای هر شاخه یک استوانه‌ی نازک:</b> زیباتر ولی نیاز به «استوانه‌ی بین دو نقطه با دو شعاع» دارد؛ موضوعی جدا (⚠ در ROADMAP هنوز درس ندارد).',
+        '<b>اسکلت خطی با رنگ بر اساس عمق (قهوه‌ای ← سبز):</b> امروز کافی و بدون وابستگی تازه؛ عمق درخت به چشم دیده می‌شود.',
+        '<b>یک مش بزرگ با <code>GL.LineWidth</code> کلفت:</b> ⚠ در پروفایل Core ضخامت بزرگ‌تر از ۱ تضمین‌شده نیست (از منبع رسمی بررسی نشد)؛ روی آن حساب نکن.'
+      ],
+      choice: 'گزینه‌ی دوم. منطق «شاخه ← خط» یک تابع خالص در Core است (<code>Skeleton.ToLines</code>) تا تست‌پذیر بماند. ViewModel دو عدد می‌دهد (عمق و Spread) و همان الگوی پرچم کثیف درس ۱۵ مش را می‌سازد؛ فقط یک نکته: <b>یک پرچم برای هر دو عدد</b>، چون هر دو «همان یک مش» را بی‌اعتبار می‌کنند.',
+      code: [
+        { file: 'Skeleton.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/Skeleton.cs', src: dd(`
+public static float[] ToLines(IReadOnlyList<Branch> branches, int maxDepth)
+{
+    var v = new List<float>(branches.Count * 12);
+    foreach (var b in branches)
+    {
+        float t = maxDepth == 0 ? 0f : (float)b.Depth / maxDepth;
+        var c = Vector3.Lerp(new(0.55f, 0.38f, 0.22f), new(0.4f, 0.85f, 0.4f), t); // brown trunk -> green tips
+        v.AddRange(new[] { b.Start.X, b.Start.Y, b.Start.Z, c.X, c.Y, c.Z, b.End.X, b.End.Y, b.End.Z, c.X, c.Y, c.Z });
+    }
+    return v.ToArray();
+}`),
+          why: 'هر شاخه دو رأس (۶ عدد، همان قرارداد <code>ColoredMesh</code>) = ۱۲ عدد. <code>maxDepth == 0</code> را جدا گرفتیم تا تقسیم بر صفر نشود. همین ۱۲ را تست <code>Skeleton_HasTwoColoredVerticesPerBranch</code> می‌سنجد.' },
+        { file: 'SceneViewModel.cs', place: 'کنار <code>TrunkSegments</code>', src: dd(`
+[ObservableProperty]
+public partial int TreeDepth { get; set; } = 4; // generations of branches; the View rebuilds the skeleton
+
+[ObservableProperty]
+public partial double TreeSpread { get; set; } = 30; // degrees between a child and its parent`),
+          why: 'ViewModel فقط عدد نگه می‌دارد؛ نه <code>GrowthSettings</code> می‌شناسد نه GL. (روی ویندوز دیده نشد: XAML دو اسلایدر «Tree depth» و «Spread» دارد؛ در <code>/app</code> هست.)' },
+        { file: 'MainWindow.xaml.cs', place: 'فیلدها و Observer', src: dd(`
+private bool _treeDirty = true;
+private readonly Transform _tree = new() { Position = new(-3f, 0f, -2f) };
+if (e.PropertyName is nameof(SceneViewModel.TreeDepth) or nameof(SceneViewModel.TreeSpread)) _treeDirty = true;`),
+          why: 'همان پرچم، با الگوی <code>is … or …</code> (C# 9) برای چند نام ویژگی. درخت ۳ واحد چپ و ۲ عقب مکعب می‌ایستد.' },
+        { file: 'MainWindow.xaml.cs', place: 'متدهای تازه (و <code>if (_treeDirty) RebuildTree();</code> اول <code>OnRender</code>)', src: dd(`
+private void RebuildTree()
+{
+    _treeMesh?.Dispose();
+    var settings = new GrowthSettings(MaxDepth: _vm.TreeDepth, SpreadDegrees: (float)_vm.TreeSpread);
+    var lines = Skeleton.ToLines(TreeGrower.Grow(settings), settings.MaxDepth);
+    _treeMesh = new ColoredMesh(PrimitiveType.Lines, lines);
+    _treeDirty = false;
+}`),
+          why: 'همان سه مرحله‌ی درس ۱۵: قدیمی را آزاد کن، جدید را بساز، پرچم را خاموش کن. <code>ColoredMesh</code> هم <code>IDisposable</code> است (از درس ۲).' }
+      ],
+      see: 'build سبز (۰ هشدار). روی ویندوز: در سمت چپ یک درخت خطی قهوه‌ای-سبز؛ اسلایدر عمق ۰ فقط تنه است و هر عدد بالاتر، شاخه‌ها دوبرابر می‌شود. (🧪 اجرای ویندوز دیده نشد.)',
+      errors: [
+        'با عمق ۷ و ۴ فرزند هم برنامه کند می‌شود؟ در UI فرزندها ثابت ۲ است؛ تست‌ها حد ۸ و ۴ را اعمال می‌کنند.',
+        'درخت زیر شبکه می‌رود ← <code>Tilt</code> برای Spread بالا؛ در پروژه کافی است Spread ≤ ۶۰ بماند.',
+        'خطوط خیلی نازک‌اند ← عمداً؛ ⚠ ضخامت خط در پروفایل Core تضمین نیست، لوله‌ها بعداً می‌آیند.'
+      ],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: با Spread = ۰ ارتفاع را از فرمول بگیر',
+    task: 'اگر <code>SpreadDegrees = 0</code> باشد همه‌ی شاخه‌ها یک خط راست بالا می‌روند. بنابراین بلندترین نقطه‌ی درخت باید مجموع هندسی طول‌ها باشد: <code>طول‌تنه × (1 − ضریب^(عمق+1)) / (1 − ضریب)</code>. یک تست بنویس که این را بسنجد (حدود ۶ خط).',
+    hints: [
+      'تنظیمات: <code>new GrowthSettings(MaxDepth: 3, TrunkLength: 2f, LengthFactor: 0.5f, SpreadDegrees: 0f)</code>.',
+      'بلندترین نقطه: <code>TreeGrower.Grow(s).Max(b =&gt; b.End.Y)</code>.',
+      'مقدار مورد انتظار با عدد: <code>2·(1 − 0.5⁴)/(1 − 0.5) = 3.75</code>. با <code>MathF.Pow</code> هم می‌توانی بنویسی.'
+    ],
+    answerFile: 'TreeGrowerTests.cs',
+    answer: dd(`
+[Fact]
+public void ZeroSpread_StacksBranchesIntoOneStraightLine()
+{
+    var s = new GrowthSettings(MaxDepth: 3, TrunkLength: 2f, LengthFactor: 0.5f, SpreadDegrees: 0f);
+    float top = TreeGrower.Grow(s).Max(b => b.End.Y);
+    Assert.Equal(2f * (1f - MathF.Pow(0.5f, 4)) / (1f - 0.5f), top, 4);
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ موقتاً گذاشته و اجرا شد (سبز). این تست <code>Tilt(…, 0, …)</code> را هم می‌سنجد: چرخش صفر باید جهت را عوض نکند.'
+  },
+  quiz: [
+    { q: 'حالت پایه (<code>if (depth &gt;= s.MaxDepth) return;</code>) چه می‌کند؟', o: ['بازگشت را متوقف می‌کند؛ بدون آن متد تا پر شدن پشته خودش را صدا می‌زند و برنامه با <code>StackOverflowException</code> تمام می‌شود', 'سرعت رسم را بیشتر می‌کند', 'ترتیب شاخه‌ها را عوض می‌کند'], a: 0, e: 'مستندات: StackOverflowException با try/catch گرفته نمی‌شود و فرایند پایان می‌یابد؛ پس شرط توقف باید در خود الگوریتم باشد (شمارنده‌ی عمق).' },
+    { q: 'چرا <code>MaxDepth</code> را در <code>Grow</code> به ۸ محدود کردیم، با اینکه پشته‌ی فراخوانی با عمق ۸ مشکلی ندارد؟', o: ['چون تعداد شاخه‌ها نمایی رشد می‌کند (<code>Children^depth</code>) و حافظه و زمان مشکل می‌شود، نه پشته', 'چون OpenGL بیشتر از ۸ خط نمی‌کشد', 'چون <code>int</code> بیشتر از ۸ نمی‌شود'], a: 0, e: 'با ۴ فرزند و عمق ۸ حدود ۸۷ هزار شاخه می‌شود، با عمق ۱۲ بیش از ۱۶ میلیون. حد ورودی از «انفجار» جلوگیری می‌کند، و تست آن را هم می‌پوشاند.' },
+    { q: 'چرا در <code>Tilt</code> اول <code>side</code> را حول <code>dir</code> می‌چرخانیم و بعد <code>dir</code> را حول <code>side</code>؟', o: ['تا فرزندها به‌جای یک جهت ثابت، دور شاخه‌ی پدر پخش شوند و هر کدام دقیقاً Spread درجه از پدر فاصله بگیرد', 'چون کواترنیون فقط دوبار قابل استفاده است', 'چون <code>Cross</code> نتیجه‌ی تصادفی می‌دهد'], a: 0, e: '<code>side</code> عمود بر <code>dir</code> است، پس چرخش حول آن، زاویه‌ی بین <code>dir</code> و نتیجه را دقیقاً Spread می‌کند (تست زاویه همین را ثابت می‌کند). چرخاندن <code>side</code> اول، «به کدام سو» را تعیین می‌کند.' }
+  ],
+  summary: [
+    '<b>بازگشت = کار کوچک + «همان کار» روی نسخه‌ی کوچک‌تر + حالت پایه.</b> درخت ما: ثبت شاخه، سپس یک فراخوانی بازگشتی به‌ازای هر فرزند.',
+    '<b>داده‌ی تخت:</b> <code>Branch(Start, End, Depth)</code> در یک لیست؛ رابطه‌ی پدر-فرزند در مختصات (شروع فرزند = پایان پدر) و با تست.',
+    '<b>کواترنیون:</b> <code>FromAxisAngle</code> + <code>Vector3.Transform</code> (زاویه به رادیان). ۵۷ تست سبز.',
+    '<b>همان الگوی درس ۱۵:</b> Observer فقط پرچم می‌گذارد؛ <code>OnRender</code> مش را عوض می‌کند. حد ورودی (≤ ۸ عمق، ۱ تا ۴ فرزند) از انفجار نمایی جلوگیری می‌کند.'
+  ],
+  next: 'درس ۱۷: تصادفی قابل‌تکرار با seed. الان درخت کاملاً منظم است. کمی بی‌نظمی (Jitter) می‌آوریم، ولی طوری که «همان seed = همان درخت» بماند. چرا <code>System.Random</code> برای این کار کافی نیست، و یک مولد ۱۰ خطی که نتیجه‌اش همیشه ثابت است.',
+  commit: 'lesson-16: recursive branch growth (Branch, GrowthSettings, TreeGrower with quaternion Tilt), Skeleton lines, tree sliders, growth tests',
+  tag: 'lesson-16-done',
+  verify: [['ok', '✅ پشته‌ی فراخوانی (StackOverflowException) از مستندات Microsoft؛ امضای Quaternion/Vector3.Transform از XML بسته‌ی OpenTK.Mathematics 4.9.4 خوانده شد'], ['ok', '✅ build بدون خطا/هشدار؛ ۵۷ تست سبز؛ آزمون جهش (شرط توقف) تست شمارش را شکست داد؛ پاسخ تمرین اجرا شد'], ['warn', '🧪 اجرای WPF/OpenGL روی ویندوز انجام نشد: ظاهر خطوط، ضخامت ۱ پیکسل و رفتار اسلایدرهای عدد صحیح ⚠ دیده نشد. ضخامت خط در پروفایل Core از منبع رسمی بررسی نشد']],
+  sources: [
+    ['StackOverflowException Class: با try/catch گرفته نمی‌شود، فرایند تمام می‌شود؛ شمارنده‌ی عمق توصیه شده — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.stackoverflowexception', 'ok'],
+    ['OpenTK.Mathematics 4.9.4: Quaternion.FromAxisAngle(Vector3, float)، Vector3.Transform(Vector3, Quaternion)، Vector3.Cross/Lerp — فایل XML مستندات بسته‌ی NuGet', 'https://www.nuget.org/packages/OpenTK.Mathematics/4.9.4', 'ok'],
+    ['glDrawElements/glDrawArrays و حالت GL_LINES: از درس ۲ (ColoredMesh)؛ ضخامت خط > ۱ در پروفایل Core — بررسی نشد', 'https://docs.gl/gl4/glLineWidth', 'warn'],
+    ['L-system: فقط نام برده شد، خوانده نشد', 'https://en.wikipedia.org/wiki/L-system', 'warn']
+  ]
+}
+,
+{
+  id: 17, title: 'تصادفی قابل‌تکرار: seed، مولد خودمان و تست طلایی', minutes: 25, safeAfter: 3,
+  hook: 'درخت واقعی کاملاً قرینه نیست؛ پس کمی بی‌نظمی (Jitter) می‌آوریم. ولی «تصادفی» دشمن تست و دشمن ذخیره‌ی درخت است: فردا باید بتوانی همان درخت را دوباره بسازی. جواب: <b>seed</b>. در دمو ببین: همان seed همیشه همان درخت می‌دهد، و فقط عوض‌کردن <i>ترتیب</i> دو عدد تصادفی کل درخت را عوض می‌کند.',
+  hookWidget: 'seedSim',
+  recap: 'درس ۱۶ را مرور کن: ۱) <code>TreeGrower.Grow</code> با بازگشت یک لیست <code>Branch</code> می‌دهد و حالت پایه <code>depth &gt;= MaxDepth</code> است. ۲) تعداد شاخه‌ها <code>(c^(d+1)−1)/(c−1)</code> است. ۳) تست‌ها «ویژگی» می‌سنجند (تعداد، اتصال، زاویه). <details><summary>یادآوری کوتاه</summary>امروز به همان حلقه‌ی بازگشتی دو عدد تصادفی اضافه می‌کنیم: یکی برای زاویه، یکی برای طول. با <code>Jitter = 0</code> باید دقیقاً همان درخت درس ۱۶ بیاید (۵۷ تست قدیمی بدون تغییر سبز می‌مانند).</details>',
+  steps: [
+    {
+      title: 'مسئله: تصادفی که تکرار شود، و مولد ۱۰ خطی', minutes: 5,
+      problem: 'می‌خواهیم «seed ← همیشه همان دنباله‌ی اعداد» داشته باشیم: برای تست، برای ذخیره‌ی درخت (فقط seed و تنظیمات)، و برای اینکه دو نفر یک درخت ببینند.',
+      options: [
+        '<b><code>new Random(seed)</code>:</b> مستندات می‌گوید با همان seed دنباله‌ی یکسان می‌دهد، ولی هشدار می‌دهد پیاده‌سازی «در نسخه‌های اصلی .NET ثابت نمی‌ماند» و نباید فرض کرد دنباله بین نسخه‌ها یکی است. فایل ذخیره‌ی امسال ممکن است سال بعد درخت دیگری بدهد.',
+        '<b>مولد کوچک خودمان (SplitMix64):</b> ۱۰ خط، الگوریتم عمومی و ثابت، نتیجه برای همیشه همان. خودمان مالک خروجی‌ایم.',
+        '<b>بسته‌ی NuGet:</b> ممکن است؛ ولی یک وابستگی تازه برای ۱۰ خط کد، و باید نسخه‌اش هم pin و بررسی شود.'
+      ],
+      choice: 'گزینه‌ی دوم. SplitMix64 در مرجع رسمی نویسنده (Vigna) با سه ثابت و دو شیفت تعریف شده و از آزمون BigCrush رد می‌شود. <b>حد این مولد:</b> برای «شکل درخت» عالی است، برای رمز یا قمار نه (برای رمز: <code>RandomNumberGenerator</code> خود .NET). <code>NextFloat</code> بیست‌وچهار بیت بالا را برمی‌دارد، چون <code>float</code> دقیقاً ۲۴ بیت مانتیس دارد: نتیجه همیشه در بازه‌ی <code>[0, 1)</code> است.',
+      code: [
+        { file: 'SeededRandom.cs', place: 'فایل تازه: app/TreeMaker.Core/Growth/SeededRandom.cs (بدنه‌ی کلاس)', src: dd(`
+private ulong _state;
+
+public SeededRandom(ulong seed) => _state = seed; // any value is a valid seed, even 0
+
+public ulong NextULong()
+{
+    ulong z = _state += 0x9E3779B97F4A7C15UL;
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+    return z ^ (z >> 31);
+}`),
+          why: 'حالت یک عدد ۶۴بیتی است که هر بار با یک ثابت فرد زیاد می‌شود؛ بعد با ضرب‌ها و شیفت‌ها «مخلوط» می‌شود. سرریز <code>ulong</code> در C# پیش‌فرض بی‌صدا دور می‌زند (محیط <code>unchecked</code>)، و الگوریتم همین را می‌خواهد.' },
+        { file: 'SeededRandom.cs', place: 'زیر <code>NextULong</code>', src: dd(`
+public float NextFloat() => (NextULong() >> 40) * (1f / (1 << 24)); // top 24 bits: exact in a float, range [0, 1)
+
+public float Range(float min, float max) => min + (max - min) * NextFloat();`),
+          why: '<code>>> 40</code> فقط ۲۴ بیت بالا را نگه می‌دارد؛ تقسیم بر <code>2²⁴</code> عددی در <code>[0, 1)</code> می‌دهد. <code>Range</code> آن را به بازه‌ی دلخواه می‌کشد.' }
+      ],
+      see: '<code>dotnet build app/TreeMaker.Core/TreeMaker.Core.csproj</code> ← سبز. هنوز کسی از این کلاس استفاده نمی‌کند. (⚠ بین CPUهای مختلف، توابعی مثل <code>MathF.Sin</code> ممکن است در رقم آخر فرق کنند؛ این برای مولد صحیح‌شمار مشکلی نیست، برای مختصات شاخه‌ها <b>بررسی نشد</b>.)',
+      errors: [
+        '<code>CS0220: overflow in constant</code> ← ثابت‌ها را <code>UL</code> دار بنویس و ضرب را روی <code>ulong</code> نگه دار (نه <code>int</code>).',
+        'همیشه ۰ می‌آید ← <code>_state</code> را در <code>NextULong</code> زیاد نکرده‌ای (<code>+=</code>).',
+        '<code>Range</code> گاهی به حد بالا می‌رسد؟ <code>NextFloat</code> «کمتر از ۱» است، پس <code>Range</code> به‌ندرت دقیقاً <code>max</code> می‌شود؛ تست بازه این را می‌پوشاند.'
+      ],
+      widgets: ['guess17a']
+    },
+    {
+      title: 'تست مولد: بردار مرجع و تکرارپذیری', minutes: 4,
+      problem: 'چطور بدانیم مولد ما همان SplitMix64 است و نه یک چیز شبیهش؟ «کار می‌کند و اعداد تصادفی می‌دهد» کافی نیست.',
+      options: [
+        '<b>نگاه کردن به چند عدد:</b> هر الگوریتمی «تصادفی» به نظر می‌رسد.',
+        '<b>بردار مرجع (known-answer test):</b> سه عدد اول برای seed ۰ را با یک پیاده‌سازی <i>مستقل</i> (از کد C مرجع) حساب کن و در تست ثابت کن.',
+        '<b>فقط تست آماری (میانگین):</b> یک مولد خراب هم ممکن است میانگین درست بدهد؛ تازه چیزی درباره‌ی «همان الگوریتم بودن» نمی‌گوید.'
+      ],
+      choice: 'گزینه‌ی دوم، کنار دو تست ساده: «همان seed ← همان دنباله» و «seedهای مختلف ← خروجی مختلف». اعداد مرجع را با پایتون و از روی کد C مرجع (<code>splitmix64.c</code>) حساب کردم، نه از روی کد خودم؛ تا تست مستقل باشد.',
+      code: [
+        { file: 'SeededRandomTests.cs', place: 'تست بردار مرجع (app/TreeMaker.Tests/)', src: dd(`
+var r = new SeededRandom(0);
+Assert.Equal(0xE220A8397B1DCDAFUL, r.NextULong());
+Assert.Equal(0x6E789E6AA1B965F4UL, r.NextULong());
+Assert.Equal(0x06C45D188009454FUL, r.NextULong());`),
+          why: 'اگر یکی از ثابت‌ها یا شیفت‌ها را اشتباه بنویسی، همین‌جا می‌افتد. (این سه عدد با کد C مرجع و پایتون حساب شد.)' },
+        { file: 'SeededRandomTests.cs', place: 'تست تکرارپذیری', src: dd(`
+var (a, b) = (new SeededRandom(42), new SeededRandom(42));
+for (int i = 0; i < 100; i++) Assert.Equal(a.NextULong(), b.NextULong());`),
+          why: 'دو مولد جدا با یک seed در ۱۰۰ گام یکی‌اند. این همان «قرارداد» ماست.' }
+      ],
+      see: '<code>dotnet test</code> ← ۶۱ تست سبز (۵۷ + ۴ تست مولد). تست بازه‌ی <code>NextFloat</code> ده‌هزار نمونه را می‌سنجد.',
+      errors: [
+        'تست بردار مرجع می‌افتد و مولد «درست به نظر می‌رسد» ← یکی از ثابت‌ها/شیفت‌ها غلط تایپ شده؛ ثابت‌ها را کلمه‌به‌کلمه با مرجع مقایسه کن.',
+        'در <code>Assert.Equal</code> با <code>ulong</code> یادت نرود پسوند <code>UL</code> را؛ بدون آن عدد بزرگ <code>ulong</code> نیست و کامپایل نمی‌شود.'
+      ]
+    },
+    {
+      title: 'Jitter در رشد: ترتیب فراخوانی‌ها بخشی از دستور پخت است', minutes: 6,
+      problem: 'حالا هر فرزند زاویه و طولش را کمی تصادفی می‌گیرد. اما نکته‌ی ظریف: مولد یک دنباله است، و «کدام عدد به کدام کار برسد» به ترتیب مصرف بستگی دارد.',
+      options: [
+        '<b>فقط وقتی <code>Jitter &gt; 0</code> عدد بگیر:</b> ظاهراً بهینه، ولی آن‌وقت درخت با Jitter کوچک و صفر «نسخه‌ی متفاوت دنباله» می‌گیرد و نتیجه‌ی ثابت با تغییر کوچک جابه‌جا می‌شود.',
+        '<b>همیشه دو عدد برای هر فرزند، به ترتیب ثابت (اول زاویه، بعد طول):</b> رفتار قابل پیش‌بینی؛ با <code>Jitter = 0</code> هر دو در صفر ضرب می‌شوند و درخت درس ۱۶ بدون تغییر می‌ماند.',
+        '<b>هر شاخه مولد خودش را بسازد (seed + شماره‌ی شاخه):</b> ترتیب مهم نیست، ولی طراحی سنگین‌تر است (⚠ برای درس‌های بعد، مثل ذره‌ها، جالب است).'
+      ],
+      choice: 'گزینه‌ی دوم. یک مولد برای کل درخت، پیمایش پیش‌ترتیب (همان ترتیب بازگشت). <b>قاعده:</b> ترتیب مصرف عددها بخشی از «دستور پخت» است؛ هر که ترتیب را عوض کند، همه‌ی درخت‌های قدیمی را عوض کرده است. به همین دلیل قدم بعد یک تست طلایی (golden) داریم.',
+      code: [
+        { file: 'GrowthSettings.cs', place: 'دو پارامتر تازه به‌جای <code>SpreadDegrees</code> (آخر لیست)', src: dd(`
+float SpreadDegrees = 30f,  // angle between a child and its parent
+int Seed = 0,               // same seed + same settings = same tree
+float Jitter = 0f);         // 0 = perfectly regular; 1 = spread and length vary by up to 100% / 50%`),
+          why: 'پارامترهای تازه آخر آمدند و پیش‌فرض دارند؛ پس همه‌ی کدهای درس ۱۶ بدون تغییر کامپایل می‌شوند.' },
+        { file: 'TreeGrower.cs', place: 'در <code>Grow</code> عمومی', src: dd(`
+var rng = new SeededRandom(unchecked((ulong)s.Seed)); // one generator for the whole tree
+Grow(list, s, rng, Vector3.Zero, Vector3.UnitY, s.TrunkLength, 0);`),
+          why: '<code>Seed</code> از نوع <code>int</code> است (برای UI)؛ <code>unchecked</code> سید منفی را هم به یک <code>ulong</code> معتبر می‌برد. مولد یک بار ساخته می‌شود و از طریق پارامتر پایین می‌رود.' },
+        { file: 'TreeGrower.cs', place: 'حلقه‌ی فرزندان در متد بازگشتی', src: dd(`
+for (int k = 0; k < s.Children; k++)
+{
+    // Always exactly two draws per child, even when Jitter is 0: the ORDER of draws is part of the recipe.
+    float spread = s.SpreadDegrees * (1f + s.Jitter * rng.Range(-1f, 1f));
+    float len = length * s.LengthFactor * (1f + s.Jitter * rng.Range(-0.5f, 0.5f));
+    Grow(list, s, rng, end, Tilt(dir, spread, 360f * k / s.Children + 47f * depth), len, depth + 1);
+}`),
+          why: 'زاویه تا ±۱۰۰٪ و طول تا ±۵۰٪ (در Jitter = ۱) تغییر می‌کند. اگر کسی این دو خط را جابه‌جا کند، همان seed درخت دیگری می‌دهد؛ تست طلایی قدم بعد آن را می‌گیرد.' }
+      ],
+      see: 'build سبز و ۶۱ تست قبلی بدون تغییر سبز (با <code>Jitter = 0</code> هیچ چیز عوض نشده: <code>1f + 0 * x</code> دقیقاً ۱ است).',
+      errors: [
+        'درخت درس ۱۶ دیگر درست نیست با Jitter صفر ← احتمالاً دو عدد را فقط در شرط <code>Jitter &gt; 0</code> گرفته‌ای یا ضرب را اشتباه نوشته‌ای.',
+        'هر فرزند مولد تازه‌ی هم‌seed ساخته ← همه‌ی فرزندها یک عدد می‌گیرند و درخت قرینه می‌شود؛ مولد را از بالا پاس بده.',
+        '<code>(ulong)s.Seed</code> بدون <code>unchecked</code> برای عدد منفی در زمینه‌ی checked خطا می‌دهد؛ ما با <code>unchecked</code> امن‌ایم.'
+      ],
+      widgets: ['guess17b']
+    },
+    {
+      title: 'تست‌ها: همان seed، و تست طلایی', minutes: 5,
+      problem: 'سه سؤال: آیا همان seed همان درخت است؟ آیا seed دیگر درخت دیگری می‌دهد؟ و مهم‌تر: اگر کسی ترتیب عددها را عوض کند، چه کسی خبردار می‌شود؟',
+      options: [
+        '<b>فقط «همان seed = همان درخت»:</b> این تست با هر ترتیبی سبز است (هر ترتیب ثابتی خودش با خودش برابر است)، پس تغییر دستور پخت را نمی‌بیند.',
+        '<b>تست طلایی (golden):</b> دو عدد واقعی را از یک اجرای شناخته‌شده می‌خوانیم و در تست ثابت می‌کنیم. تغییر عمدی = به‌روزرسانی آگاهانه‌ی عددها.',
+        '<b>ذخیره‌ی کل درخت در فایل و مقایسه:</b> دقیق است ولی سنگین و شکننده؛ دو نقطه‌ی نماینده کافی است.'
+      ],
+      choice: 'هر دو: گزینه‌ی اول برای قرارداد، گزینه‌ی دوم برای «حفاظت از دستور پخت». عددهای طلایی را از یک اجرای واقعی خواندم (seed 5، عمق ۴، Jitter ۰٫۵): <code>X</code> انتهای اولین فرزند و <code>Y</code> انتهای آخرین شاخه. <b>آزمون جهش:</b> دو خط draw را جابه‌جا کردم؛ فقط تست طلایی افتاد و «همان seed = همان درخت» همچنان سبز ماند.',
+      code: [
+        { file: 'TreeGrowerTests.cs', place: 'کلاس تازه <code>TreeGrowerSeedTests</code>', src: dd(`
+private static GrowthSettings Wild(int seed) => new(MaxDepth: 4, Jitter: 0.5f, Seed: seed);
+
+[Fact]
+public void SameSeed_GrowsTheSameTree()
+    => Assert.Equal(TreeGrower.Grow(Wild(5)), TreeGrower.Grow(Wild(5)));
+
+[Fact]
+public void DifferentSeeds_GrowDifferentTrees()
+    => Assert.NotEqual(TreeGrower.Grow(Wild(5)), TreeGrower.Grow(Wild(6)));`),
+          why: 'مقایسه‌ی دو لیست از <code>record struct</code> عضو به عضو کار می‌کند؛ نیازی به حلقه نیست. <code>Wild</code> یک «سازنده‌ی تنظیمات» کوچک برای خوانایی است.' },
+        { file: 'TreeGrowerTests.cs', place: 'تست طلایی', src: dd(`
+var b = TreeGrower.Grow(Wild(5));
+Assert.Equal(0.52951384f, b[1].End.X, 1e-4f);
+Assert.Equal(3.4859948f, b[^1].End.Y, 1e-4f);`),
+          why: '<code>b[^1]</code> یعنی آخرین عضو (عملگر index-from-end). نام تست: «فقط عمداً عوضشان کن». کامنت داخل تست هم می‌گوید این اعداد از یک اجرای واقعی آمده‌اند.' }
+      ],
+      see: '<code>dotnet test</code> ← ۶۵ تست سبز (۵۷ + ۴ مولد + ۴ seed). ⚠ اعداد طلایی روی لینوکس x64 گرفته شد؛ سازگاری آن‌ها روی ویندوز/ARM اجرا نشد (تحمل ۱e-4 گذاشته‌ایم، ولی تضمینی نیست).',
+      errors: [
+        'تست طلایی روی ماشین دیگر می‌افتد ← تفاوت رقم آخر <code>MathF.Sin/Cos</code> (⚠ بررسی نشد)؛ ابتدا تحمل را ببین، نه اینکه تست را حذف کنی.',
+        '<b>اعداد طلایی را از کد خودت حساب نکن بی‌آنکه بدانی چرا:</b> مقدار از یک اجرای آگاهانه آمده؛ هر تغییر باید در commit توضیح داده شود.',
+        '<code>Assert.NotEqual</code> روی دو درخت با seed مختلف تقریباً همیشه سبز است ولی ثابت نمی‌کند «کاملاً مستقل‌اند»؛ فقط می‌گوید یکی نیستند.'
+      ],
+      safe: true
+    },
+    {
+      title: 'seed در برنامه: ViewModel، دکمه‌ی «New seed» و پرچم کثیف', minutes: 5,
+      problem: 'کاربر باید بتواند seed را بنویسد، دکمه‌ای برای «یک درخت تازه» داشته باشد، و اسلایدر Jitter را بکشد.',
+      options: [
+        '<b>seed را از ساعت در <code>MainWindow</code> بگیر:</b> هر اجرا درخت دیگری می‌شود و هیچ‌کس نمی‌تواند درخت دیروز را دوباره بسازد.',
+        '<b>ViewModel دو ویژگی دارد (<code>TreeSeed</code>، <code>TreeJitter</code>) و یک فرمان <code>NewSeed</code>:</b> «انتخاب seed» می‌تواند تصادفی باشد (<code>Random.Shared</code>)، ولی «استفاده از seed» نه.',
+        '<b>seed در فایل تنظیمات:</b> برای ذخیره و بارگذاری (درس‌های ۳۵ تا ۳۶) مناسب است، نه الان.'
+      ],
+      choice: 'گزینه‌ی دوم. <code>Random.Shared</code> طبق مستندات یک نمونه‌ی thread-safe است و برای <i>انتخاب</i> seed کافی است؛ تکرارپذیری فقط در <i>استفاده</i> از seed لازم است. Observer هم همان پرچم کثیف را برای دو ویژگی تازه روشن می‌کند.',
+      code: [
+        { file: 'SceneViewModel.cs', place: 'ویژگی‌ها و فرمان تازه', src: dd(`
+[ObservableProperty]
+public partial int TreeSeed { get; set; } = 1; // the recipe number: the same seed always grows the same tree
+
+[ObservableProperty]
+public partial double TreeJitter { get; set; } = 0.3; // 0 = regular, 1 = wild
+
+[RelayCommand]
+private void NewSeed() => TreeSeed = Random.Shared.Next(1, 100_000); // picking a seed may be random; using it is not`),
+          why: 'با <code>[RelayCommand]</code> درس ۱۰ فرمان <code>NewSeedCommand</code> ساخته می‌شود. ViewModel همچنان از OpenGL بی‌خبر است.' },
+        { file: 'MainWindow.xaml', place: 'ردیف تازه بالای ردیف‌های قبلی', src: dd(`
+<TextBlock Text="Seed" Margin="0,0,8,0" />
+<TextBox Width="70" Text="{Binding TreeSeed, UpdateSourceTrigger=PropertyChanged}" />
+<Button Margin="8,0,0,0" Content="New seed" Command="{Binding NewSeedCommand}" />
+<TextBlock Text="Jitter" Margin="16,0,8,0" />
+<Slider Width="120" Minimum="0" Maximum="1" Value="{Binding TreeJitter}" />`),
+          why: 'این پنج خط داخل یک <code>StackPanel</code> با <code>Style="{StaticResource PanelRow}"</code> هستند (درس ۱۲). TextBox با <code>UpdateSourceTrigger=PropertyChanged</code> (درس ۷) در هر حرف درخت را عوض می‌کند. ⚠ متن غیرعددی در بایند به <code>int</code> خطای اعتبارسنجی می‌دهد و مقدار را عوض نمی‌کند؛ روی ویندوز دیده نشد.' },
+        { file: 'MainWindow.xaml.cs', place: 'در <code>OnViewModelChanged</code> و <code>RebuildTree</code>', src: dd(`
+if (e.PropertyName is nameof(SceneViewModel.TreeDepth) or nameof(SceneViewModel.TreeSpread)
+    or nameof(SceneViewModel.TreeSeed) or nameof(SceneViewModel.TreeJitter)) _treeDirty = true;
+var settings = new GrowthSettings(MaxDepth: _vm.TreeDepth, SpreadDegrees: (float)_vm.TreeSpread,
+    Seed: _vm.TreeSeed, Jitter: (float)_vm.TreeJitter);`),
+          why: 'هیچ متد تازه‌ای لازم نشد: پرچم همان است و <code>RebuildTree</code> فقط دو آرگومان بیشتر می‌دهد. این نشان می‌دهد الگوی Observer + پرچم کثیف مقیاس‌پذیر است.' }
+      ],
+      see: 'build سبز (۰ هشدار)؛ ۶۵ تست سبز. روی ویندوز: seed را روی ۵ بگذار و Jitter را روی ۰٫۵؛ دکمه‌ی New seed درخت‌های دیگر می‌دهد؛ برگشتن به ۵ همان درخت قبلی است. Jitter = ۰ هر seed را یک‌شکل می‌کند. (🧪 اجرای ویندوز دیده نشد.)',
+      errors: [
+        'seed تغییر می‌کند ولی درخت نه ← نام ویژگی را به شرط <code>OnViewModelChanged</code> اضافه نکرده‌ای.',
+        'با هر کلید TextBox درخت می‌جهد ← برای seed طبیعی است؛ اگر ناراحت‌کننده بود، <code>LostFocus</code> یا debounce (⚠ بررسی نشده).',
+        'دو درخت با seed یکسان ولی Jitter متفاوت یکی نیستند: seed فقط «دنباله» است، شکل از تنظیمات هم می‌آید.'
+      ],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: تست آماری که هیچ‌وقت «گاهی می‌افتد» نیست',
+    task: 'میانگین ده‌هزار <code>NextFloat</code> باید حدود ۰٫۵ باشد. یک تست بنویس که این را با seed ثابت بسنجد (حدود ۷ خط). سؤال: چرا این تست، برخلاف «تست آماری با <code>Random()</code>»، هرگز بی‌دلیل نمی‌افتد؟',
+    hints: [
+      'مولد را با یک seed ثابت (مثلاً ۱۲۳) بساز.',
+      'حلقه‌ی ده‌هزارتایی را بزن و جمع را در یک <code>double</code> نگه دار (جمع <code>float</code> دقت را می‌خورد).',
+      '<code>Assert.InRange(sum / 10_000, 0.48, 0.52)</code>. جواب سؤال: seed ثابت یعنی دنباله ثابت، پس نتیجه هر بار عین همان است؛ یا همیشه می‌گذرد یا همیشه می‌افتد.'
+    ],
+    answerFile: 'SeededRandomTests.cs',
+    answer: dd(`
+[Fact]
+public void NextFloat_MeanIsAboutOneHalf()
+{
+    var r = new SeededRandom(123);
+    double sum = 0;
+    for (int i = 0; i < 10_000; i++) sum += r.NextFloat();
+    Assert.InRange(sum / 10_000, 0.48, 0.52);
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ موقتاً گذاشته و اجرا شد (سبز). با مولد بی‌seed، همین تست با احتمال کم ولی غیرصفر می‌افتد؛ «تست‌های گاهی-قرمز» بدترین نوع‌اند.'
+  },
+  quiz: [
+    { q: 'چرا به‌جای <code>new Random(seed)</code> مولد خودمان را نوشتیم؟', o: ['چون مستندات می‌گوید پیاده‌سازی <code>Random</code> بین نسخه‌های اصلی .NET ثابت نمی‌ماند و نباید فرض کرد یک seed همیشه یک دنباله می‌دهد', 'چون <code>Random</code> کند است', 'چون <code>Random</code> seed نمی‌گیرد'], a: 0, e: 'Random(Int32) در همان نسخه دنباله‌ی یکسان می‌دهد، ولی Microsoft صریح می‌گوید بین نسخه‌ها تضمین نیست. فایل ذخیره‌ی درخت باید سال‌ها معتبر بماند، پس خروجی را خودمان مالک می‌شویم.' },
+    { q: 'چرا در حلقه‌ی رشد همیشه دو عدد می‌گیریم، حتی وقتی <code>Jitter = 0</code>؟', o: ['تا ترتیب و تعداد مصرف عددها ثابت بماند و با تغییر کوچک Jitter کل دنباله جابه‌جا نشود', 'چون <code>Range</code> بدون مصرف کار نمی‌کند', 'چون <code>Jitter = 0</code> خطا می‌دهد'], a: 0, e: 'اگر فقط وقتی Jitter > 0 عدد می‌گرفتیم، درخت‌های با Jitter صفر و ناصفر دنباله‌ی متفاوتی می‌دیدند و تست‌ها و درخت‌های ذخیره‌شده ناپایدار می‌شدند. 1f + 0 × x دقیقاً 1 است، پس هزینه‌ای ندارد.' },
+    { q: 'تست «همان seed = همان درخت» سبز است. آیا یعنی ترتیب draw ها عوض نشده؟', o: ['نه: هر ترتیب ثابتی خودش با خودش برابر است؛ برای تشخیص تغییر ترتیب تست طلایی لازم است', 'بله: اگر ترتیب عوض شود این تست می‌افتد', 'بله، چون seed را مقایسه می‌کند'], a: 0, e: 'در آزمون جهش دو خط را جابه‌جا کردیم: «همان seed» سبز ماند و فقط تست طلایی افتاد. تست‌ها وقتی ارزش دارند که بدانی چه چیزی را می‌گیرند و چه چیزی را نمی‌گیرند.' }
+  ],
+  summary: [
+    '<b>seed = شماره‌ی دستور پخت.</b> «انتخاب» seed می‌تواند تصادفی باشد (<code>Random.Shared</code>)؛ «استفاده» از آن باید قطعی باشد.',
+    '<b>خروجی را خودت مالک شو:</b> <code>Random(seed)</code> بین نسخه‌های .NET تضمین ندارد؛ SplitMix64 ده خط است و بردار مرجع دارد.',
+    '<b>ترتیب draw ها بخشی از قرارداد است.</b> تست «همان seed» آن را نمی‌بیند، تست طلایی می‌بیند. ۶۵ تست سبز.',
+    '<b>Jitter = ۰ باید درخت درس ۱۶ را بدهد:</b> پارامتر تازه با پیش‌فرض بی‌اثر، تا کد و تست‌های قدیمی بدون تغییر بمانند.'
+  ],
+  next: 'درس ۱۸: برگ‌ها به‌صورت کارت‌های صفحه‌ای (درس‌های ۱۸ تا ۱۹ فاز D). از نوک شاخه‌های آخر، چند کارت (چهارضلعی) می‌گذاریم؛ همان مولد با seed تعیین می‌کند هر کارت کجا و چگونه بایستد. (⚠ شروع درس ۱۸ در این اجرا انجام نشد؛ جزئیات در HANDOFF.md.)',
+  commit: 'lesson-17: seeded SplitMix64 generator, jitter in TreeGrower, golden test, seed and jitter controls',
+  tag: 'lesson-17-done',
+  verify: [['ok', '✅ SplitMix64 با کد مرجع نویسنده؛ هشدار نسخه‌ای Random با مستندات Microsoft Learn بررسی شد'], ['ok', '✅ build بدون خطا/هشدار؛ ۶۵ تست سبز؛ بردار مرجع با پایتون مستقل؛ آزمون جهش ترتیب draw فقط تست طلایی را شکست داد؛ پاسخ تمرین اجرا شد'], ['warn', '🧪 اجرای WPF روی ویندوز انجام نشد؛ اعداد طلایی فقط روی لینوکس x64 گرفته شد و سازگاری‌شان بین CPU/سیستم‌عامل ⚠ تأیید نشد']],
+  sources: [
+    ['Random Class — Remarks: «Notes to Callers»: دنباله‌ی یک seed بین نسخه‌های اصلی .NET تضمین نیست؛ Random.Shared thread-safe است — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.random', 'ok'],
+    ['splitmix64.c (Sebastiano Vigna): ثابت‌ها و شیفت‌های مرجع، «سید می‌تواند هر مقداری باشد» — prng.di.unimi.it', 'https://prng.di.unimi.it/splitmix64.c', 'ok'],
+    ['RandomNumberGenerator برای مصارف رمزنگاری (ذکر شده در همان صفحه‌ی Random) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.randomnumbergenerator', 'ok'],
+    ['تکرارپذیری ممیز شناور بین CPUها برای MathF.Sin/Cos: بررسی نشد', 'https://learn.microsoft.com/en-us/dotnet/api/system.mathf.sin', 'warn']
+  ]
+}
 
 ];
 
@@ -3545,7 +4267,7 @@ const ROAD = [
   ['A — پنجره، OpenGL و ریاضیات', ['۱ پنجره و اولین مثلث|1', '۲ دوربین مداری و MVP|2', '۳ ماتریس Model + تست واحد|3', '۴ مش با ایندکس، نرمال، نور|4', '۵ Git برای پروژه|5']],
   ['B — MVVM و WPF', ['۶ ObservableObject|6', '۷ Binding + شبیه‌ساز|7', '۸ Command|8', '۹ Converter|9', '۱۰ ObservableProperty و field (جدید C# 14)|10', '۱۱ اتصال VM به صحنه + Core|11']],
   ['C — Style و تم', ['۱۲ Style و Trigger|12', '۱۳ ResourceDictionary|13', '۱۴ تم روشن/تیره|14']],
-  ['D — تولید تنه و شاخه', ['۱۵ تنه', '۱۶ شاخه‌ی بازگشتی', '۱۷ seed و تکرارپذیری', '۱۸ برگ', '۱۹ Strategy برای رشد']],
+  ['D — تولید تنه و شاخه', ['۱۵ تنه: استوانه و پرچم کثیف|15', '۱۶ شاخه‌ی بازگشتی|16', '۱۷ seed و تکرارپذیری|17', '۱۸ برگ', '۱۹ Strategy برای رشد']],
   ['E — کنترل‌ها', ['۲۰ UserControl', '۲۱ CustomControl', '۲۲ DI', '۲۳ لاگ']],
   ['F — متریال و رندر', ['۲۴ تکسچر', '۲۵ Cutout', '۲۶ حالت‌های رندر', '۲۷ متریال به‌عنوان داده']],
   ['G — گراف نود', ['۲۸ مدل گراف', '۲۹ ارزیابی گراف', '۳۰ ویرایشگر: نمایش', '۳۱ ویرایشگر: اتصال', '۳۲ مقدار پورت (union؟ جدید C# 15)']],
@@ -4298,6 +5020,172 @@ W.order14 = () => orderWidget('مرتب کن: چک‌باکس «Dark theme» ر�
   { id: 'cl', t: 'user unchecks the "Dark theme" CheckBox' }, { id: 'bd', t: 'Binding sets vm.IsDarkTheme = false' }, { id: 'pc', t: 'PropertyChanged("IsDarkTheme")' },
   { id: 'ob', t: 'MainWindow.OnViewModelChanged → ApplyTheme()' }, { id: 'tm', t: 'ThemeManager.Apply: MergedDictionaries[0] = Light.xaml' }, { id: 'bg', t: '_background = ScenePalette.Background(false)' }, { id: 'rd', t: 'DynamicResource refs re-resolve; the next OnRender uses the new clear colour' }
 ], [['cl', 'bd', 'اول کاربر، بعد Binding.'], ['bd', 'pc', 'رویداد بعد از تغییر.'], ['pc', 'ob', 'Observer رویداد را می‌گیرد.'], ['ob', 'tm', 'ApplyTheme اول WPF را صدا می‌زند.'], ['ob', 'bg', 'هر دو کار داخل ApplyTheme‌اند.'], ['tm', 'rd', 'بازحل‌شدن بعد از جایگزینی دیکشنری است.'], ['bg', 'rd', 'فریم بعد رنگ تازه را می‌خواند.']]);
+
+/* ---------- widgets for lessons 15-17 (added in run 7) ---------- */
+const cssv = n => (getComputedStyle(document.body).getPropertyValue(n) || '').trim() || '#8a8f98';
+function ctx2d(canvas) { fitCanvas(canvas); return canvas.getContext('2d'); }
+
+/* 15 --------------------------------------------------------------- */
+W.cylSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: حلقه‌ی استوانه از بالا و شمارش رأس‌ها'));
+  let s = 8, wrap = false;
+  const canvas = h('canvas', { 'aria-label': 'نمای بالای استوانه و کناره‌ی بازشده' });
+  const out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const o = h('output', null, s);
+  const r = h('input', { type: 'range', min: 3, max: 32, step: 1, value: s, 'aria-label': 'تعداد ضلع', oninput: () => { s = +r.value; o.textContent = s; draw(); } });
+  const cb = h('input', { type: 'checkbox', onchange: e => { wrap = e.target.checked; draw(); } });
+  function draw() {
+    const ctx = ctx2d(canvas); const w = canvas.width, hh = canvas.height;
+    out.innerHTML = `رأس: <b>${4 * s + 2}</b> (کناره ${2 * s} + دو درپوش ${2 * (s + 1)}) · ایندکس: <b>${12 * s}</b> · مثلث: <b>${4 * s}</b>` + (s === 3 ? ' · کوچک‌ترین حالت مجاز: منشور مثلثی' : '');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, hh); ctx.lineWidth = 2;
+    const cx = w * .25, cy = hh / 2, R = Math.min(w * .22, hh * .42);
+    const P = k => [cx + R * Math.cos(2 * Math.PI * k / s), cy - R * Math.sin(2 * Math.PI * k / s)];
+    ctx.strokeStyle = cssv('--line'); for (let k = 0; k < s; k++) { const p = P(k); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p[0], p[1]); ctx.stroke(); }
+    ctx.strokeStyle = cssv('--accent'); ctx.beginPath(); for (let k = 0; k <= s; k++) { const p = P(k % s); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke();
+    ctx.fillStyle = cssv('--accent2'); for (let k = 0; k < s; k++) { const p = P(k); ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fill();
+    const x0 = w * .52, x1 = w * .96, y0 = hh * .3, y1 = hh * .7, dx = (x1 - x0) / s;
+    for (let k = 0; k < s; k++) {
+      const last = wrap && k === s - 1;
+      ctx.strokeStyle = last ? cssv('--bad') : cssv('--muted'); ctx.lineWidth = last ? 3 : 1.5;
+      ctx.strokeRect(x0 + k * dx, y0, dx, y1 - y0); ctx.beginPath(); ctx.moveTo(x0 + k * dx, y1); ctx.lineTo(x0 + (k + 1) * dx, y0); ctx.stroke();
+    }
+    ctx.fillStyle = cssv('--text'); ctx.font = `${Math.max(11, hh / 22)}px sans-serif`;
+    ctx.fillText('top view: fan', cx - R, cy + R + 18); ctx.fillText('side, unrolled: 2 triangles per segment', x0, y1 + 18);
+    if (wrap) { ctx.fillStyle = cssv('--bad'); ctx.fillText('b1 = 2*((k+1) % s) → ring start', x0, y0 - 8); }
+  }
+  box.append(canvas, h('div', { class: 'row' }, h('label', null, 'تعداد ضلع'), r, o), h('label', { class: 'row', style: 'cursor:pointer' }, cb, h('span', null, 'ضلع آخر را نشان بده (اتصال به حلقه‌ی اول با %)')), out);
+  queueMicrotask(draw);
+  const onR = () => draw(); window.addEventListener('resize', onR); cleanups.push(() => window.removeEventListener('resize', onR));
+  return box;
+};
+W.windSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: ترتیب سه رأس و جهت مثلث'));
+  const A = [.2, .25], B = [.8, .25], C = [.5, .85];
+  const pts = { A, B, C };
+  let ord = ['A', 'B', 'C'];
+  const canvas = h('canvas', { 'aria-label': 'مثلث و ترتیب رأس‌ها' });
+  const out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  function draw() {
+    const [a, b, c] = ord.map(k => pts[k]);
+    const cross = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    out.innerHTML = `ضرب خارجی (مؤلفه‌ی z) = <b>${cross.toFixed(2)}</b> ← ` + (cross > 0 ? '✅ پادساعتگرد (CCW)؛ طبق پیش‌فرض OpenGL (<code>GL_CCW</code>) این مثلث «روبه‌رو» است و نرمال هندسی به سمت بیننده می‌آید.' : '🙂 ساعتگرد (CW)؛ نرمال هندسی از بیننده دور می‌شود. با Cull Face روشن این مثلث حذف می‌شد؛ ما آن را روشن نکرده‌ایم، پس فقط تست می‌گیردش.');
+    const ctx = ctx2d(canvas); if (!ctx) return;
+    const w = canvas.width, hh = canvas.height; ctx.clearRect(0, 0, w, hh);
+    const X = p => p[0] * w, Y = p => (1 - p[1]) * hh;
+    ctx.lineWidth = 3; ctx.strokeStyle = cross > 0 ? cssv('--accent') : cssv('--bad'); ctx.beginPath();
+    [a, b, c, a].forEach((p, i) => i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p))); ctx.stroke();
+    ctx.fillStyle = cssv('--text'); ctx.font = `${Math.max(14, hh / 14)}px sans-serif`;
+    ord.forEach((k, i) => { const p = pts[k]; ctx.fillText(`${i + 1} (${k})`, X(p) + 8, Y(p) - 8); });
+  }
+  const mk = (label, o) => h('button', { class: 'btn', type: 'button', onclick: () => { ord = o; draw(); } }, label);
+  box.append(canvas, h('div', { class: 'row' }, mk('A ← B ← C', ['A', 'B', 'C']), mk('A ← C ← B', ['A', 'C', 'B']), mk('B ← C ← A (همان دور)', ['B', 'C', 'A'])), out);
+  queueMicrotask(draw);
+  const onR = () => draw(); window.addEventListener('resize', onR); cleanups.push(() => window.removeEventListener('resize', onR));
+  return box;
+};
+W.guess15a = () => guessWidget('خروجی را حدس بزن', 'var m = Primitives.Cylinder(8);\nConsole.WriteLine(m.Indices.Length);', 'چه چاپ می‌شود؟', ['96', '48', '64'], 0, 'به‌ازای هر ضلع: کناره ۲ مثلث (۶ ایندکس) + یک مثلث در هر درپوش (۳ + ۳) = ۱۲. پس ۱۲ × ۸ = ۹۶. همین فرمول <code>12s</code> در تست قدم ۴ است.');
+W.guess15b = () => guessWidget('کدام مشکل را می‌بینی؟', 'private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)\n{\n    if (e.PropertyName == nameof(SceneViewModel.TrunkSegments))\n        _trunkMesh = new IndexedMesh(Primitives.Cylinder(_vm.TrunkSegments));\n}', 'این کد کوتاه‌تر است. چرا استفاده‌اش نمی‌کنیم؟', ['ساختن <code>IndexedMesh</code> دستور GL است و این متد از رویداد اسلایدر می‌آید؛ فعال‌بودن context تضمین نیست. مش قدیمی هم آزاد نمی‌شود', 'مشکلی ندارد؛ فقط سلیقه‌ای است', '<code>nameof</code> نباید برای ViewModel به کار رود'], 0, 'دستورهای GL فقط داخل <code>Render</code> (با context فعال) امن‌اند. پرچم کثیف ساخت را به همان‌جا می‌برد و <code>Dispose</code> هم یک‌جا انجام می‌شود.');
+W.order15 = () => orderWidget('مرتب کن: از حرکت اسلایدر تا مش جدید', 'ده اتفاق را به ترتیب بچین. دقت کن چه کسی فقط پرچم می‌گذارد و چه کسی GL را صدا می‌زند.', [
+  { id: 'sl', t: 'user drags the "Trunk sides" slider' }, { id: 'bd', t: 'Binding sets vm.TrunkSegments' }, { id: 'pc', t: 'PropertyChanged("TrunkSegments")' },
+  { id: 'fl', t: 'OnViewModelChanged: _trunkDirty = true' }, { id: 'nf', t: 'next frame: OnRender starts (context is current)' }, { id: 'ck', t: 'if (_trunkDirty) RebuildTrunk();' },
+  { id: 'ds', t: '_trunkMesh?.Dispose();' }, { id: 'nw', t: '_trunkMesh = new IndexedMesh(Primitives.Cylinder(...));' }, { id: 'cl', t: '_trunkDirty = false;' }, { id: 'dr', t: 'DrawLit(_trunkMesh!, ...)' }
+], [['sl', 'bd', 'اول کاربر، بعد Binding.'], ['bd', 'pc', 'رویداد بعد از تغییر ویژگی.'], ['pc', 'fl', 'Observer رویداد را می‌گیرد.'], ['fl', 'ck', 'پرچم باید قبل از بررسی در OnRender روشن شده باشد.'], ['nf', 'ck', 'بررسی پرچم داخل OnRender است.'], ['ck', 'ds', 'اول بررسی، بعد کار.'], ['ds', 'nw', 'قدیمی را قبل از ساختن جدید آزاد کن.'], ['nw', 'cl', 'پرچم بعد از ساخت خاموش شود.'], ['nw', 'dr', 'اول بساز، بعد بکش.']]);
+
+/* 16 --------------------------------------------------------------- */
+function grow2D(o, rng, out, x, y, ang, len, d) {
+  const ex = x + Math.sin(ang) * len, ey = y + Math.cos(ang) * len;
+  out.push([x, y, ex, ey, d]);
+  if (d >= o.depth) return;
+  for (let k = 0; k < o.kids; k++) {
+    const t = o.kids === 1 ? 0 : (k / (o.kids - 1) - .5) * 2;
+    const r1 = rng(), r2 = rng(); // two draws per child, always, in this order
+    const [rs, rl] = o.swap ? [r2, r1] : [r1, r2];
+    const a2 = ang + t * o.spread * (Math.PI / 180) * (1 + o.jit * (rs * 2 - 1));
+    grow2D(o, rng, out, ex, ey, a2, len * o.factor * (1 + o.jit * (rl - .5)), d + 1);
+  }
+}
+function draw2DTree(canvas, segs, o, upTo, labels) {
+  const ctx = ctx2d(canvas); if (!ctx) return;
+  const w = canvas.width, hh = canvas.height; ctx.clearRect(0, 0, w, hh);
+  const xs = segs.flatMap(s => [s[0], s[2]]), ys = segs.flatMap(s => [s[1], s[3]]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const sc = .88 * Math.min(w / Math.max(maxX - minX, .01), hh / Math.max(maxY - minY, .01));
+  const X = x => w / 2 + (x - (minX + maxX) / 2) * sc, Y = y => hh * .94 - (y - minY) * sc;
+  segs.forEach((s, i) => {
+    if (upTo != null && i >= upTo) return;
+    const t = o.depth ? s[4] / o.depth : 0;
+    ctx.strokeStyle = `rgb(${Math.round(140 - 40 * t)},${Math.round(95 + 120 * t)},${Math.round(55 + 20 * t)})`;
+    ctx.lineWidth = Math.max(1, (o.depth - s[4] + 1) * 1.6); ctx.beginPath(); ctx.moveTo(X(s[0]), Y(s[1])); ctx.lineTo(X(s[2]), Y(s[3])); ctx.stroke();
+    if (labels) { ctx.fillStyle = cssv('--text'); ctx.font = `${Math.max(12, hh / 18)}px sans-serif`; ctx.fillText(i + 1, (X(s[0]) + X(s[2])) / 2 + 6, (Y(s[1]) + Y(s[3])) / 2); }
+  });
+}
+W.recSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: بازگشت و انفجار تعداد شاخه‌ها'), h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'نسخه‌ی دوبعدی و ساده‌شده‌ی همان الگوریتم (در برنامه سه‌بعدی و با کواترنیون است). اعداد را عوض کن.' }));
+  const P = { depth: 4, kids: 2, spread: 30, factor: .7 };
+  const canvas = h('canvas', { 'aria-label': 'درخت دوبعدی' }), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  function draw() {
+    const segs = []; grow2D({ ...P, jit: 0, swap: false }, () => .5, segs, 0, 0, 0, 1.5, 0);
+    const formula = P.kids === 1 ? P.depth + 1 : (Math.pow(P.kids, P.depth + 1) - 1) / (P.kids - 1);
+    out.innerHTML = `شاخه‌ها: <b>${segs.length}</b> (فرمول: ${formula}) · ` + (segs.length > 2000 ? '⚠ رشد نمایی: هر نسل تعداد را ضرب می‌کند' : 'هر نسل را که اضافه کنی تعداد تقریباً ×' + P.kids + ' می‌شود');
+    draw2DTree(canvas, segs, P);
+  }
+  const defs = [['depth', 'عمق', 0, 7, 1], ['kids', 'فرزند', 1, 4, 1], ['spread', 'زاویه', 5, 60, 1], ['factor', 'ضریب طول', .5, .9, .05]];
+  const rows = defs.map(([k, label, mn, mx, st]) => { const o = h('output', null, P[k]); const r = h('input', { type: 'range', min: mn, max: mx, step: st, value: P[k], 'aria-label': label, oninput: () => { P[k] = +r.value; o.textContent = P[k]; draw(); } }); return h('div', { class: 'row' }, h('label', null, label), r, o); });
+  box.append(canvas, ...rows, out); queueMicrotask(draw);
+  const onR = () => draw(); window.addEventListener('resize', onR); cleanups.push(() => window.removeEventListener('resize', onR));
+  return box;
+};
+W.dfsSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: بازگشت قدم‌به‌قدم، و بدون حالت پایه'));
+  const o = { depth: 2, kids: 2, spread: 35, factor: .7, jit: 0, swap: false };
+  const segs = []; grow2D(o, () => .5, segs, 0, 0, 0, 1.5, 0);
+  const canvas = h('canvas', { 'aria-label': 'ترتیب ثبت شاخه‌ها' }), log = logger(18);
+  let step = 0, noBase = false, lines = [];
+  const build = () => {
+    lines = noBase ? [...Array(13).keys()].map(d => `${'  '.repeat(Math.min(d, 10))}Grow(depth=${d}) → ثبت شاخه…`).concat(['💥 StackOverflowException: با try/catch گرفته نمی‌شود، فرایند تمام می‌شود']) : segs.map((s, i) => `${'  '.repeat(s[4])}Grow(depth=${s[4]}) → ثبت شاخه #${i + 1}` + (s[4] >= o.depth ? '  ← حالت پایه: return' : ''));
+  };
+  const paint = () => { log.clear(); lines.slice(0, step).forEach(l => log.add(l)); draw2DTree(canvas, segs, o, noBase ? 0 : step, true); };
+  const next = h('button', { class: 'btn pri', type: 'button', onclick: () => { if (step < lines.length) step++; paint(); } }, 'قدم بعدی');
+  const reset = h('button', { class: 'btn', type: 'button', onclick: () => { step = 0; paint(); } }, 'از نو');
+  const cb = h('input', { type: 'checkbox', onchange: e => { noBase = e.target.checked; step = 0; build(); paint(); } });
+  box.append(canvas, h('div', { class: 'row' }, next, reset, h('label', { class: 'row', style: 'margin:0;cursor:pointer' }, cb, h('span', null, 'حالت پایه را حذف کن'))), log.el,
+    h('div', { class: 'fb' }, 'دقت کن: بازگشت «اول عمق» است. شاخه‌ی ۲ و ۳ (فرزندان تنه) با هم ثبت نمی‌شوند؛ اول تمام زیردرخت شاخه‌ی ۲ تمام می‌شود.'));
+  build(); queueMicrotask(paint);
+  const onR = () => paint(); window.addEventListener('resize', onR); cleanups.push(() => window.removeEventListener('resize', onR));
+  return box;
+};
+W.guess16a = () => guessWidget('خروجی را حدس بزن', 'var s = new GrowthSettings(MaxDepth: 4, Children: 3);\nConsole.WriteLine(TreeGrower.Grow(s).Count);', 'چه چاپ می‌شود؟', ['121', '81', '243'], 0, '۱ + ۳ + ۹ + ۲۷ + ۸۱ = ۱۲۱ = (۳⁵ − ۱) / ۲. عمق ۴ یعنی پنج نسل (۰ تا ۴). ۸۱ فقط نسل آخر است.');
+W.guess16b = () => guessWidget('چه می‌شود؟', 'private static void Grow(List<Branch> list, GrowthSettings s, Vector3 start, Vector3 dir, float length, int depth)\n{\n    var end = start + dir * length;\n    list.Add(new Branch(start, end, depth));\n    // (the line  if (depth >= s.MaxDepth) return;  was deleted)\n    for (int k = 0; k < s.Children; k++) Grow(list, s, end, dir, length * s.LengthFactor, depth + 1);\n}', 'اجرا می‌کنی. نتیجه؟', ['<code>StackOverflowException</code>؛ با try/catch گرفته نمی‌شود و فرایند تمام می‌شود', 'یک استثنای معمولی که می‌شود گرفت', 'فهرست بی‌نهایت می‌شود و برنامه می‌ایستد ولی نمی‌میرد'], 0, 'مستندات Microsoft: StackOverflowException را نمی‌شود با try/catch گرفت و فرایند پایان می‌یابد؛ راهش شمارنده یا شرط توقف است (همان MaxDepth).');
+
+/* 17 --------------------------------------------------------------- */
+function splitmixJS(seed) {
+  const M = (1n << 64n) - 1n; let st = BigInt.asUintN(64, BigInt(seed));
+  return () => { st = (st + 0x9E3779B97F4A7C15n) & M; let z = st; z = ((z ^ (z >> 30n)) * 0xBF58476D1CE4E5B9n) & M; z = ((z ^ (z >> 27n)) * 0x94D049BB133111EBn) & M; z ^= z >> 31n; return Number(z >> 40n) / 16777216; };
+}
+W.seedSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: همان seed، همان درخت (و ترتیب draw ها)'), h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'درخت دوبعدی ساده با همان ایده‌ی درس (مولد SplitMix64 با BigInt؛ اعداد با C# یکی نیستند). «اثر انگشت» از مختصات شاخه‌ها ساخته می‌شود.' }));
+  const P = { depth: 5, kids: 2, spread: 30, factor: .75, jit: .5, swap: false }; let seed = 5; const hist = [];
+  const canvas = h('canvas', { 'aria-label': 'درخت با seed' }), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const finger = segs => { let a = 0; segs.forEach(s => { a = (a * 31 + Math.round(s[2] * 1000) + 7 * Math.round(s[3] * 1000)) % 1000003; }); return a; };
+  function draw(record, rnd) {
+    const segs = []; grow2D(P, rnd ? Math.random : splitmixJS(seed), segs, 0, 0, 0, 1.5, 0);
+    const f = finger(segs); if (record) { hist.push(`${rnd ? 'Math.random' : 'seed ' + seed}${P.swap ? ' (ترتیب عوض)' : ''}: ${f}`); if (hist.length > 6) hist.shift(); }
+    out.innerHTML = '<b>اثر انگشت:</b> ' + f + '<br><span class="muted">' + hist.join(' · ') + '</span>';
+    draw2DTree(canvas, segs, P);
+  }
+  const seedIn = h('input', { type: 'number', min: 1, max: 99999, value: seed, style: selStyle + ';width:90px', 'aria-label': 'seed', onchange: () => { seed = Math.max(1, Math.floor(+seedIn.value || 1)); draw(true); } });
+  const jo = h('output', null, P.jit), jr = h('input', { type: 'range', min: 0, max: 1, step: .05, value: P.jit, 'aria-label': 'Jitter', oninput: () => { P.jit = +jr.value; jo.textContent = P.jit; draw(false); } });
+  const cb = h('input', { type: 'checkbox', onchange: e => { P.swap = e.target.checked; draw(true); } });
+  box.append(canvas, h('div', { class: 'row' }, h('label', null, 'seed'), seedIn, h('button', { class: 'btn', type: 'button', onclick: () => draw(true) }, 'دوباره بساز (همان seed)'), h('button', { class: 'btn', type: 'button', onclick: () => draw(true, true) }, 'بدون seed (Math.random)')),
+    h('div', { class: 'row' }, h('label', null, 'Jitter'), jr, jo), h('label', { class: 'row', style: 'cursor:pointer' }, cb, h('span', null, 'ترتیب دو draw (زاویه/طول) را عوض کن')), out);
+  queueMicrotask(() => draw(true));
+  const onR = () => draw(false); window.addEventListener('resize', onR); cleanups.push(() => window.removeEventListener('resize', onR));
+  return box;
+};
+W.guess17a = () => guessWidget('حدس بزن', 'var a = new Random(42).Next();   // computed on .NET 10\n// the same line, compiled and run on some future major .NET version', 'آیا مطمئنیم <code>a</code> همان عدد است؟', ['نه؛ مستندات می‌گوید پیاده‌سازی بین نسخه‌های اصلی .NET ثابت نمی‌ماند و نباید فرض کرد', 'بله؛ seed یکسان یعنی همیشه عدد یکسان', 'فقط روی ویندوز فرق می‌کند'], 0, 'در همان نسخه دنباله‌ی یکسان می‌دهد، ولی Microsoft صریح می‌نویسد بین نسخه‌ها فرض نکن. برای فایل‌هایی که باید سال‌ها معتبر بمانند، مولد خودت را داشته باش.');
+W.guess17b = () => guessWidget('آزمون جهش در ذهن', 'float spread = s.SpreadDegrees * (1f + s.Jitter * rng.Range(-1f, 1f));\nfloat len    = length * s.LengthFactor * (1f + s.Jitter * rng.Range(-0.5f, 0.5f));\n// a teammate swaps these two lines (draw order changes)', 'تست <code>SameSeed_GrowsTheSameTree</code> چه می‌شود، و چه کسی می‌فهمد؟', ['سبز می‌ماند (هر ترتیب ثابتی با خودش برابر است)؛ فقط تست طلایی می‌افتد', 'می‌افتد، چون درخت عوض شده', 'برنامه خطا می‌دهد'], 0, 'تست «همان seed» دو اجرای <i>همین کد</i> را مقایسه می‌کند. دو درخت قدیمی و جدید را فقط مقدار ثابت‌شده (golden) مقایسه می‌کند. این را در آزمون جهش واقعاً دیدم.');
 
 /* quiz */
 function quizView(L) {

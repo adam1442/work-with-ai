@@ -4,6 +4,7 @@ using System.Windows.Input;
 using OpenTK.Graphics.OpenGL4;
 using OpenTK.Mathematics;
 using OpenTK.Wpf;
+using TreeMaker.Growth;
 using TreeMaker.Rendering;
 using TreeMaker.Themes;
 using TreeMaker.ViewModels;
@@ -19,6 +20,12 @@ public partial class MainWindow : Window
     private ColoredMesh _triangle = null!;
     private ShaderProgram _lit = null!;
     private IndexedMesh _cubeMesh = null!;
+    private IndexedMesh? _trunkMesh; // rebuilt whenever the segment count changes
+    private bool _trunkDirty = true; // true at the start, so the first frame builds it
+    private ColoredMesh? _treeMesh; // the skeleton: one line per branch
+    private bool _treeDirty = true;
+    private readonly Transform _tree = new() { Position = new(-3f, 0f, -2f) };
+    private readonly Transform _trunk = new() { Position = new(3f, 0f, 0f) };
     private readonly Transform _cube = new() { Position = new(0f, 0.5f, 0f) };
     private readonly Transform _left = new() { Position = new(-1.5f, 0f, 0f) };
     private readonly Transform _right = new() { Position = new(1.5f, 0f, 0f), Scale = new(1f, 1.6f, 1f) };
@@ -42,6 +49,9 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName == nameof(SceneViewModel.CubeHeight)) ApplyCubeHeight();
         if (e.PropertyName == nameof(SceneViewModel.IsDarkTheme)) ApplyTheme();
+        if (e.PropertyName == nameof(SceneViewModel.TrunkSegments)) _trunkDirty = true; // no GL here: only raise a flag
+        if (e.PropertyName is nameof(SceneViewModel.TreeDepth) or nameof(SceneViewModel.TreeSpread)
+            or nameof(SceneViewModel.TreeSeed) or nameof(SceneViewModel.TreeJitter)) _treeDirty = true;
     }
 
     private void ApplyTheme()
@@ -71,6 +81,8 @@ public partial class MainWindow : Window
     private void OnRender(TimeSpan delta)
     {
         if (!_ready) CreateScene();
+        if (_trunkDirty) RebuildTrunk(); // the context is current here, so GL calls are safe
+        if (_treeDirty) RebuildTree();
         int w = GlView.FrameBufferWidth, h = GlView.FrameBufferHeight;
         if (w == 0 || h == 0) return;
 
@@ -88,18 +100,48 @@ public partial class MainWindow : Window
         DrawTriangle(_left, viewProj);
         DrawTriangle(_right, viewProj);
         DrawCube(viewProj, (float)delta.TotalSeconds);
+        DrawLit(_trunkMesh!, _trunk.ToMatrix(), viewProj, new(0.55f, 0.38f, 0.22f));
+        DrawTree(viewProj);
+    }
+
+    private void RebuildTree()
+    {
+        _treeMesh?.Dispose();
+        var settings = new GrowthSettings(MaxDepth: _vm.TreeDepth, SpreadDegrees: (float)_vm.TreeSpread,
+            Seed: _vm.TreeSeed, Jitter: (float)_vm.TreeJitter);
+        var lines = Skeleton.ToLines(TreeGrower.Grow(settings), settings.MaxDepth);
+        _treeMesh = new ColoredMesh(PrimitiveType.Lines, lines);
+        _treeDirty = false;
+    }
+
+    private void DrawTree(Matrix4 viewProj)
+    {
+        _shader.Use();
+        _shader.SetMatrix("uMvp", _tree.ToMatrix() * viewProj);
+        _treeMesh!.Draw();
+    }
+
+    private void RebuildTrunk()
+    {
+        _trunkMesh?.Dispose(); // free the old GPU buffers first
+        _trunkMesh = new IndexedMesh(Primitives.Cylinder(_vm.TrunkSegments, 0.3f, 2f));
+        _trunkDirty = false;
     }
 
     private void DrawCube(Matrix4 viewProj, float dt)
     {
         if (!_vm.IsPaused) _cube.YawDegrees += (float)_vm.CubeSpeed * dt;
-        var model = _cube.ToMatrix();
+        DrawLit(_cubeMesh, _cube.ToMatrix(), viewProj, new(0.35f, 0.75f, 0.45f));
+    }
+
+    private void DrawLit(IndexedMesh mesh, Matrix4 model, Matrix4 viewProj, Vector3 color)
+    {
         _lit.Use();
         _lit.SetMatrix("uMvp", model * viewProj);
         _lit.SetMatrix("uModel", model);
         _lit.SetVector3("uToLight", Vector3.Normalize(new(0.4f, 1f, 0.6f)));
-        _lit.SetVector3("uColor", new(0.35f, 0.75f, 0.45f));
-        _cubeMesh.Draw();
+        _lit.SetVector3("uColor", color);
+        mesh.Draw();
     }
 
     private void DrawTriangle(Transform model, Matrix4 viewProj)

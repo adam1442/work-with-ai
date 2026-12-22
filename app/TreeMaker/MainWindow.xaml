@@ -31,6 +31,32 @@
             <TextBlock Margin="12,0,0,0" Text="Paused" Style="{StaticResource PausedBadge}" />
         </StackPanel>
 
+        <!-- Trunk parameters. Docked after the two rows above, so it sits just above them. -->
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <TextBlock Text="Trunk sides" Margin="0,0,8,0" />
+            <Slider Width="200" Minimum="3" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"
+                    Value="{Binding TrunkSegments}" />
+            <TextBlock Margin="8,0,0,0" Text="{Binding TrunkSegments}" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <TextBlock Text="Tree depth" Margin="0,0,8,0" />
+            <Slider Width="120" Minimum="0" Maximum="7" TickFrequency="1" IsSnapToTickEnabled="True"
+                    Value="{Binding TreeDepth}" />
+            <TextBlock Margin="8,0,0,0" Text="{Binding TreeDepth}" />
+            <TextBlock Text="Spread" Margin="16,0,8,0" />
+            <Slider Width="120" Minimum="10" Maximum="60" Value="{Binding TreeSpread}" />
+            <TextBlock Margin="8,0,0,0" Text="{Binding TreeSpread, StringFormat='{}{0:F0}°'}" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Style="{StaticResource PanelRow}" Margin="8,0,8,0">
+            <TextBlock Text="Seed" Margin="0,0,8,0" />
+            <TextBox Width="70" Text="{Binding TreeSeed, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Margin="8,0,0,0" Content="New seed" Command="{Binding NewSeedCommand}" />
+            <TextBlock Text="Jitter" Margin="16,0,8,0" />
+            <Slider Width="120" Minimum="0" Maximum="1" Value="{Binding TreeJitter}" />
+        </StackPanel>
+
         <!-- Background="Transparent" makes the Grid hit-testable, so it receives mouse events. -->
         <Grid x:Name="Viewport" Background="Transparent"
               MouseDown="OnMouseDown"
