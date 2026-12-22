@@ -363,3 +363,25 @@
 | رفتار زنده‌ی AvalonDock (DataContext در پنجره‌ی شناور، `ContentId` بی‌جفت، استثنای فایل XML خراب) | بررسی نشد | ⚠ تأییدنشده |
 | `Enumerable.MinBy` برای مقدارهای مساوی (اولین را نگه می‌دارد) | فقط با تست دیده شد، مستند خوانده نشد | ⚠ تأییدنشده |
 
+## اجرای ۱۶ — درس‌های ۴۹ تا ۵۲
+| موضوع | منبع | وضعیت |
+|---|---|---|
+| `Meter`، `Histogram` برای زمان‌سنجی، `ObservableUpDownCounter`، انواع instrument | https://learn.microsoft.com/en-us/dotnet/core/diagnostics/metrics-instrumentation | ✅ |
+| `dotnet-counters` (`ps`، `monitor`، `collect`، `--counters <Meter>`، `TMPDIR` در لینوکس، نسخه‌ی ابزار 9.0.652701 به بعد) | https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters ؛ NuGet `dotnet-counters` 11.0.756701 (فهرست نسخه‌ها با API) | ✅ |
+| اجرای واقعی `dotnet-counters collect` با runtime 11.0.101 روی لینوکس: Histogram با برچسب و `Percentile=50/95/99`، `ObservableUpDownCounter` | اجرای من (CSV)، برنامه‌ی آزمایشی بیرون از مخزن | ✅ (فقط لینوکس) |
+| RenderDoc: فقط OpenGL core 3.2–4.6؛ آخرین نسخه‌ی GitHub v1.47 | https://renderdoc.org/docs/behind_scenes/opengl_support.html ؛ GitHub API | ✅ مستند · ⚠ ثبت `GLWpfControl` (interop) با RenderDoc اجرا/تأیید نشد |
+| پروفایل پیش‌فرض `GLWpfControlSettings` (core یا compat) | بررسی نشد | ⚠ تأییدنشده |
+| `glDeleteBuffers`: نام‌های نامربوط و `0` بی‌صدا نادیده گرفته می‌شوند | https://github.com/KhronosGroup/OpenGL-Refpages/blob/main/gl4/glDeleteBuffers.xml (registry.khronos.org پشت Cloudflare بود؛ متن خام GitHub خوانده شد) | ✅ |
+| بازاستفاده‌ی درایور از نام آزادشده (خطر Dispose دوباره) | مشخصات اجازه می‌دهد؛ درایور واقعی دیده نشد | ⚠ تأییدنشده |
+| Finalizer روی نخ دیگر، بدون زمینه‌ی GL | با تست (`Leaked` / `Live`) دیده شد؛ مستند Microsoft نخوانده شد | ⚠ نیمه‌تأییدشده |
+| `glVertexAttribDivisor` (صفر = هر رأس؛ غیرصفر = هر divisor نمونه) | https://github.com/KhronosGroup/OpenGL-Refpages/blob/main/gl4/glVertexAttribDivisor.xml | ✅ |
+| `glDrawElementsInstanced` (GL ≥ 3.1، `gl_InstanceID`) | https://github.com/KhronosGroup/OpenGL-Refpages/blob/main/gl4/glDrawElementsInstanced.xml | ✅ |
+| `Matrix4` در OpenTK: `StructLayout.Sequential`، `Row0` اول | https://github.com/opentk/opentk/blob/master/src/OpenTK.Mathematics/Matrix/Matrix4.cs ؛ تست `Pack` | ✅ |
+| یک `mat4` ورودی چهار مکان می‌گیرد | GLSL 4.60 فقط «ورودی غیرماتریسی = یک مکان» را گفت؛ بقیه از حافظه | ⚠ تأییدنشده |
+| شیدرهای تازه (`#version 330 core`) کامپایل‌چک | `glslangValidator` (Khronos، بسته‌ی npm `glslang-validator-prebuilt-predownloaded`) | ✅ (روی GPU اجرا نشد) |
+| `glGetError`: خواندن در حلقه تا `NO_ERROR`؛ کدهای `0x0500`–`0x0506` | https://github.com/KhronosGroup/OpenGL-Refpages/blob/main/gl4/glGetError.xml | ✅ |
+| `glUniform`: مکان `-1` بی‌صدا نادیده گرفته می‌شود | https://github.com/KhronosGroup/OpenGL-Refpages/blob/main/gl4/glUniform.xml | ✅ |
+| `[Conditional("DEBUG")]`: فراخوانی با ارزیابی پارامترها حذف می‌شود؛ نماد در پروژه‌ی فراخواننده سنجیده می‌شود | https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/attributes/general ؛ مشخصات C# (بخش ۱۷٫۴٫۲ به نقل از پرسش StackOverflow) | ✅ |
+| `KHR_debug` در GL 3.3 | بررسی نشد | ⚠ تأییدنشده |
+| `xunit.v3.mtp-v2` 4.0.4 (بدون تغییر)؛ تست‌ها `TestContext.Current.CancellationToken` را می‌گیرند | بسته‌ی موجود؛ هشدار xUnit1051 | ✅ |
+

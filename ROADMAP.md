@@ -87,26 +87,28 @@
 | 42 | OBJ: `ObjParser` (v/vt/vn/f، شماره‌ی منفی، ادامه‌ی خط، خطا با شماره‌ی خط) | ✅ |
 | 43 | OBJ: `ObjMesh` (fan، جوش رأس، نرمال Newell، `FitToHeight`) و «Open model...» | ✅ |
 | 44 | glTF (۱): GLB، accessor، `GltfMesh` با SharpGLTF.Core 1.0.7 (UV وارونه، نرمال تخت، `ModelException`) | ✅ |
-| 52 | تست یکپارچه و دیباگ مشکلات رایج OpenGL | ⬜ |
+| 45 | glTF (۲): درخت نود، ماتریس نرمال، `ModelLoader` | ✅ |
 
 ## فاز K — داکینگ
 | # | درس | وضعیت |
 |---|---|---|
-| 45 | AvalonDock (نسخه‌ی سازگار با .NET 11 بررسی شود ⚠) | ⬜ |
-| 46 | داکینگ خودمان ۱: مدل Panel/Group | ⬜ |
-| 47 | داکینگ خودمان ۲: درگ و ذخیره‌ی چیدمان | ⬜ |
+| 46 | AvalonDock 5.1.0 | ✅ |
+| 47 | داکینگ خودمان ۱: مدل `Tabs`/`Split` | ✅ |
+| 48 | داکینگ خودمان ۲: رها کردن (هندسه) و ذخیره‌ی JSON | ✅ |
 
 ## فاز L — پرفورمنس و حافظه
 | # | درس | وضعیت |
 |---|---|---|
-| 48 | پروفایل: dotnet-counters، RenderDoc ⚠ | ⬜ |
-| 49 | حافظه: Dispose، منابع GPU، نشت | ⬜ |
-| 50 | Instancing برای جنگل | ⬜ |
-| 51 | تست یکپارچه و دیباگ مشکلات رایج OpenGL | ⬜ |
+| 49 | پروفایل: `Meter`/`Histogram`/`Timing`، `dotnet-counters` (RenderDoc ⚠ اجرا نشد) | ✅ |
+| 50 | حافظه: `GpuResource`، `GpuLedger`، `GpuSlot`، نشت رویداد | ✅ |
+| 51 | Instancing برای جنگل: `Forest`، `InstanceBuffer`، شیدرهای نمونه‌ای | ✅ |
+| 52 | تست یکپارچه و دیباگ OpenGL: `MeshValidator`، `GlCheck`، `-1` ساکت | ✅ |
+
+**همه‌ی ۵۲ درس ROADMAP نوشته شده‌اند.**
 
 ## موضوع‌های عرضی (در درس‌های بالا پخش شده‌اند)
 - شی‌گرایی: ۰۱، ۰۴، ۲۹ · SOLID: ۰۴، ۱۹، ۲۹ · الگوهای طراحی: Command (۰۸، ۳۴)، Strategy (۱۹)، Observer (۱۱)
-- DI: ۲۲ · async: ۳۸ · خطا و لاگ: ۲۳، ۳۸ · تست واحد: ۰۳، ۱۷ · Git: ۰۵ · دیباگ و پروفایل: ۴۶–۴۹
+- DI: ۲۲ · async: ۳۸ · خطا و لاگ: ۲۳، ۳۸ · تست واحد: ۰۳، ۱۷ · Git: ۰۵ · دیباگ و پروفایل: ۴۹–۵۲
 
 ## یادداشت‌های مسیر (اضافه‌شده در اجرای ۲)
 - پروژه‌ی `TreeMaker.Tests` فعلاً فایل‌های ریاضی خالص را با `<Compile Include ... Link>` لینک می‌کند (درس ۳). **قاعده‌ی بازبینی:** وقتی فایل‌های خالص به حدود ۵ رسیدند یا مدل گراف (درس ۲۸) آمد، آن‌ها را به کتابخانه‌ی `TreeMaker.Core` (`net11.0`) ببر. اکنون ۴ فایل لینک شده‌اند (OrbitCamera، Transform، MeshData، Primitives).
@@ -219,3 +221,10 @@
 - بسته‌های تازه (pin): `SharpGLTF.Core` 1.0.7 (Core)، `Dirkster.AvalonDock`، `.Serializer.Xml`، `.Themes.VS2013` هر سه 5.1.0 (WPF). از نسخه‌ی ۵ سریال‌ساز AvalonDock بسته‌ی جداست.
 - ایده‌های بعدی: نمای WPF برای مدل داکینگ خودمان؛ کشیدن جداکننده (`Ratio`)؛ خواندن `.gltf` متنی با فایل‌های بیرونی؛ متریال/بافت glTF؛ instancing برای نودهای هم‌مش (درس ۵۱)؛ آزمون با GLB واقعی از Blender.
 - 🔜 بعدی: درس ۴۹ (پروفایل؛ ⚠ نسخه/سازگاری `dotnet-counters` و RenderDoc پیش از نوشتن بررسی شود).
+
+## یادداشت‌های مسیر (اضافه‌شده در اجرای ۱۶)
+- درس‌های ۴۹ تا ۵۲ نوشته شدند (فقط چهار درس مانده بود، نه پنج). **ROADMAP تمام شد: ۵۲ درس.**
+- `/app` حالا دارد: `TreeMaker.Core/Diagnostics/` (`TreeMakerMetrics` با `Timing`، `GpuLedger`، `GpuResource`، `GpuSlot<T>`، `MeshValidator`، `GlError`)، `TreeMaker.Core/Rendering/Forest.cs`؛ در WPF: `InstanceBuffer`، `GlCheck`، `IndexedMesh`/`ColoredMesh`/`Texture2D`/`ShaderProgram` از `GpuResource` ارث می‌برند، `UseInstances`/`DrawInstanced`، دو شیدر رأس نمونه‌ای، کش مکان uniform با هشدار `-1` (Debug)، اسلایدر «Forest trees» و جعبه‌ی «Instancing». **۴۰۸ تست.**
+- ابزارها: `tools/smoke-jsdom.mjs` (جایگزین وقتی Chromium اجرا نمی‌شود)؛ `tools/smoke-site.mjs` اکنون تا درس ۵۲.
+- ایده‌های بعدی (هیچ‌کدام در این دوره نیست): نمای WPF برای مدل داکینگ خودمان؛ `KHR_debug` (`GL.DebugMessageCallback`) و بررسی در دسترس‌بودنش در GL 3.3؛ بهینه‌سازی تجزیه‌ی OBJ **بعد از** اندازه‌گیری (۹۰٬۰۰۰ چهارضلعی ≈ ۲۴۰–۴۶۵ ms)؛ اندازه‌گیری واقعی `treemaker.frame.duration` با ۵۰۰۰ درخت در دو حالت؛ instancing با چند مش (LOD)؛ `.gltf` متنی؛ آزمون با GLB واقعی؛ آزادسازی منابع در بستن پنجره (بررسی زمینه‌ی GL)؛ نمایش `FrameMs` در رابط.
+- 🔜 بعدی: ندارد. اجرای بعدی باید ROADMAP را گسترش دهد (با موافقت صاحب دوره) یا فقط تست و ایرادگیری کند (WPF و GPU هنوز اجرا نشده‌اند).
