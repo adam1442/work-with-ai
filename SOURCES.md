@@ -2,13 +2,13 @@
 
 برچسب‌ها: ✅ در همین اجرا باز و خوانده شد · ⚠ از حافظه یا منبع دست‌دوم، تأیید نشده · 🧪 فقط با ساخت/اجرای واقعی قابل تأیید است.
 
-## نسخه‌ی پکیج‌ها (pin‌شده در `app/TreeMaker/TreeMaker.csproj`)
+## نسخه‌ی پکیج‌ها (pin‌شده در `app/TreeMaker/TreeMaker.csproj`، `app/TreeMaker.Core/TreeMaker.Core.csproj` و `app/TreeMaker.Tests/TreeMaker.Tests.csproj`)
 | پکیج | نسخه | وضعیت | منبع |
 |---|---|---|---|
 | OpenTK.GLWpfControl | 4.3.6 | ✅ آخرین نسخه‌ی پایدار در صفحه‌ی NuGet (۲۰۲۶/۰۲/۲۸). نسخه‌های 4.3.5 و 4.3.0 با برچسب «critical bugs» deprecated هستند؛ 5.0.0-pre.1 پیش‌انتشار است و استفاده نشد. | https://www.nuget.org/packages/OpenTK.GLWpfControl |
 | OpenTK | 4.9.4 | ✅ وابستگی GLWpfControl 4.3.6 بازه‌ی `>= 4.9.4 && < 5.0.0` است. | همان صفحه |
 | CommunityToolkit.Mvvm | 8.4.2 | ✅ آخرین نسخه‌ی پایدار در NuGet (۲۰۲۶/۰۳/۲۵). ✅ restore و build روی `net11.0-windows` با SDK 11.0.101 بدون خطا و هشدار انجام شد. (اجرای ۴) از درس ۶ در کد استفاده می‌شود و به‌عنوان `PackageReference` با همان نسخه‌ی pin‌شده به `TreeMaker.Tests` هم اضافه شد؛ ۲۴ تست روی لینوکس سبز است. اجرای WPF انجام نشد. | https://www.nuget.org/packages/CommunityToolkit.Mvvm |
-| OpenTK.Mathematics (پروژه‌ی تست) | 4.9.4 | ✅ در API رسمی NuGet هست؛ همان نسخه‌ی OpenTK. restore و تست روی لینوکس کار کرد. | https://www.nuget.org/packages/OpenTK.Mathematics |
+| OpenTK.Mathematics (از درس ۱۱ در `TreeMaker.Core`؛ قبلش در پروژه‌ی تست) | 4.9.4 | ✅ در API رسمی NuGet هست؛ همان نسخه‌ی OpenTK. restore و تست روی لینوکس کار کرد. | https://www.nuget.org/packages/OpenTK.Mathematics |
 | xunit.v3.mtp-v2 | 4.0.4 | ✅ آخرین نسخه‌ی پایدار xunit.v3 در API رسمی NuGet (`v3-flatcontainer/xunit.v3/index.json`)؛ قالب رسمی `xunit.v3.templates@4.0.4` همین پکیج را در csproj گذاشت. | https://www.nuget.org/packages/xunit.v3 |
 
 ## .NET 11 و C# 15
@@ -90,3 +90,39 @@
 - ✅ تست‌های واقعی (لینوکس): `Execute` در `RelayCommand` شرط `CanExecute` را چک نمی‌کند (`LibraryFact_ExecuteDoesNotCheckCanExecute`)؛ یک بار `Execute` روی Reset دقیقاً یک `CanExecuteChanged` (از setter) می‌دهد؛ تغییر سرعت `ResetCommand` را فعال و دقیقاً یک رویداد می‌دهد. مجموع ۲۴ تست سبز.
 - ⚠ «Button فعال/غیرفعال‌شدنش را از CanExecute می‌گیرد و فقط با CanExecuteChanged دوباره می‌پرسد»: از دانش عمومی WPF؛ صفحه‌ی Commanding Overview باز نشد و روی ویندوز اجرا نشد. (در پکیج، `RelayCommand` خودش به `CommandManager.RequerySuggested` وصل نیست؛ این را از مستندات صفحه‌ی RelayCommand که فقط `NotifyCanExecuteChanged` را نام می‌برد نتیجه گرفته‌ایم، نه از سورس.)
 - 🧪 اجرای WPF: دکمه‌ی Pause/Reset روی ویندوز دیده نشد.
+
+## درس ۹ (Converter: IValueConverter)
+- ✅ IValueConverter — Microsoft Learn: `Convert`/`ConvertBack`، پارامتر `culture` و `parameter`. https://learn.microsoft.com/en-us/dotnet/api/system.windows.data.ivalueconverter?view=windowsdesktop-9.0
+- ✅ BooleanToVisibilityConverter — Microsoft Learn: `true`→`Visible`، `false`→`Collapsed`؛ `ConvertBack`: `Visible`→`true`. https://learn.microsoft.com/en-us/dotnet/api/system.windows.controls.booleantovisibilityconverter?view=windowsdesktop-9.0
+- ✅ Data binding overview (WPF) — بخش «Data conversion»: سناریوهای مبدل (فرهنگ، تغییر ویژگی دیگر مثل رنگ، MultiBinding). https://learn.microsoft.com/en-us/dotnet/desktop/wpf/data/?view=netdesktop-9.0
+- ✅ BindingMode — تعریف `OneWay` (فقط منبع←هدف) و `OneWayToSource`. https://learn.microsoft.com/en-us/dotnet/api/system.windows.data.bindingmode?view=windowsdesktop-9.0 (نتیجه‌ی «پس ConvertBack در OneWay صدا نمی‌خورد» استنتاج است، نه جمله‌ی مستقیم.)
+- ✅ StaticResource Markup Extension — ارجاع رو به جلو (منبعی که پایین‌تر تعریف شده) پشتیبانی نمی‌شود. https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/staticresource-markup-extension?view=netdesktop-9.0
+- ✅ DependencyProperty.UnsetValue (مقدار نگهبان، نه null) و Binding.DoNothing (دستور به موتور Binding که کاری نکند، حتی FallbackValue را هم استفاده نکند). https://learn.microsoft.com/en-us/dotnet/api/system.windows.dependencyproperty.unsetvalue?view=windowsdesktop-9.0
+- ⚠ «`Freeze()` برس را ارزان‌تر و امن برای اشتراک می‌کند»: صفحه‌ی Freezable Objects Overview خوانده نشد (دانش عمومی). «Convert که UnsetValue برگرداند، Binding از FallbackValue/مقدار پیش‌فرض استفاده می‌کند»: از مستندات DoNothing استنباط شد، اجرا نشد.
+- ⚠ «پیش‌فرض Binding برای `Foreground` یک‌طرفه است» و «کلاس مبدل برای XAML باید public با سازنده‌ی بدون پارامتر باشد»: دانش عمومی.
+- ✅ اجرای واقعی (لینوکس): build ۰ خطا/۰ هشدار با XAML شامل `Window.Resources`، `conv:` و دو Binding با Converter (`MainWindow.baml` تولید شد و نام `SpeedToBrush` در آن هست). ۲۴ تست سبز (ViewModel دست نخورد).
+- 🧪 Converter تست واحد ندارد (به WPF وابسته است؛ پروژه‌ی تست `net11.0`). رنگ و Visibility واقعی روی ویندوز دیده نشد. پاسخ تمرین (`InverseBooleanConverter`) در یک نسخه‌ی موقت از برنامه build شد.
+
+## درس ۱۰ ([ObservableProperty] روی partial property، [RelayCommand]، کلیدواژه‌ی field)
+- ✅ ObservableProperty attribute — Microsoft Learn: `[NotifyPropertyChangedFor]`، `[NotifyCanExecuteChangedFor]`، partial methodهای `OnXxxChanging/Changed`؛ هدف نمونه‌ها «فیلد» است (صفحه‌ی مستندات هنوز نسخه‌ی partial property را ندارد). https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/observableproperty
+- ✅ Announcing .NET Community Toolkit 8.4 — partial property، استفاده‌ی کد تولیدشده از `field`، خطاهای MVVMTK0041/0042/0043/0044/0052. https://devblogs.microsoft.com/dotnet/announcing-the-dotnet-community-toolkit-840/
+- ✅ MVVMTK0041 — `LangVersion=preview` برای partial property (نسخه‌های قبل از 8.4.1/8.4.2). https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/errors/mvvmtk0041
+- ✅ RelayCommand attribute — Microsoft Learn: نام فرمان = نام متد + `Command` (پیشوند `On` و پسوند `Async` حذف می‌شود)، `CanExecute = nameof(...)`. https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/relaycommand
+- ✅ The `field` contextual keyword (C# 14) — Microsoft Learn. https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/field
+- ⚠ «در 8.4.2 `ObservableProperty` روی partial property دیگر `preview` نمی‌خواهد»: فقط از متنِ نقل‌شده‌ی یادداشت انتشار در توضیح یک PR (جستجوی وب) دیدم؛ صفحه‌ی Release در GitHub مستقیم خوانده نشد. شاهد خودمان: build با SDK 11.0.101 و بدون `LangVersion` سبز شد.
+- ✅ اجرای واقعی (لینوکس): کد تولیدشده با `EmitCompilerGeneratedFiles` ساخته و خوانده شد (`app/snapshots/lesson-10/SceneViewModel.g.cs.txt`). ترتیب setter: مقایسه ← `OnXxxChanging` ← `OnPropertyChanging` ← `field = value` ← `OnXxxChanged` ← `OnPropertyChanged` (ویژگی و وابسته‌ها) ← `NotifyCanExecuteChanged`. فرمان با `??=` تنبل ساخته می‌شود.
+- ✅ ۲۴ تست قدیمی بدون تغییر سبز ماندند + ۲ تست تازه = ۲۶. پروژه‌ی آزمایشی: مقداردهی اولیه‌ی partial property از setter نمی‌گذرد (`OnCubeSpeedChanged` بعد از ساخت ۰ بار صدا خورد)؛ پاسخ تمرین (`field` + `Math.Clamp`) اجرا شد: ۹۹۹←۱۸۰ (۲ اعلام)، دوباره ۱۸۰ (۰ اعلام)، ۵-←۰.
+- ⚠ سرتیتر `GeneratedCode` در فایل تولیدشده «8.4.0.0» می‌نویسد، ولی پکیج pin‌شده 8.4.2 است؛ علتش (نسخه‌ی اسمبلی تولیدکننده) بررسی نشد. ⚠ قاعده‌ی «مقدار اولیه‌ی ویژگی از setter نمی‌گذرد» از صفحه‌ی مرجع C# خوانده نشد (فقط مشاهده‌ی خودمان).
+- 🧪 Binding XAML به فرمان‌های تولیدشده روی ویندوز دیده نشد (نام‌ها همان قبلی‌اند و build سبز است).
+
+## درس ۱۱ (TreeMaker.Core، پارامترهای صحنه، Observer)
+- ✅ INotifyPropertyChanged — Microsoft Learn: اعلان تغییر برای کلاینت‌های Binding. https://learn.microsoft.com/en-us/dotnet/api/system.componentmodel.inotifypropertychanged?view=net-9.0
+- ✅ Observer design pattern — Microsoft Learn: اعلان مبتنی بر push؛ provider و observer. https://learn.microsoft.com/en-us/dotnet/standard/events/observer-design-pattern
+- ✅ MSBuild common items: `ProjectReference`. https://learn.microsoft.com/en-us/visualstudio/msbuild/common-msbuild-project-items?view=vs-2022
+- ⚠ «بدون `-=` ناشر به مشترک ارجاع نگه می‌دارد (نشت)»: دانش عمومی .NET؛ صفحه‌ی «subscribe/unsubscribe» فقط ساختارش دیده شد. ⚠ پیش‌فرض Binding برای `Slider.Value` و `CheckBox.IsChecked` دوطرفه است، ترتیب چیدن `DockPanel`، و اینکه رویداد `Render` کنترل روی نخ رابط است: دانش عمومی/بررسی‌نشده.
+- ✅ اجرای واقعی (لینوکس): انتقال ۵ فایل به `app/TreeMaker.Core` (`net11.0`)، فضای نام‌ها عوض نشد؛ build برنامه (WPF + Core) ۰ خطا/۰ هشدار، ۲۸ تست سبز (۲۶ + ۲ جدید). خطای واقعی هنگام انتقال: `CS2001` وقتی `Compile Include`های قدیمی در csproj تست ماندند. پاسخ تمرین (`UpdateTitle`) در یک نسخه‌ی موقت build شد.
+- 🧪 تغییر ارتفاع مکعب، پنهان‌شدن گرید و جای مکعب روی گرید (`Position.Y = 0.5 × h`) فقط از روی کد؛ اجرای WPF + OpenGL روی ویندوز نشد.
+
+## ابزارهای سایت (اجرای ۵)
+- ✅ `node tools/check-site.mjs`: درس‌های ۹ تا ۱۱ هم هر خط کدشان را در `/app` یا snapshot پیدا می‌کنند (شامل `SceneViewModel.g.cs.txt`).
+- ✅ jsdom (۵۹ بررسی تعاملی، خارج از مخزن): درس‌های ۱ تا ۱۱ بدون خطای JS باز می‌شوند؛ `convSim`، `genSim`، `obsSim` و همه‌ی حدس‌ها؛ سه ویجت مرتب‌کردن ترتیب درست را می‌پذیرند و ترتیب معکوس را رد می‌کنند. WebGL/canvas و ظاهر واقعی در jsdom نیست.

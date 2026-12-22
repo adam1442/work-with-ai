@@ -7,19 +7,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <!-- Only the pure-math files are compiled here, so tests run on any OS (no WPF, no GL). -->
+  <!-- Lesson 11: tests reference the Core library (no WPF, no GL), so they run on any OS. -->
   <ItemGroup>
-    <Compile Include="..\TreeMaker\Rendering\OrbitCamera.cs" Link="Linked\OrbitCamera.cs" />
-    <Compile Include="..\TreeMaker\Rendering\Transform.cs" Link="Linked\Transform.cs" />
-    <Compile Include="..\TreeMaker\Rendering\MeshData.cs" Link="Linked\MeshData.cs" />
-    <Compile Include="..\TreeMaker\Rendering\Primitives.cs" Link="Linked\Primitives.cs" />
-    <Compile Include="..\TreeMaker\ViewModels\SceneViewModel.cs" Link="Linked\SceneViewModel.cs" />
+    <ProjectReference Include="..\TreeMaker.Core\TreeMaker.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="OpenTK.Mathematics" Version="4.9.4" />
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
 

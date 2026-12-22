@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using OpenTK.Graphics.OpenGL4;
@@ -27,8 +28,23 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = _vm; // XAML bindings look here
+        _vm.PropertyChanged += OnViewModelChanged; // Observer: we get told when a parameter changes
+        Closed += (_, _) => _vm.PropertyChanged -= OnViewModelChanged;
+        ApplyCubeHeight(); // the first value never "changes", so apply it once by hand
         GlView.Start(new GLWpfControlSettings { MajorVersion = 3, MinorVersion = 3 });
         GlView.Render += OnRender; // subscribe only AFTER Start
+    }
+
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SceneViewModel.CubeHeight)) ApplyCubeHeight();
+    }
+
+    private void ApplyCubeHeight()
+    {
+        float h = (float)_vm.CubeHeight;
+        _cube.Scale = new(1f, h, 1f);
+        _cube.Position = new(0f, 0.5f * h, 0f); // keep the bottom face on the grid
     }
 
     // GL calls are only valid while the context is current: inside Render.
@@ -58,7 +74,7 @@ public partial class MainWindow : Window
 
         _shader.Use();
         _shader.SetMatrix("uMvp", viewProj); // grid: Model = identity
-        _grid.Draw();
+        if (_vm.ShowGrid) _grid.Draw(); // pulled every frame: cheap, so no event needed
         DrawTriangle(_left, viewProj);
         DrawTriangle(_right, viewProj);
         DrawCube(viewProj, (float)delta.TotalSeconds);

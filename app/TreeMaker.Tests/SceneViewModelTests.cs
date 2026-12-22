@@ -99,4 +99,45 @@ public class SceneViewModelTests
         Assert.False(cmd.CanExecute(null));
         Assert.Equal(1, calls);
     }
+
+    [Fact]
+    public void GeneratedCommand_IsTheSameInstanceEveryTime()
+    {
+        var vm = new SceneViewModel();
+
+        Assert.Same(vm.TogglePauseCommand, vm.TogglePauseCommand);
+    }
+
+    [Fact]
+    public void TogglePause_AnnouncesThePauseLabel()
+    {
+        var vm = new SceneViewModel();
+        var names = new List<string?>();
+        vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
+
+        vm.TogglePauseCommand.Execute(null);
+
+        Assert.Contains("PauseLabel", names);
+    }
+
+    [Fact]
+    public void SceneParameters_HaveTheDefaultsTheViewAssumes()
+    {
+        var vm = new SceneViewModel();
+
+        Assert.Equal(1, vm.CubeHeight);
+        Assert.True(vm.ShowGrid);
+    }
+
+    [Fact]
+    public void ChangingCubeHeight_TellsObserversWhichPropertyChanged()
+    {
+        var vm = new SceneViewModel();
+        var names = new List<string?>();
+        vm.PropertyChanged += (_, e) => names.Add(e.PropertyName);
+
+        vm.CubeHeight = 2;
+
+        Assert.Equal(new[] { "CubeHeight" }, names);
+    }
 }

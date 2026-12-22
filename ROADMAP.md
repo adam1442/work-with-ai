@@ -19,14 +19,14 @@
 | 06 | چرا MVVM؟ اولین ViewModel با ObservableObject | جداسازی نگرانی‌ها | ✅ |
 | 07 | Binding: Mode، UpdateSourceTrigger، DataContext + شبیه‌ساز | — | ✅ |
 | 08 | Command: RelayCommand و CanExecute | الگوی Command | ✅ |
-| 09 | Converter: IValueConverter | — | 🔜 |
-| 10 | `[ObservableProperty]` و partial property؛ کلیدواژه‌ی `field` (جدید، C# 14 ⚠) | تولید کد در زمان کامپایل | ⬜ |
-| 11 | اتصال ViewModel به صحنه‌ی OpenGL (پارامترها → رندر) | Observer | ⬜ |
+| 09 | Converter: IValueConverter | BooleanToVisibility آماده، SpeedToBrush اختصاصی، بدون تست (WPF-only) | ✅ |
+| 10 | `[ObservableProperty]` و partial property؛ کلیدواژه‌ی `field` (جدید، C# 14) | تولید کد در زمان کامپایل | ✅ |
+| 11 | اتصال ViewModel به صحنه‌ی OpenGL (پارامترها → رندر) + `TreeMaker.Core` | Observer (Pull در برابر Push) | ✅ |
 
 ## فاز C — Style، ResourceDictionary و تم
 | # | درس | وضعیت |
 |---|---|---|
-| 12 | Style و Trigger | ⬜ |
+| 12 | Style و Trigger | 🔜 |
 | 13 | ResourceDictionary و Merge | ⬜ |
 | 14 | تم روشن/تیره با DynamicResource | ⬜ |
 
@@ -120,6 +120,13 @@
 - درس ۹ (Converter): مثال پیشنهادی: `IsPaused` ← رنگ/شفافیت برچسب، یا `double` ← متن «دور در دقیقه» که الان با `StringFormat` ساخته می‌شود؛ مقایسه‌ی `StringFormat` و `IValueConverter` و اینکه Converter را کِی «ویژگی اضافه در ViewModel» نکنیم. قبل از نوشتن: Microsoft Learn «IValueConverter» و «Data binding overview» را بخوان.
 - درس ۱۰ (`[ObservableProperty]`/`[RelayCommand]`): XML مستندات پکیج 8.4.2 نشان می‌دهد `[ObservableProperty]` روی `partial` property کار می‌کند و `[NotifyCanExecuteChangedFor]` دقیقاً کار خط `ResetCommand.NotifyCanExecuteChanged()` را می‌کند؛ کد دستی درس‌های ۶ تا ۸ همان چیزی است که تولیدکننده برایمان می‌نویسد. ⚠ نیازمندی نسخه‌ی زبان برای partial property را از README رسمی بخوان.
 - هنوز بدون `Click` در `MainWindow`؛ رویدادهای ماوس دوربین عمداً در code-behind ماندند (View-only). تبدیلشان به Behavior/Command یک موضوع جدا است و در درس ۲۰ یا ۲۱ بررسی شود.
+
+## یادداشت‌های مسیر (اضافه‌شده در اجرای ۵)
+- درس‌های ۹ تا ۱۱ نوشته شدند. **`TreeMaker.Core` ساخته شد** (`app/TreeMaker.Core`، `net11.0`): `OrbitCamera`، `Transform`، `MeshData`، `Primitives`، `SceneViewModel`. فضای نام‌ها همان ماند (`TreeMaker.Rendering`، `TreeMaker.ViewModels`). برنامه و تست به آن `ProjectReference` دارند؛ لینک‌های `Compile` از تست رفتند. **قاعده‌ی جدید:** هر فایل خالص تازه (ریاضی، مدل، ViewModel بدون WPF) مستقیم در Core بنشیند؛ هر چه `GL.` یا `System.Windows` را صدا می‌زند در `app/TreeMaker`. درس‌های ۱ تا ۱۰ مسیر قدیمی را نشان می‌دهند (یک یادداشت در سایت آمده).
+- `SceneViewModel` از درس ۱۰ با `[ObservableProperty]`/`[RelayCommand]` نوشته شده. **از این به بعد ViewModelهای تازه هم همین سبک باشند**؛ فقط اگر می‌خواهی مقدار را «گیر» بدهی، ویژگی دستی با `field` (تمرین درس ۱۰).
+- `MainWindow` حالا دو راه را نشان می‌دهد: Pull (`ShowGrid` هر فریم) و Push/Observer (`CubeHeight` با `PropertyChanged`). **وقتی از درس ۱۵ به بعد تغییر پارامتر یعنی ساختن دوباره‌ی مش، از Push استفاده کن** (و شاید تأخیر/debounce، ⚠ هنوز بررسی نشده). `ApplyXxx()` اولیه در سازنده و `-=` در `Closed` عادت‌های همین الگو هستند.
+- Converter (درس ۹) تست واحد ندارد، چون به WPF وابسته است. اگر قاعده‌ی تبدیل پیچیده شد: تصمیم را در کلاس خالص در Core بنویس و Converter را چسب نازک نگه دار.
+- درس ۱۲ (Style و Trigger): پنل پایین `MainWindow.xaml` الان دو `StackPanel` با `Margin`/`VerticalAlignment` تکراری است (جای طبیعی Style). یک Trigger کوچک برای «ماوس روی دکمه» یا جایگزین کردن `Visibility` درس ۹ با `DataTrigger` را با هم مقایسه کن؛ قبل از نوشتن Microsoft Learn «Styling and Templating» و «Triggers» را بخوان. نکته‌ی ۱۱ (Core) را در ResourceDictionary درس ۱۳ به یاد داشته باش: فایل XAML منابع باید در پروژه‌ی WPF بماند، نه Core.
 
 ## قاعده‌ی تغییر مسیر
 اگر یک درس از ۲۵ دقیقه بیشتر شد، دو درس شود (مثل «داکینگ خودمان ۱/۲») و شماره‌ها در این جدول به‌روز شوند.

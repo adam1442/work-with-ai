@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- Only the pure-math files are compiled here, so tests run on any OS (no WPF, no GL). -->
+  <ItemGroup>
+    <Compile Include="..\TreeMaker\Rendering\OrbitCamera.cs" Link="Linked\OrbitCamera.cs" />
+    <Compile Include="..\TreeMaker\Rendering\Transform.cs" Link="Linked\Transform.cs" />
+    <Compile Include="..\TreeMaker\Rendering\MeshData.cs" Link="Linked\MeshData.cs" />
+    <Compile Include="..\TreeMaker\Rendering\Primitives.cs" Link="Linked\Primitives.cs" />
+    <Compile Include="..\TreeMaker\ViewModels\SceneViewModel.cs" Link="Linked\SceneViewModel.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="OpenTK.Mathematics" Version="4.9.4" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
+  </ItemGroup>
+
+</Project>
