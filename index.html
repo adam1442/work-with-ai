@@ -1,0 +1,1968 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>درخت‌ساز — دوره‌ی تعاملی C# / WPF / OpenGL</title>
+<meta name="description" content="با ساختن یک نرم‌افزار درخت‌ساز ساده، توسعه‌ی اصولی نرم‌افزار با C#، WPF و OpenGL را قدم‌به‌قدم یاد بگیر.">
+<style>
+/* Fonts: put the files in assets/fonts/ (see assets/fonts/README.md). Until then local fonts / system fonts are used. */
+@font-face{font-family:"Vazirmatn";font-weight:400;font-display:swap;src:local("Vazirmatn"),local("Vazirmatn Regular"),url("assets/fonts/Vazirmatn-Regular.woff2") format("woff2")}
+@font-face{font-family:"Vazirmatn";font-weight:700;font-display:swap;src:local("Vazirmatn Bold"),url("assets/fonts/Vazirmatn-Bold.woff2") format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-display:swap;src:local("JetBrains Mono"),local("JetBrainsMono-Regular"),url("assets/fonts/JetBrainsMono-Regular.woff2") format("woff2")}
+
+:root{
+  --bg:#0f1218;--panel:#171c26;--panel2:#1e2532;--text:#e8ecf3;--muted:#9aa6bb;--line:#2a3345;
+  --accent:#5cc98a;--accent2:#7aa7ff;--warn:#ffb454;--bad:#ff6b6b;--code:#0b0e14;--codetext:#d6deeb;
+  --shadow:0 6px 24px rgba(0,0,0,.35);
+}
+[data-theme="light"]{
+  --bg:#f6f7fb;--panel:#ffffff;--panel2:#eef1f7;--text:#1b2230;--muted:#5a667c;--line:#d8deea;
+  --accent:#17935a;--accent2:#2f5fd0;--warn:#b86e00;--bad:#c62f2f;--code:#f1f4fa;--codetext:#1d2433;
+  --shadow:0 6px 24px rgba(30,40,70,.12);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Vazirmatn",Tahoma,"Segoe UI",system-ui,sans-serif;line-height:1.95;font-size:17px}
+a{color:var(--accent2)}
+code,pre,.mono{font-family:"JetBrains Mono",Consolas,"Cascadia Mono",Menlo,monospace}
+code{direction:ltr;unicode-bidi:isolate;background:var(--panel2);padding:1px 6px;border-radius:6px;font-size:.88em}
+h1,h2,h3{line-height:1.5;margin:0 0 .5em}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+
+/* top bar */
+#topbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:0 auto;padding:8px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.1rem;text-decoration:none;color:var(--text);margin-inline-end:6px}
+.brand span{color:var(--accent)}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{padding:3px 10px;border-radius:8px;text-decoration:none;color:var(--muted);font-size:.92rem}
+.nav a.on,.nav a:hover{background:var(--panel2);color:var(--text)}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:5px 12px;border-radius:10px;cursor:pointer;text-decoration:none;font-size:.92rem;line-height:1.6}
+.btn:hover{border-color:var(--accent2)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#06210f;font-weight:700}
+.btn.dl{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:700}
+.btn[aria-pressed="true"]{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+#gprog{height:4px;background:var(--panel2)}
+#gprog i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+
+main{max-width:900px;margin:0 auto;padding:24px 16px 120px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.muted{color:var(--muted)}
+.tag{display:inline-block;font-size:.75rem;border-radius:999px;padding:0 10px;border:1px solid var(--line);color:var(--muted)}
+.tag.new{color:#06210f;background:var(--accent);border-color:var(--accent);font-weight:700}
+.tag.warn{color:var(--warn);border-color:var(--warn)}
+.tag.ok{color:var(--accent);border-color:var(--accent)}
+.hero{padding:28px 0 8px}
+.hero h1{font-size:2rem}
+.pbar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+
+/* lesson */
+.sec{margin:0 0 22px;padding:18px 20px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.sec>h2{font-size:1.35rem}
+.stephead{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.badge{background:var(--accent2);color:#fff;border-radius:999px;padding:0 12px;font-size:.82rem}
+.min{color:var(--muted);font-size:.85rem}
+.block{margin:12px 0}
+.block>h3{font-size:.95rem;color:var(--accent);margin:0 0 2px}
+.block ul{margin:4px 0;padding-inline-start:22px}
+.code{margin:12px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--code)}
+.code header{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 12px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:.85rem}
+.code .file{direction:ltr;font-family:"JetBrains Mono",Consolas,monospace;color:var(--accent2);font-weight:700}
+.code .place{color:var(--muted);flex:1;padding:0 8px}
+.code pre{margin:0;padding:12px 14px;overflow:auto;direction:ltr;text-align:left;color:var(--codetext);font-size:.88rem;line-height:1.65;tab-size:4}
+.code figcaption{padding:8px 14px;border-top:1px dashed var(--line);font-size:.92rem}
+.code .copy{padding:1px 10px;font-size:.8rem}
+.run{border-inline-start:4px solid var(--accent);background:var(--panel2);padding:10px 14px;border-radius:10px;margin:12px 0}
+.run h4{margin:0;color:var(--accent)}
+.errs{border-inline-start:4px solid var(--warn);background:var(--panel2);padding:10px 14px;border-radius:10px;margin:12px 0}
+.errs h4{margin:0;color:var(--warn)}
+.errs ul{margin:4px 0;padding-inline-start:22px}
+.chk{display:flex;gap:10px;align-items:center;margin-top:14px;padding:8px 12px;border-radius:10px;border:1px dashed var(--line);cursor:pointer;user-select:none}
+.chk input{width:22px;height:22px;accent-color:var(--accent)}
+.safestop{margin:16px 0 4px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid var(--accent)}
+.widget{margin:14px 0;padding:14px;border:1px solid var(--accent2);border-radius:14px;background:var(--panel2)}
+.widget>h4{margin:0 0 6px;color:var(--accent2)}
+.widget canvas{width:100%;max-width:100%;aspect-ratio:16/9;background:#0b0e14;border-radius:10px;display:block}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.row label{min-width:110px;font-size:.9rem}
+.row input[type=range]{flex:1;min-width:140px;accent-color:var(--accent2)}
+.row output{min-width:64px;direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:.85rem}
+.log{direction:ltr;text-align:left;background:var(--code);color:var(--codetext);padding:8px 12px;border-radius:8px;min-height:2.2em;white-space:pre-wrap;font-size:.8rem;margin:6px 0 0}
+.opt{display:block;width:100%;text-align:start;margin:6px 0;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.opt:hover{border-color:var(--accent2)}
+.opt.right{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.fb{margin:6px 0;padding:8px 12px;border-radius:10px;background:var(--panel)}
+.pool,.answer{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.line{direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:.82rem;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--code);color:var(--codetext);cursor:pointer}
+.line.used{opacity:.35;pointer-events:none}
+.line:hover{border-color:var(--accent2)}
+.answer .line{border-color:var(--accent2)}
+.diagram{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
+.node{padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--panel);cursor:pointer;text-align:center}
+.node b{display:block;direction:ltr;font-family:"JetBrains Mono",monospace;font-size:.85rem}
+.node small{color:var(--muted)}
+.node.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.node.rel{border-color:var(--accent2)}
+.detail{padding:10px 14px;border-radius:10px;background:var(--panel);min-height:5em}
+details{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:6px 12px;background:var(--panel)}
+summary{cursor:pointer;font-weight:700}
+.sources li{margin:4px 0}
+.verify{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.lessonbar{display:flex;gap:12px;align-items:center;margin:8px 0}
+.lessonbar .pbar{flex:1}
+
+/* parking drawer */
+#parking{position:fixed;top:0;bottom:0;left:0;width:min(360px,92vw);background:var(--panel);border-right:1px solid var(--line);box-shadow:var(--shadow);z-index:80;padding:16px;transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s;overflow:auto}
+#parking.open{transform:none;visibility:visible}
+#parking textarea{width:100%;min-height:70px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:8px}
+#parking li{margin:6px 0;padding:6px 10px;background:var(--panel2);border-radius:8px;display:flex;gap:8px;justify-content:space-between}
+#parking li button{background:none;border:0;color:var(--bad);cursor:pointer}
+
+/* focus mode */
+#focusbar{display:none;position:fixed;inset-inline:0;bottom:0;z-index:60;background:var(--panel);border-top:1px solid var(--line);padding:10px 16px;justify-content:center;align-items:center;gap:14px}
+body.focus.onlesson #focusbar{display:flex}
+body.focus.onlesson .sec:not(.cur){display:none}
+body.focus .hero-extra{display:none}
+
+@media (max-width:640px){body{font-size:16px}.hero h1{font-size:1.5rem}.code .place{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header id="topbar">
+  <div class="bar">
+    <a class="brand" href="#/home">🌳 درخت<span>‌ساز</span></a>
+    <nav class="nav" id="nav" aria-label="ناوبری">
+      <a href="#/home" data-r="home">خانه</a>
+      <a href="#/roadmap" data-r="roadmap">نقشه‌ی راه</a>
+      <a href="#/lesson/1" data-r="lesson/1">درس ۱</a>
+      <a href="#/lesson/2" data-r="lesson/2">درس ۲</a>
+      <a href="#/lesson/3" data-r="lesson/3">درس ۳</a>
+      <a href="#/lesson/4" data-r="lesson/4">درس ۴</a>
+    </nav>
+    <span class="spacer"></span>
+    <button class="btn pri" id="btnContinue" title="برو به آخرین جایی که بودی">▶ از اینجا ادامه بده</button>
+    <button class="btn" id="btnFocus" aria-pressed="false" title="فقط یک بخش را نشان بده">🎯 تمرکز</button>
+    <button class="btn" id="btnPark" title="فکرهای پراکنده را اینجا پارک کن">🅿 پارکینگ <span id="parkCount"></span></button>
+    <button class="btn" id="btnTheme" title="تغییر تم">🌓</button>
+    <a class="btn dl" id="btnDownload" href="https://github.com/adam1442/work-with-ai/archive/refs/heads/main.zip" rel="noopener">⬇ دانلود پروژه (zip)</a>
+  </div>
+  <div id="gprog" role="progressbar" aria-label="پیشرفت کل دوره" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+</header>
+
+<main id="app" tabindex="-1"></main>
+
+<aside id="parking" aria-label="پارکینگ ایده">
+  <div class="row" style="justify-content:space-between"><h3 style="margin:0">🅿 پارکینگ ایده</h3><button class="btn" id="parkClose">بستن</button></div>
+  <p class="muted" style="font-size:.9rem">وسط درس فکر دیگری آمد؟ یک خط بنویس، پارکش کن و برگرد. بعداً سراغش می‌روی.</p>
+  <textarea id="parkText" placeholder="مثلاً: بعداً سایه هم اضافه کنم…"></textarea>
+  <div class="row"><button class="btn pri" id="parkAdd">پارک کن</button></div>
+  <ul id="parkList" style="list-style:none;padding:0"></ul>
+</aside>
+
+<div id="focusbar">
+  <button class="btn" id="fPrev">→ قبلی</button>
+  <span id="fPos" class="muted"></span>
+  <button class="btn pri" id="fNext">بعدی ←</button>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- state (localStorage; wrapped because file:// can throw) ---------- */
+const KEY = 'treemaker.v1';
+const loadS = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+const S = Object.assign({ theme: null, focus: false, done: {}, last: null, parking: [], quiz: {} }, loadS());
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode: progress just won't persist */ } };
+
+/* ---------- tiny DOM helper ---------- */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  }
+  return el;
+}
+const dd = s => s.replace(/^\n/, '').replace(/\s+$/, '');
+const $ = id => document.getElementById(id);
+let cleanups = [];
+
+/* ---------- lessons data ---------- */
+const DEFAULT_VERIFY = [['ok', '✅ API ها با منبع رسمی بررسی شد (جزئیات: پایان درس)'], ['ok', '✅ کد برنامه با dotnet build روی لینوکس سبز شد'], ['warn', '🧪 اجرای WPF/OpenGL روی ویندوز انجام نشد']];
+const ZIP = 'https://github.com/adam1442/work-with-ai/archive/refs/heads/main.zip';
+
+const LESSONS = [
+{
+  id: 1, title: 'پنجره و اولین مثلث', minutes: 25, safeAfter: 2,
+  hook: 'امروز یک پنجره‌ی WPF می‌سازیم که کارت گرافیک داخلش یک مثلث رنگی می‌کشد. این «سلام دنیا»ی گرافیک است، ولی با ساختاری که بعداً درخت رویش می‌سازیم.',
+  hookWidget: 'triangle',
+  recap: 'این درس اول است، پس مرور نداریم. فقط مطمئن شو این‌ها را داری: <code>.NET 11 SDK</code> (با <code>dotnet --list-sdks</code> ببین)، یک ویرایشگر (Visual Studio یا VS Code)، و ویندوز برای <b>اجرا</b> (برای build روی لینوکس هم کافی است).',
+  steps: [
+    {
+      title: 'پروژه و پکیج‌ها', minutes: 4,
+      problem: 'یک پروژه‌ی WPF می‌خواهیم که بتواند OpenGL را <b>داخل خود پنجره‌ی WPF</b> نشان بدهد، نه در پنجره‌ی جدا.',
+      options: [
+        '<b>WindowsFormsHost + GLControl:</b> قدیمی است و مشکل «airspace» دارد (کنترل‌های WPF روی ناحیه‌ی OpenGL دیده نمی‌شوند).',
+        '<b>OpenTK.GLWpfControl:</b> یک کنترل بومی WPF؛ README رسمی می‌گوید مشکل airspace را حل می‌کند.',
+        '<b>کتابخانه‌ی دیگر (Silk.NET، Helix…):</b> خوب‌اند، ولی دوره روی OpenTK می‌ماند تا حواست پرت نشود.'
+      ],
+      choice: 'GLWpfControl را انتخاب می‌کنیم: بالاتر از همه به دلیل airspace و اینکه کنترل‌های WPF (مثل پنل پارامتر) را بعداً می‌شود روی صحنه‌ی سه‌بعدی گذاشت. نسخه‌ها را <b>pin</b> می‌کنیم؛ نسخه‌ی 4.3.5 به‌خاطر باگ‌های حیاتی deprecated است، پس 4.3.6.',
+      code: [
+        { file: 'TreeMaker.csproj', place: 'داخل &lt;PropertyGroup&gt;؛ خط‌های اصلی (بقیه‌ی فایل در app/TreeMaker)', src: dd(`
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>`),
+          why: 'هدف <code>net11.0-windows</code> برای WPF لازم است. <code>EnableWindowsTargeting</code> اجازه می‌دهد روی لینوکس هم فقط build کنی (اجرا نه).' },
+        { file: 'TreeMaker.csproj', place: 'داخل &lt;ItemGroup&gt; جدا', src: dd(`
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="OpenTK" Version="4.9.4" />
+    <PackageReference Include="OpenTK.GLWpfControl" Version="4.3.6" />`),
+          why: 'نسخه‌ی دقیق، بدون ستاره. MVVM تا درس ۶ لازم نیست، ولی از همین اول pin می‌شود تا بعداً سازگاری را دوباره بررسی نکنیم.' },
+        { file: 'ترمینال', place: 'از ریشه‌ی مخزن', src: dd(`
+dotnet new wpf -n TreeMaker -o app/TreeMaker
+# edit TreeMaker.csproj as shown above, then:
+dotnet build app/TreeMaker/TreeMaker.csproj -p:EnableWindowsTargeting=true`),
+          why: 'اولین build؛ اگر اینجا سبز نشد، بقیه‌ی درس بی‌فایده است. (اگر SDK ات قالب wpf را با نسخه‌ی دیگری می‌سازد، فقط TargetFramework را عوض کن.)' }
+      ],
+      see: 'آخر خروجی: <code>Build succeeded</code> با ۰ خطا.',
+      errors: [
+        '<code>NETSDK1045</code>: SDK نصب‌شده از .NET 11 پشتیبانی نمی‌کند ← <code>dotnet --list-sdks</code> را ببین.',
+        '<code>NETSDK1100</code> روی لینوکس/مک ← <code>EnableWindowsTargeting</code> را true کن.',
+        '<code>NU1102</code>: نسخه پیدا نشد ← غلط املایی در عدد نسخه یا منبع NuGet خاموش است.'
+      ]
+    },
+    {
+      title: 'کنترل OpenGL در XAML و پاک‌کردن صفحه', minutes: 5,
+      problem: 'یک سطح برای کشیدن می‌خواهیم، و جایی که بشود به‌صورت امن دستور OpenGL داد. دستورهای OpenGL فقط وقتی کار می‌کنند که یک «context» روی همین رشته فعال باشد.',
+      options: [
+        'دستورها را در سازنده‌ی پنجره بزنیم ← context هنوز ساخته نشده.',
+        'یک تایمر WPF بگذاریم ← خودمان باید context را فعال کنیم و هماهنگی با WPF دست ماست.',
+        'روی رویداد <code>Render</code> کنترل سوار شویم ← کنترل تضمین می‌کند context آماده و فعال است.'
+      ],
+      choice: 'رویداد <code>Render</code>. مستندات کنترل می‌گوید «context فعال است» و باید <b>بعد از</b> <code>Start</code> به آن گوش بدهیم.',
+      code: [
+        { file: 'MainWindow.xaml', place: 'جایگزین کل فایل', src: dd(`
+<Window x:Class="TreeMaker.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:gl="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
+        Title="TreeMaker" Width="1000" Height="650">
+
+    <Grid>
+        <gl:GLWpfControl x:Name="GlView" />
+    </Grid>
+</Window>`),
+          why: 'نام‌فضای <code>gl</code> به اسمبلی GLWpfControl اشاره می‌کند. <code>x:Name</code> باعث می‌شود در C# با نام <code>GlView</code> به آن برسیم.' },
+        { file: 'MainWindow.xaml.cs', place: 'بالای فایل', src: dd(`
+using System.Windows;
+using OpenTK.Graphics.OpenGL4;
+using OpenTK.Wpf;
+using TreeMaker.Rendering;`),
+          why: 'فضای <code>OpenGL4</code> یعنی API مدرن (نه قدیمی). <code>TreeMaker.Rendering</code> را تا چند دقیقه‌ی دیگر می‌سازیم؛ اگر قرمز شد نگران نباش.' },
+        { file: 'MainWindow.xaml.cs', place: 'سازنده‌ی MainWindow', src: dd(`
+    public MainWindow()
+    {
+        InitializeComponent();
+        GlView.Start(new GLWpfControlSettings { MajorVersion = 3, MinorVersion = 3 });
+        GlView.Render += OnRender; // subscribe only AFTER Start
+    }`),
+          why: 'OpenGL 3.3 برای شیدرهای <code>#version 330</code> کافی است. اگر <code>Start</code> را صدا نزنی، کنترل چیزی نمی‌کشد.' },
+        { file: 'MainWindow.xaml.cs', place: 'زیر سازنده', src: dd(`
+    private void OnRender(TimeSpan delta)
+    {
+        GL.Viewport(0, 0, GlView.FrameBufferWidth, GlView.FrameBufferHeight);
+        GL.ClearColor(0.12f, 0.13f, 0.16f, 1f);
+        GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+    }`),
+          why: '<code>FrameBufferWidth/Height</code> اندازه‌ی <b>پیکسلی</b> واقعی است (با DPI فرق می‌کند). <code>ClearColor</code> فقط رنگ را ذخیره می‌کند؛ پاک‌کردن کار <code>Clear</code> است.' }
+      ],
+      see: 'یک پنجره‌ی تک‌رنگ خاکستری-آبی تیره. عدد <code>0.12f</code> را عوض کن و دوباره اجرا کن؛ رنگ باید عوض شود.',
+      errors: [
+        'پنجره‌ی خالی/سفید ← <code>Render +=</code> قبل از <code>Start</code> نوشته شده، یا <code>Start</code> اصلاً صدا زده نشده.',
+        'خطای XAML درباره‌ی <code>GLWpfControl</code> ← نام اسمبلی را دقیقاً <code>GLWpfControl</code> بنویس (بدون OpenTK.).',
+        'برنامه روی GPU/درایور بدون OpenGL 3.3 بالا نمی‌آید ← درایور گرافیک را به‌روز کن. (🧪 من اجرا نکرده‌ام)'
+      ],
+      widgets: ['guess1']
+    },
+    {
+      title: 'کلاس ShaderProgram: اولین برنامه‌ی GPU', minutes: 6,
+      problem: 'کارت گرافیک فقط با برنامه‌های کوچکی به نام <b>شیدر</b> رسم می‌کند. این برنامه‌ها هنگام اجرا کامپایل می‌شوند و خطایشان به‌شکل <b>متن لاگ</b> برمی‌گردد، نه استثنای C#.',
+      options: [
+        'همه‌ی فراخوانی‌های GL را مستقیم در پنجره بنویسیم ← کوتاه است، ولی هر شیدر جدید یعنی کپی ۲۰ خط.',
+        'یک کلاس که کامپایل، لینک و بررسی خطا را در خودش پنهان کند (کپسوله‌سازی).',
+        'شیدرها را از فایل بخوانیم ← مسیر فایل در پوشه‌ی خروجی WPF سرگرم‌کننده می‌شود؛ فعلاً رشته‌ی C# کافی است.'
+      ],
+      choice: 'کلاس <code>ShaderProgram</code> + سورس شیدر در رشته‌ی C#. اگر خطا بود، <b>همان لحظه استثنا</b> بدهیم تا به‌جای صفحه‌ی سیاه، متن خطا را ببینیم.',
+      code: [
+        { file: 'Rendering/ShaderProgram.cs', place: 'فایل جدید، بالای فایل', src: dd(`
+using OpenTK.Graphics.OpenGL4;
+
+namespace TreeMaker.Rendering;
+
+public sealed class ShaderProgram : IDisposable
+{
+    private readonly int _handle;`),
+          why: '<code>IDisposable</code> چون یک منبع روی GPU دارد که GC آن را نمی‌بیند. <code>_handle</code> فقط یک عدد (شناسه) است.' },
+        { file: 'Rendering/ShaderProgram.cs', place: 'داخل کلاس: سازنده (بخش ۱)', src: dd(`
+    public ShaderProgram(string vertexSource, string fragmentSource)
+    {
+        int vs = Compile(ShaderType.VertexShader, vertexSource);
+        int fs = Compile(ShaderType.FragmentShader, fragmentSource);
+
+        _handle = GL.CreateProgram();
+        GL.AttachShader(_handle, vs);
+        GL.AttachShader(_handle, fs);
+        GL.LinkProgram(_handle);
+        GL.GetProgram(_handle, GetProgramParameterName.LinkStatus, out int ok);
+        if (ok == 0) throw new InvalidOperationException(GL.GetProgramInfoLog(_handle));`),
+          why: 'دو شیدر جدا کامپایل می‌شوند و بعد در یک «برنامه» <b>لینک</b> می‌شوند. وضعیت لینک را بررسی می‌کنیم.' },
+        { file: 'Rendering/ShaderProgram.cs', place: 'ادامه‌ی سازنده (بخش ۲)', src: dd(`
+        GL.DetachShader(_handle, vs);
+        GL.DetachShader(_handle, fs);
+        GL.DeleteShader(vs);
+        GL.DeleteShader(fs);
+    }`),
+          why: 'بعد از لینک، شیدرهای تکی دیگر لازم نیستند؛ پاکشان می‌کنیم تا نشت نکنند.' },
+        { file: 'Rendering/ShaderProgram.cs', place: 'زیر سازنده', src: dd(`
+    private static int Compile(ShaderType type, string source)
+    {
+        int shader = GL.CreateShader(type);
+        GL.ShaderSource(shader, source);
+        GL.CompileShader(shader);
+        GL.GetShader(shader, ShaderParameter.CompileStatus, out int ok);
+        if (ok == 0) throw new InvalidOperationException($"{type}: {GL.GetShaderInfoLog(shader)}");
+        return shader;
+    }`),
+          why: 'ترتیب مهم است: بساز ← سورس بده ← کامپایل کن ← <b>وضعیت را بپرس</b>. پیام خطا از <code>GetShaderInfoLog</code> می‌آید.' },
+        { file: 'Rendering/ShaderProgram.cs', place: 'آخر کلاس', src: dd(`
+    public void Use() => GL.UseProgram(_handle);
+
+    public void Dispose() => GL.DeleteProgram(_handle);
+}`),
+          why: '<code>Use</code> می‌گوید «از این لحظه با این برنامه بکش». (متد <code>SetMatrix</code> در درس ۲ اضافه می‌شود.)' }
+      ],
+      see: 'هنوز چیزی روی صفحه عوض نمی‌شود؛ فقط باید build سبز شود.',
+      errors: [
+        'خطای «ShaderType could not be found» ← <code>using OpenTK.Graphics.OpenGL4;</code> یادت رفته.',
+        'اگر بعداً <code>InvalidOperationException</code> با متنی مثل <code>ERROR: 0:3 ...</code> دیدی، خوب است! یعنی بررسی خطا کار می‌کند؛ شماره‌ی خط داخل شیدر را بخوان.'
+      ],
+      widgets: ['order1']
+    },
+    {
+      title: 'مثلث: VBO، VAO و Draw', minutes: 8,
+      problem: 'رأس‌ها باید در حافظه‌ی GPU باشند و باید بگوییم هر ۶ عدد یعنی چه (۳ عدد موقعیت، ۳ عدد رنگ).',
+      options: [
+        '<b>Immediate mode</b> (<code>GL.Begin</code>…): کوتاه، ولی قدیمی است و در context مدرن (core) وجود ندارد.',
+        '<b>VBO + VAO:</b> داده را یک‌بار به GPU می‌فرستیم؛ VAO قالب خواندن آن را به یاد می‌سپارد.',
+        '<b>VBO بدون VAO:</b> در core profile چیزی رسم نمی‌شود.'
+      ],
+      choice: 'VBO + VAO. درخت ما بعداً هزاران رأس دارد و هر فریم نباید دوباره بفرستیم. فعلاً کلاس موقتی <code>TriangleRenderer</code> است؛ درس ۲ آن را تمیز می‌کند.',
+      code: [
+        { file: 'Rendering/TriangleRenderer.cs', place: 'فایل جدید: شیدرها (رأس)', src: dd(`
+    private const string Vert = """
+        #version 330 core
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aColor;
+        out vec3 vColor;
+        void main()
+        {
+            vColor = aColor;
+            gl_Position = vec4(aPos, 1.0);
+        }
+        """;`),
+          why: 'شیدر رأس برای هر رأس یک‌بار اجرا می‌شود. رنگ را رد می‌کند و موقعیت را مستقیم می‌دهد (فعلاً در «فضای برش»).' },
+        { file: 'Rendering/TriangleRenderer.cs', place: 'زیر Vert', src: dd(`
+    private const string Frag = """
+        #version 330 core
+        in vec3 vColor;
+        out vec4 FragColor;
+        void main()
+        {
+            FragColor = vec4(vColor, 1.0);
+        }
+        """;`),
+          why: 'شیدر قطعه برای هر پیکسل اجرا می‌شود. رنگ بین سه رأس خودکار <b>درون‌یابی</b> می‌شود؛ برای همین مثلث رنگین‌کمانی است.' },
+        { file: 'Rendering/TriangleRenderer.cs', place: 'زیر Frag', src: dd(`
+    // x, y, z,  r, g, b
+    private static readonly float[] Vertices =
+    {
+        -0.5f, -0.5f, 0f,  1f, 0f, 0f,
+         0.5f, -0.5f, 0f,  0f, 1f, 0f,
+         0.0f,  0.5f, 0f,  0f, 0f, 1f,
+    };
+
+    private int _vao, _vbo;
+    private ShaderProgram? _shader;`),
+          why: 'هر رأس ۶ عدد اعشاری. به این می‌گویند <b>interleaved</b> (موقعیت و رنگ کنار هم).' },
+        { file: 'Rendering/TriangleRenderer.cs', place: 'متد Initialize', src: dd(`
+    public void Initialize()
+    {
+        _shader = new ShaderProgram(Vert, Frag);
+        _vao = GL.GenVertexArray();
+        _vbo = GL.GenBuffer();
+        GL.BindVertexArray(_vao);
+        GL.BindBuffer(BufferTarget.ArrayBuffer, _vbo);
+        GL.BufferData(BufferTarget.ArrayBuffer, Vertices.Length * sizeof(float), Vertices, BufferUsageHint.StaticDraw);
+        GL.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, 6 * sizeof(float), 0);
+        GL.EnableVertexAttribArray(0);
+        GL.VertexAttribPointer(1, 3, VertexAttribPointerType.Float, false, 6 * sizeof(float), 3 * sizeof(float));
+        GL.EnableVertexAttribArray(1);
+    }`),
+          why: 'اول VAO را bind می‌کنیم تا همه‌ی تنظیم‌های بعدی داخلش ثبت شوند. «stride» = ۶ عدد، «offset» رنگ = ۳ عدد بعد از شروع.' },
+        { file: 'Rendering/TriangleRenderer.cs', place: 'آخر کلاس', src: dd(`
+    public void Draw()
+    {
+        _shader!.Use();
+        GL.BindVertexArray(_vao);
+        GL.DrawArrays(PrimitiveType.Triangles, 0, 3);
+    }
+
+    public void Dispose()
+    {
+        GL.DeleteBuffer(_vbo);
+        GL.DeleteVertexArray(_vao);
+        _shader?.Dispose();
+    }
+}`),
+          why: '<code>DrawArrays(…, 0, 3)</code>: از رأس صفر، سه رأس. بالای فایل هم <code>public sealed class TriangleRenderer : IDisposable {</code> بگذار.' },
+        { file: 'MainWindow.xaml.cs', place: 'جایگزین OnRender + فیلدها', src: dd(`
+    private readonly TriangleRenderer _triangle = new();
+    private bool _ready;
+
+    private void OnRender(TimeSpan delta)
+    {
+        if (!_ready) { _triangle.Initialize(); _ready = true; } // GL needs the context: do it here
+
+        GL.Viewport(0, 0, GlView.FrameBufferWidth, GlView.FrameBufferHeight);
+        GL.ClearColor(0.12f, 0.13f, 0.16f, 1f);
+        GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+        _triangle.Draw();
+    }`),
+          why: 'ساخت اشیای GL را تنبلانه، <b>اولین‌بار داخل Render</b> انجام می‌دهیم، چون فقط آنجا مطمئنیم context فعال است.' }
+      ],
+      see: 'یک مثلث با رأس‌های قرمز (پایین‌چپ)، سبز (پایین‌راست) و آبی (بالا) روی زمینه‌ی تیره.',
+      errors: [
+        'فقط زمینه، بدون مثلث ← <code>BindVertexArray</code> قبل از تنظیم attributeها صدا نخورده، یا <code>EnableVertexAttribArray</code> جا مانده.',
+        'مثلث هست ولی رنگ‌ها عجیب ← stride یا offset اشتباه است (۶ و ۳ را با دقت چک کن).',
+        '<code>InvalidOperationException</code> هنگام شروع ← متن آن خطای شیدر است؛ بخوانش.',
+        'خروج از برنامه هیچ لاگی نمی‌دهد: عمداً Dispose در Closed را نگذاشتیم (context ممکن است دیگر نباشد). این را در درس «حافظه» دوباره بررسی می‌کنیم.'
+      ],
+      widgets: ['diag1']
+    }
+  ],
+  exercise: {
+    title: 'تمرین: مثلث را به مربع تبدیل کن',
+    task: 'فقط با تغییر <code>Vertices</code> و یک عدد در <code>DrawArrays</code>، به‌جای مثلث یک مربع بکش. رأس‌ها را اضافه نکن؛ مثلث جدید بنویس.',
+    hints: [
+      'یک مربع از چند مثلث ساخته می‌شود؟',
+      'دو مثلث = ۶ رأس. هر رأس ۶ عدد اعشاری است. گوشه‌های مشترک را باید دو بار بنویسی.',
+      'آخرین آرگومان <code>DrawArrays</code> تعداد رأس‌هاست، دیگر ۳ نیست.'
+    ],
+    answerFile: 'Rendering/TriangleRenderer.cs',
+    answer: dd(`
+    private static readonly float[] Vertices =
+    {
+        -0.5f, -0.5f, 0f,  1f, 0f, 0f,
+         0.5f, -0.5f, 0f,  0f, 1f, 0f,
+         0.5f,  0.5f, 0f,  0f, 0f, 1f,
+        -0.5f, -0.5f, 0f,  1f, 0f, 0f,
+         0.5f,  0.5f, 0f,  0f, 0f, 1f,
+        -0.5f,  0.5f, 0f,  1f, 1f, 0f,
+    };
+    // ... and in Draw():
+    GL.DrawArrays(PrimitiveType.Triangles, 0, 6);`),
+    answerNote: 'این فقط تمرین است و در <code>/app</code> نیست. بعد از تمرین، کد را به حالت قبل برگردان (<code>git restore</code>).'
+  },
+  quiz: [
+    { q: 'چرا به <code>Render</code> فقط بعد از <code>Start</code> گوش می‌دهیم؟', o: ['چون سرعت را بیشتر می‌کند', 'چون مستندات کنترل می‌گوید قبل از Start، کنترل آماده نیست', 'چون C# اجازه نمی‌دهد'], a: 1, e: 'README/کد کنترل: «Bind to the Render event only after Start is called».' },
+    { q: 'چرا اشیای OpenGL را اولین‌بار داخل <code>OnRender</code> می‌سازیم و نه در سازنده؟', o: ['چون فقط آنجا context فعال تضمین‌شده است', 'چون سازنده‌ها کند هستند', 'چون VAO باید در Render ساخته شود'], a: 0, e: 'دستورهای GL بدون context فعال کار نمی‌کنند؛ GLWpfControl فقط هنگام رویداد Render فعال بودنش را تضمین می‌کند.' },
+    { q: 'VAO چه چیزی را نگه می‌دارد؟', o: ['خود داده‌ی رأس‌ها', 'قالب خواندن attributeها و اینکه از کدام VBO بخواند', 'کد شیدر'], a: 1, e: 'طبق آموزش OpenTK: VAO تنظیم attributeها و ارتباط با VBOها را ذخیره می‌کند. داده در VBO است.' }
+  ],
+  summary: [
+    'GLWpfControl یک کنترل WPF است؛ بعد از <code>Start</code> رویداد <code>Render</code> با context فعال می‌آید.',
+    'شیدر = برنامه‌ی کوچک GPU؛ خطایش متن لاگ است، پس همیشه وضعیت را بپرس.',
+    'VBO داده، VAO قالب خواندن داده. <code>DrawArrays</code> رسم می‌کند.',
+    'طراحی: کپسوله‌کردن GL در کلاس‌های کوچک (<code>ShaderProgram</code>) و ساخت تنبل داخل Render.'
+  ],
+  next: 'درس ۲: دوربین مداری. مثلث را در فضای سه‌بعدی می‌گذاریم و با ماوس دورش می‌چرخیم.',
+  commit: 'lesson-01: GLWpfControl window with first colored triangle',
+  tag: 'lesson-1-done',
+  sources: [
+    ['OpenTK.GLWpfControl: README، GLWpfControl.cs و RELEASE_NOTES (Start، Render، FrameBufferWidth)', 'https://github.com/opentk/GLWpfControl', 'ok'],
+    ['NuGet: OpenTK.GLWpfControl 4.3.6 (4.3.5 deprecated)', 'https://www.nuget.org/packages/OpenTK.GLWpfControl', 'ok'],
+    ['OpenTK: Hello Triangle (شیدر، VBO، VAO، DrawArrays، Viewport)', 'https://opentk.net/learn/chapter1/2-hello-triangle.html', 'ok'],
+    ['Khronos: Shader Compilation / Vertex Specification (مرجع تکمیلی؛ در این اجرا باز نشد)', 'https://www.khronos.org/opengl/wiki/Shader_Compilation', 'warn']
+  ]
+},
+{
+  id: 2, title: 'دوربین مداری و ماتریس‌های سه‌بعدی', minutes: 25, safeAfter: 2,
+  hook: 'امروز مثلث تخت ما سه‌بعدی می‌شود: یک شبکه‌ی زمین، یک مثلث ایستاده، و دوربینی که با ماوس دور آن می‌چرخد. پشت این کار سه ماتریس است: Model، View و Projection.',
+  hookWidget: 'autoOrbit',
+  recap: 'درس ۱ را سه جمله‌ای مرور کن: ۱) <code>Render</code> بعد از <code>Start</code> و با context فعال می‌آید. ۲) <code>ShaderProgram</code> کامپایل را کپسوله می‌کند. ۳) VBO داده است و VAO قالب خواندن. اگر یکی‌اش یادت نیست، <details><summary>کلیک کن تا کمی یادآوری شوی</summary>VAO = «دفترچه‌ی راهنمای خواندن VBO». بدون آن، در core profile چیزی رسم نمی‌شود.</details>',
+  steps: [
+    {
+      title: 'کلاس OrbitCamera (ریاضی خالص)', minutes: 6,
+      problem: 'رأس‌های ما سه‌بعدی‌اند ولی صفحه دوبعدی است. باید بدانیم دوربین کجاست، به کجا نگاه می‌کند و چقدر «باز» می‌بیند.',
+      options: [
+        '<b>دوربین آزاد (FPS):</b> برای بازی خوب است؛ برای بررسی یک تنه، کار با آن خسته‌کننده است.',
+        '<b>دوربین مداری:</b> نقطه‌ی هدف ثابت؛ دوربین روی یک کره دور آن می‌چرخد (مثل Blender و بیشتر ابزارهای ساخت مدل).',
+        '<b>حرکت‌دادن خود جهان:</b> ریاضی‌اش همان است، ولی فهمیدنش سخت‌تر.'
+      ],
+      choice: 'دوربین مداری، چون درخت را از همه‌ی طرف بررسی می‌کنیم. کلاس را <b>بدون هیچ فراخوانی GL</b> می‌نویسیم تا بعداً بدون پنجره و GPU قابل تست باشد (یک مسئولیت = ریاضی دوربین).',
+      code: [
+        { file: 'Rendering/OrbitCamera.cs', place: 'فایل جدید، بالای فایل', src: dd(`
+using OpenTK.Mathematics;
+
+namespace TreeMaker.Rendering;
+
+public sealed class OrbitCamera
+{
+    public float Yaw { get; set; } = 0.6f;      // radians, around the Y axis
+    public float Pitch { get; set; } = 0.4f;    // radians, up/down
+    public float Distance { get; set; } = 4f;
+    public float FovDegrees { get; set; } = 50f;
+    public Vector3 Target { get; set; } = new(0f, 0.5f, 0f);`),
+          why: 'چهار عدد کل حالت دوربین را می‌گویند: دو زاویه، فاصله، و میدان دید. زاویه‌ها به <b>رادیان</b>.' },
+        { file: 'Rendering/OrbitCamera.cs', place: 'داخل کلاس، زیر ویژگی‌ها', src: dd(`
+    public Vector3 Position => Target + Distance * new Vector3(
+        MathF.Cos(Pitch) * MathF.Sin(Yaw),
+        MathF.Sin(Pitch),
+        MathF.Cos(Pitch) * MathF.Cos(Yaw));`),
+          why: 'مختصات کروی ← دکارتی. با <code>Yaw=0</code> و <code>Pitch=0</code> دوربین دقیقاً روی محور Z است.' },
+        { file: 'Rendering/OrbitCamera.cs', place: 'زیر Position', src: dd(`
+    public Matrix4 View => Matrix4.LookAt(Position, Target, Vector3.UnitY);
+
+    public Matrix4 Projection(float aspect) => Matrix4.CreatePerspectiveFieldOfView(
+        MathHelper.DegreesToRadians(FovDegrees), aspect, 0.1f, 100f);
+}`),
+          why: '<b>View</b>: جهان را طوری جابه‌جا می‌کند که دوربین در مبدأ باشد. <b>Projection</b>: عمق را به «کوچک‌شدن با دوری» تبدیل می‌کند. <code>0.1</code> و <code>100</code> نزدیک‌ترین و دورترین فاصله‌ی دیده‌شده‌اند. (Orbit و Zoom در قدم ۴ می‌آیند.)' }
+      ],
+      see: '<code>dotnet build</code> سبز. هنوز چیزی رسم نمی‌شود؛ این کلاس فقط ماتریس تحویل می‌دهد.',
+      errors: [
+        '<code>Vector3</code> پیدا نشد ← <code>using OpenTK.Mathematics;</code>.',
+        'اگر <code>new(0f, 0.5f, 0f)</code> را قبول نکرد ← نسخه‌ی زبان پایین است؛ باید <code>net11.0</code> باشد (C# 15 پیش‌فرض است).'
+      ],
+      widgets: ['camera', 'guess2']
+    },
+    {
+      title: 'ماتریس را به شیدر برسان', minutes: 5,
+      problem: 'ماتریس در C# است ولی شیدر روی GPU اجرا می‌شود. باید یک «uniform» بفرستیم، یک مقدار ثابت برای کل یک فراخوانی رسم.',
+      options: [
+        'سه ماتریس جدا بفرستیم و در شیدر ضرب کنیم ← انعطاف زیاد، ولی ضرب برای هر رأس تکرار می‌شود.',
+        'روی CPU یک‌بار در هر فریم ضرب کنیم و یک <code>uMvp</code> بفرستیم ← ساده و سریع.'
+      ],
+      choice: 'یک <code>uMvp</code>. (YAGNI: وقتی نور اضافه کردیم و Model و View جدا لازم شدند، تقسیمش می‌کنیم.) ترتیب ضرب در OpenTK سطری است: <code>model * view * projection</code>؛ شیدر هم <code>vec4 * ماتریس</code> می‌نویسد، طبق آموزش رسمی OpenTK.',
+      code: [
+        { file: 'Rendering/Shaders.cs', place: 'فایل جدید: شیدر رأس', src: dd(`
+internal static class Shaders
+{
+    public const string ColoredVertex = """
+        #version 330 core
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aColor;
+        uniform mat4 uMvp;
+        out vec3 vColor;
+        void main()
+        {
+            vColor = aColor;
+            gl_Position = vec4(aPos, 1.0) * uMvp;
+        }
+        """;`),
+          why: 'تنها تفاوت با درس ۱: <code>uniform mat4 uMvp</code> و ضرب. بالای فایل <code>namespace TreeMaker.Rendering;</code> بگذار.' },
+        { file: 'Rendering/Shaders.cs', place: 'زیر شیدر رأس', src: dd(`
+    public const string ColoredFragment = """
+        #version 330 core
+        in vec3 vColor;
+        out vec4 FragColor;
+        void main()
+        {
+            FragColor = vec4(vColor, 1.0);
+        }
+        """;
+}`),
+          why: 'شیدر قطعه همان قبلی است؛ حالا کنار شیدر رأس، یک جا نگه‌داری می‌شود (DRY).' },
+        { file: 'Rendering/ShaderProgram.cs', place: 'داخل کلاس، قبل از Dispose؛ و <code>using OpenTK.Mathematics;</code> بالای فایل', src: dd(`
+    // Call Use() first: glUniform* affects the CURRENT program.
+    public void SetMatrix(string name, Matrix4 value)
+    {
+        int location = GL.GetUniformLocation(_handle, name);
+        GL.UniformMatrix4(location, true, ref value); // OpenTK is row-major, GLSL column-major
+    }`),
+          why: 'آرگومان <code>true</code> یعنی «ماتریس را ترانهاده کن»، چون OpenTK سطری و GLSL ستونی است.' }
+      ],
+      see: 'build سبز؛ اجرا هنوز مثلث درس ۱ را نشان می‌دهد (چون هنوز از شیدر جدید استفاده نمی‌کنیم). این <b>نقطه‌ی توقف امن</b> است.',
+      errors: [
+        'تصویر وارونه یا آینه‌ای ← ترتیب ضرب یا آرگومان <code>true</code> اشتباه است.',
+        'هیچ‌چیز رسم نمی‌شود و خطا هم نیست ← نام uniform را غلط نوشته‌ای؛ مکان <code>-1</code> می‌شود و GL بی‌صدا نادیده‌اش می‌گیرد. (⚠ از حافظه)'
+      ],
+      safe: true,
+      widgets: ['order2']
+    },
+    {
+      title: 'ColoredMesh و شبکه‌ی زمین (Refactor)', minutes: 6,
+      problem: 'می‌خواهیم علاوه بر مثلث، یک شبکه‌ی خطی هم بکشیم. اگر <code>TriangleRenderer</code> را کپی کنیم، ۲۰ خط VAO/VBO دوبار تکرار می‌شود.',
+      options: [
+        'کپی‌کردن کلاس ← سریع، ولی هر اصلاح باید دوبار انجام شود.',
+        'ارث‌بری (<code>BaseRenderer</code>) ← برای فقط دو شکل زیاد سنگین است.',
+        '<b>ترکیب:</b> یک کلاس <code>ColoredMesh</code> که داده و نوع primitive (مثلث، خط…) را می‌گیرد، و یک «کارخانه» که شکل‌ها را می‌سازد.'
+      ],
+      choice: 'ترکیب (composition). شکل‌ها فقط <b>داده</b> هستند؛ فقط یک کلاس بلد است داده را به GPU ببرد. (کد VAO همان کد درس ۱ است که جابه‌جا شده.)',
+      code: [
+        { file: 'Rendering/ColoredMesh.cs', place: 'فایل جدید: ابتدای کلاس', src: dd(`
+public sealed class ColoredMesh : IDisposable
+{
+    private const int FloatsPerVertex = 6;
+    private readonly int _vao, _vbo, _count;
+    private readonly PrimitiveType _mode;`),
+          why: 'بالای فایل <code>using OpenTK.Graphics.OpenGL4;</code> و <code>namespace TreeMaker.Rendering;</code>. <code>_mode</code> یعنی مثلث، خط، ...' },
+        { file: 'Rendering/ColoredMesh.cs', place: 'سازنده', src: dd(`
+    public ColoredMesh(PrimitiveType mode, float[] data)
+    {
+        _mode = mode;
+        _count = data.Length / FloatsPerVertex;
+        _vao = GL.GenVertexArray();
+        _vbo = GL.GenBuffer();
+        GL.BindVertexArray(_vao);
+        GL.BindBuffer(BufferTarget.ArrayBuffer, _vbo);
+        GL.BufferData(BufferTarget.ArrayBuffer, data.Length * sizeof(float), data, BufferUsageHint.StaticDraw);
+        SetAttribute(0, 0); // position
+        SetAttribute(1, 3); // color
+    }`),
+          why: 'همان VBO/VAO درس ۱؛ ولی داده از بیرون می‌آید و تعداد رأس از طول آرایه حساب می‌شود.' },
+        { file: 'Rendering/ColoredMesh.cs', place: 'زیر سازنده', src: dd(`
+    private static void SetAttribute(int index, int offsetInFloats)
+    {
+        GL.VertexAttribPointer(index, 3, VertexAttribPointerType.Float, false,
+            FloatsPerVertex * sizeof(float), offsetInFloats * sizeof(float));
+        GL.EnableVertexAttribArray(index);
+    }
+
+    public void Draw()
+    {
+        GL.BindVertexArray(_vao);
+        GL.DrawArrays(_mode, 0, _count);
+    }`),
+          why: 'دو تنظیم تکراری درس ۱ حالا یک متد است. (متد <code>Dispose</code> را مثل درس ۱ اضافه کن؛ نسخه‌ی کامل در app/ است.)' },
+        { file: 'Rendering/MeshFactory.cs', place: 'فایل جدید، داخل static class MeshFactory', src: dd(`
+    public static ColoredMesh Triangle() => new(PrimitiveType.Triangles, new float[]
+    {
+        // x     y    z     r     g     b
+        -0.5f, 0.0f, 0f,  1.0f, 0.3f, 0.3f,
+         0.5f, 0.0f, 0f,  0.3f, 1.0f, 0.3f,
+         0.0f, 1.0f, 0f,  0.3f, 0.5f, 1.0f,
+    });`),
+          why: 'حالا مثلث روی زمین ایستاده است (از y=0 تا y=1) و دیگر در فضای برش نیست.' },
+        { file: 'Rendering/MeshFactory.cs', place: 'زیر Triangle', src: dd(`
+    public static ColoredMesh Grid(int half = 5)
+    {
+        var v = new List<float>();
+        for (int i = -half; i <= half; i++)
+        {
+            float c = i == 0 ? 0.7f : 0.3f; // the center lines are brighter
+            v.AddRange(new float[] { -half, 0, i, c, c, c,  half, 0, i, c, c, c }); // along X
+            v.AddRange(new float[] { i, 0, -half, c, c, c,  i, 0, half, c, c, c }); // along Z
+        }
+        return new ColoredMesh(PrimitiveType.Lines, v.ToArray());
+    }`),
+          why: 'هر خط = ۲ رأس. برای هر <code>i</code> یک خط موازی X و یک خط موازی Z. بالای فایل <code>using OpenTK.Graphics.OpenGL4;</code> و کلاس <code>public static class MeshFactory</code>.' }
+      ],
+      see: 'build سبز (کلاس‌های جدید هنوز استفاده نمی‌شوند). <code>TriangleRenderer.cs</code> را فعلاً پاک نکن؛ در قدم بعد پاک می‌شود.',
+      errors: [
+        '<code>List&lt;float&gt;</code> پیدا نشد ← <code>ImplicitUsings</code> را در csproj روشن نکرده‌ای.',
+        'چرا <code>break label</code> (جدید در C# 15) استفاده نشد؟ چون اینجا حلقه‌ی تودرتو نیست. ویژگی را فقط وقتی بیاور که لازم باشد.'
+      ],
+      widgets: ['diag2']
+    },
+    {
+      title: 'ماوس: چرخش، زوم و رسم نهایی', minutes: 6,
+      problem: 'باید حرکت ماوس به <code>Yaw</code> و <code>Pitch</code> تبدیل شود، و در هر فریم ماتریس نهایی به شیدر برسد.',
+      options: [
+        'رویدادهای ماوس را روی خود <code>GLWpfControl</code> بگیریم ← ممکن است hit-test نشود.',
+        'رویدادها را روی یک <code>Grid</code> با پس‌زمینه‌ی <code>Transparent</code> بگیریم ← تضمینی کار می‌کند.',
+        'منطق چرخش را در <code>OrbitCamera</code> بگذاریم، نه در پنجره ← قابل تست و قابل‌استفاده‌ی دوباره.'
+      ],
+      choice: 'گزینه‌های دوم و سوم با هم. پنجره فقط «پیکسل حرکت» را به دوربین می‌دهد. (در درس MVVM این را به Command تبدیل می‌کنیم.) نکته: در WPF یک Grid بدون Background در hit-test دیده نمی‌شود.',
+      code: [
+        { file: 'Rendering/OrbitCamera.cs', place: 'داخل کلاس، زیر Projection', src: dd(`
+    public void Orbit(float dxPixels, float dyPixels)
+    {
+        Yaw -= dxPixels * 0.01f;
+        // Stay below +-90 degrees (1.5708 rad): looking straight up/down breaks LookAt with UnitY.
+        Pitch = Math.Clamp(Pitch + dyPixels * 0.01f, -1.5f, 1.5f);
+    }
+
+    public void Zoom(float wheelTicks)
+        => Distance = Math.Clamp(Distance * MathF.Pow(0.9f, wheelTicks), 0.5f, 50f);`),
+          why: '<code>Clamp</code> دوربین را از رسیدن به ۹۰° باز می‌دارد (همان وارونه‌شدن در دموی قدم ۱). زوم <b>ضربی</b> است تا نزدیک‌تر که می‌شویم ریزتر حرکت کند.' },
+        { file: 'MainWindow.xaml', place: 'جایگزین &lt;Grid&gt; قبلی', src: dd(`
+    <Grid x:Name="Viewport" Background="Transparent"
+          MouseDown="OnMouseDown"
+          MouseMove="OnMouseMove"
+          MouseWheel="OnMouseWheel">
+        <gl:GLWpfControl x:Name="GlView" />
+    </Grid>`),
+          why: '<code>Background="Transparent"</code> کلید ماجراست: Grid را قابل‌کلیک می‌کند، بدون اینکه چیزی رنگ شود.' },
+        { file: 'MainWindow.xaml.cs', place: 'فیلدها و سازنده؛ بالای فایل هم <code>using System.Windows.Input;</code>', src: dd(`
+    private readonly OrbitCamera _camera = new();
+    private ShaderProgram _shader = null!;
+    private ColoredMesh _grid = null!;
+    private ColoredMesh _triangle = null!;
+    private bool _ready;
+    private Point _lastMouse;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        GlView.Start(new GLWpfControlSettings { MajorVersion = 3, MinorVersion = 3 });
+        GlView.Render += OnRender; // subscribe only AFTER Start
+    }`),
+          why: '<code>null!</code> یعنی «می‌دانم هنوز null است، ولی قبل از استفاده در <code>CreateScene</code> پر می‌شود».' },
+        { file: 'MainWindow.xaml.cs', place: 'زیر سازنده', src: dd(`
+    // GL calls are only valid while the context is current: inside Render.
+    private void CreateScene()
+    {
+        _shader = new ShaderProgram(Shaders.ColoredVertex, Shaders.ColoredFragment);
+        _grid = MeshFactory.Grid();
+        _triangle = MeshFactory.Triangle();
+        _ready = true;
+    }`),
+          why: 'همان ایده‌ی درس ۱ (ساخت تنبل در Render)، ولی حالا یک متد جدا و خوانا.' },
+        { file: 'MainWindow.xaml.cs', place: 'OnRender (بخش ۱)', src: dd(`
+    private void OnRender(TimeSpan delta)
+    {
+        if (!_ready) CreateScene();
+        int w = GlView.FrameBufferWidth, h = GlView.FrameBufferHeight;
+        if (w == 0 || h == 0) return;
+
+        GL.Viewport(0, 0, w, h);
+        GL.ClearColor(0.12f, 0.13f, 0.16f, 1f);
+        GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+        GL.Enable(EnableCap.DepthTest);`),
+          why: '<code>DepthTest</code> می‌گوید «چیزی که نزدیک‌تر است جلوی دورتر را بگیرد». بدون آن ترتیب رسم تعیین می‌کند چه چیزی دیده شود. اگر اندازه صفر بود (پنجره کوچک‌شده) کاری نمی‌کنیم.' },
+        { file: 'MainWindow.xaml.cs', place: 'OnRender (بخش ۲)', src: dd(`
+        _shader.Use();
+        _shader.SetMatrix("uMvp", _camera.View * _camera.Projection((float)w / h));
+        _grid.Draw();
+        _triangle.Draw();
+    }`),
+          why: 'مدل همان «ماتریس همانی» است (اشیا جابه‌جا نشده‌اند) پس ضربش را حذف کرده‌ایم. <code>aspect = w / h</code> مانع کشیده‌شدن تصویر می‌شود.' },
+        { file: 'MainWindow.xaml.cs', place: 'آخر کلاس', src: dd(`
+    private void OnMouseDown(object sender, MouseButtonEventArgs e)
+        => _lastMouse = e.GetPosition(Viewport);
+
+    private void OnMouseMove(object sender, MouseEventArgs e)
+    {
+        var p = e.GetPosition(Viewport);
+        if (e.LeftButton == MouseButtonState.Pressed)
+            _camera.Orbit((float)(p.X - _lastMouse.X), (float)(p.Y - _lastMouse.Y));
+        _lastMouse = p;
+    }
+
+    private void OnMouseWheel(object sender, MouseWheelEventArgs e)
+        => _camera.Zoom(e.Delta / 120f);`),
+          why: 'ماوس فقط اختلاف جابه‌جایی را به دوربین می‌دهد. <code>e.Delta/120</code> = تعداد «تیک» چرخ. حالا فایل <code>TriangleRenderer.cs</code> را پاک کن.' }
+      ],
+      see: 'شبکه‌ی خاکستری روی زمین، یک مثلث رنگی ایستاده؛ با کشیدن ماوس دورش می‌چرخی و با چرخ ماوس زوم می‌کنی.',
+      errors: [
+        'ماوس هیچ‌کاری نمی‌کند ← Grid <code>Background</code> ندارد.',
+        'مثلث/شبکه نیست ولی خطا هم نیست ← <code>SetMatrix</code> قبل از <code>Use</code> صدا زده شده، یا <code>true</code> فراموش شده.',
+        'تصویر کشیده است ← aspect را <code>(float)w / h</code> ننوشته‌ای؛ تقسیم صحیح می‌شود!',
+        'ماوس بالا را پایین می‌کند ← علامت <code>dyPixels</code> را برعکس کن؛ سلیقه است، خطا نیست.'
+      ]
+    }
+  ],
+  exercise: {
+    title: 'تمرین: محورهای رنگی X/Y/Z',
+    task: 'سه خط در مبدأ بکش: قرمز برای X، سبز برای Y، آبی برای Z، هر کدام به طول ۱. از <code>ColoredMesh</code> با <code>PrimitiveType.Lines</code> استفاده کن.',
+    hints: [
+      'سه خط یعنی چند رأس؟ هر خط دو رأس دارد.',
+      'متدی در <code>MeshFactory</code> بنویس به اسم <code>Axes()</code> که فقط یک آرایه‌ی float می‌دهد.',
+      'در <code>CreateScene</code> یک فیلد <code>_axes</code> بساز و بعد از <code>_grid.Draw()</code> رسمش کن.'
+    ],
+    answerFile: 'Rendering/MeshFactory.cs',
+    answer: dd(`
+    public static ColoredMesh Axes() => new(PrimitiveType.Lines, new float[]
+    {
+        0, 0, 0,  1, 0, 0,   1, 0, 0,  1, 0, 0, // X: red
+        0, 0, 0,  0, 1, 0,   0, 1, 0,  0, 1, 0, // Y: green
+        0, 0, 0,  0, 0, 1,   0, 0, 1,  0, 0, 1, // Z: blue
+    });
+    // in MainWindow: _axes = MeshFactory.Axes();  ...  _axes.Draw();`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست. (🧪 تست نشده؛ ایده‌ی ساده‌ای است ولی اگر ساختی و کار کرد، commit کن.)'
+  },
+  quiz: [
+    { q: 'اگر <code>Yaw=0</code>، <code>Pitch=0</code>، <code>Distance=4</code> و <code>Target=(0,0.5,0)</code> باشد، <code>Position</code> کجاست؟', o: ['(0, 0.5, 4)', '(4, 0.5, 0)', '(0, 4.5, 0)'], a: 0, e: 'x = cos(0)·sin(0) = 0، y = sin(0) = 0، z = cos(0)·cos(0) = 1 ← 4×(0,0,1) + (0,0.5,0).' },
+    { q: 'چرا <code>Pitch</code> را در ±1.5 رادیان محدود کردیم؟', o: ['برای اینکه سریع‌تر شود', 'چون نزدیک ۹۰° جهت نگاه با بردار «بالا» موازی می‌شود و LookAt وارونه یا خراب می‌شود', 'چون OpenGL بیشتر را قبول نمی‌کند'], a: 1, e: 'LookAt با حاصل‌ضرب خارجی «بالا» و جهت نگاه کار می‌کند؛ موازی‌بودن آن‌ها آن را صفر می‌کند. (⚠ ریاضی استاندارد؛ در OpenTK اجرا نشد.) دموی قدم ۱ همین را نشانت داد.' },
+    { q: 'چرا <code>OrbitCamera</code> هیچ فراخوانی <code>GL</code> ندارد؟', o: ['چون GL با ماتریس کار نمی‌کند', 'چون ریاضی جدا از GPU قابل تست و قابل‌استفاده‌ی دوباره است (یک مسئولیت)', 'چون ShaderProgram این کار را می‌کند'], a: 1, e: 'اصل مسئولیت واحد: کلاسی که فقط ریاضی است، بدون پنجره و GPU تست‌پذیر است. در درس ۳ برایش تست می‌نویسیم.' }
+  ],
+  summary: [
+    'سه ماتریس: Model (شیء→جهان)، View (جهان→دوربین)، Projection (دوربین→برش). ما فعلاً Model = همانی.',
+    '<code>OrbitCamera</code> ریاضی خالص است؛ پنجره فقط ورودی می‌دهد و ماتریس می‌گیرد.',
+    'Refactor: کد VAO از یک کلاس موقتی به <code>ColoredMesh</code> رفت و شکل‌ها داده شدند.',
+    'OpenTK سطری است و GLSL ستونی؛ <code>true</code> در <code>UniformMatrix4</code> این را جبران می‌کند.'
+  ],
+  next: 'درس ۳: ماتریس Model (انتقال، چرخش، مقیاس) و اولین تست واحد برای <code>OrbitCamera</code>.',
+  commit: 'lesson-02: orbit camera, MVP uniform, grid + mesh refactor',
+  tag: 'lesson-2-done',
+  sources: [
+    ['OpenTK: Transformations (row-major، ترتیب ضرب، UniformMatrix4 با transpose، vec4 * matrix)', 'https://opentk.net/learn/chapter1/7-transformations.html', 'ok'],
+    ['OpenTK: Hello Triangle (VAO/VBO که در ColoredMesh استفاده شد)', 'https://opentk.net/learn/chapter1/2-hello-triangle.html', 'ok'],
+    ['OpenTK: Coordinate Systems (Matrix4.LookAt / CreatePerspectiveFieldOfView؛ باز نشد)', 'https://opentk.net/learn/chapter1/8-coordinate-systems.html', 'warn'],
+    ['GLWpfControl: FrameBufferWidth/Height', 'https://github.com/opentk/GLWpfControl', 'ok'],
+    ['Microsoft Learn: What\'s new in C# 15 (برای تصمیم «ویژگی جدید نیاوردن»)', 'https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15', 'ok']
+  ]
+},
+{
+  id: 3, title: 'ماتریس Model و اولین تست واحد', minutes: 25, safeAfter: 4,
+  hook: 'امروز دو مثلث هرکدام جای خودشان می‌ایستند: یکی آرام می‌چرخد و دیگری بلندتر کشیده شده است. پشت این کار ماتریس <b>Model</b> است. و یک کار حرفه‌ای هم می‌کنیم: برای ریاضی دوربین و Model <b>تست واحد</b> می‌نویسیم، تا بدون پنجره و GPU بفهمیم درست کار می‌کنند.',
+  hookWidget: 'modelOrder',
+  recap: 'درس ۲ را سه جمله‌ای مرور کن: ۱) سه ماتریس Model، View و Projection؛ تا حالا Model «همانی» بود. ۲) <code>OrbitCamera</code> ریاضی خالص است و GL ندارد. ۳) OpenTK سطری است؛ برای همین <code>true</code> در <code>UniformMatrix4</code> و ترتیب <code>model * view * projection</code>. <details><summary>یادآوری کوتاه</summary>در درس ۲ ماتریس نهایی را <code>View * Projection</code> فرستادیم. حالا Model هم از چپ به آن اضافه می‌شود.</details>',
+  steps: [
+    {
+      title: 'کلاس Transform: جای هر شیء', minutes: 5,
+      problem: 'می‌خواهیم دو مثلث در دو جای مختلف باشند و یکی بچرخد. هر شیء باید «جای خودش» را نگه دارد و بتواند آن را به یک <code>Matrix4</code> تبدیل کند.',
+      options: [
+        '<b>یک <code>Matrix4</code> برای هر شیء:</b> سریع است، ولی نمی‌شود گفت «فقط ۱۰ درجه بیشتر بچرخان» یا اسلایدر پارامتر به آن وصل کرد (در درس‌های MVVM لازم می‌شود).',
+        '<b>سه ویژگی (Position، Yaw، Scale) و متد <code>ToMatrix()</code>:</b> خوانا است، با اسلایدر جور است و تست‌پذیر.',
+        '<b>کواترنیون برای چرخش:</b> برای چرخش آزاد سه‌بعدی بهتر است (آموزش OpenTK هم می‌گوید ترکیب چرخش‌های محوری گیمبال‌لاک دارد). ولی درخت فقط حول محور Y می‌چرخد.'
+      ],
+      choice: 'گزینه‌ی دوم، با چرخش فقط حول Y (YAGNI: چیزی را که هنوز لازم نداریم نمی‌سازیم). اگر بعداً چرخش آزاد لازم شد، فقط داخل <code>Transform</code> عوض می‌شود. مثل <code>OrbitCamera</code> هیچ GL در آن نیست.',
+      code: [
+        { file: 'Rendering/Transform.cs', place: 'فایل جدید، بالای فایل', src: dd(`
+using OpenTK.Mathematics;
+
+namespace TreeMaker.Rendering;
+
+public sealed class Transform
+{
+    public Vector3 Position { get; set; } = Vector3.Zero;
+    public float YawDegrees { get; set; }   // rotation around the Y axis (a tree stands up)
+    public Vector3 Scale { get; set; } = Vector3.One;`),
+          why: 'سه عدد، کل «جای شیء» را می‌گویند. چرخش را به <b>درجه</b> نگه می‌داریم چون برای انسان (و اسلایدر) آسان‌تر است؛ تبدیل به رادیان داخل <code>ToMatrix</code> می‌شود.' },
+        { file: 'Rendering/Transform.cs', place: 'داخل کلاس، زیر ویژگی‌ها', src: dd(`
+    // OpenTK uses row vectors: v * S * R * T applies Scale first, then Rotation, then Translation.
+    public Matrix4 ToMatrix()
+        => Matrix4.CreateScale(Scale)
+         * Matrix4.CreateRotationY(MathHelper.DegreesToRadians(YawDegrees))
+         * Matrix4.CreateTranslation(Position);
+}`),
+          why: 'ترتیب مهم است: اول <b>مقیاس</b> (حول مبدأ خود شیء)، بعد <b>چرخش</b> (باز هم حول مبدأ خود شیء)، آخر <b>جابه‌جایی</b>. اگر جابه‌جایی را زودتر بزنی، چرخش و مقیاس مبدأ جهان را مرکز می‌گیرند و شیء «دور می‌افتد»؛ ویجت بالای درس همین را نشان می‌دهد.' }
+      ],
+      see: '<code>dotnet build</code> سبز. هنوز چیزی رسم نمی‌شود؛ <code>Transform</code> فقط ماتریس تحویل می‌دهد.',
+      errors: [
+        '<code>Vector3</code> یا <code>Matrix4</code> پیدا نشد ← <code>using OpenTK.Mathematics;</code> را بالای فایل بگذار.',
+        'خطای نام‌های مبهم <code>Transform</code> ← در WPF نوع دیگری هم به نام <code>Transform</code> هست (<code>System.Windows.Media</code>). ما آن را import نکرده‌ایم، پس مشکلی نیست؛ اگر زمانی با آن using قاطی شد، نام کامل <code>TreeMaker.Rendering.Transform</code> را بنویس. (⚠ از حافظه؛ در این پروژه رخ نداد)'
+      ],
+      widgets: ['guess3a']
+    },
+    {
+      title: 'پروژه‌ی تست و اولین تست', minutes: 6,
+      problem: 'می‌خواهیم ریاضی را بدون باز کردن پنجره بیازماییم. ولی پروژه‌ی WPF فقط روی ویندوز اجرا می‌شود و تست باید همه‌جا (لپ‌تاپ، سرور CI) اجرا شود.',
+      options: [
+        '<b>ارجاع پروژه (<code>ProjectReference</code>) به TreeMaker:</b> ساده است، ولی تست‌ها به <code>net11.0-windows</code> بسته می‌شوند و روی لینوکس اجرا نمی‌شوند.',
+        '<b>فقط فایل‌های ریاضی خالص را به پروژه‌ی تست لینک کنیم:</b> کدی جابه‌جا نمی‌شود، تست روی هر سیستم‌عامل اجرا می‌شود. عیبش: فهرست فایل‌ها دستی است.',
+        '<b>کتابخانه‌ی <code>TreeMaker.Core</code>:</b> معماری بلندمدتِ بهتر، ولی الان یعنی جابه‌جایی فایل‌ها و یک پروژه‌ی دیگر برای فقط دو فایل.'
+      ],
+      choice: 'گزینه‌ی دوم الان. قاعده‌ی بازبینی: وقتی فایل‌های خالص از حدود پنج‌تا بیشتر شدند (مثلاً با مدل گراف در درس ۲۸)، گزینه‌ی سوم. xUnit نسخه‌ی ۳ است: پروژه‌ی تست یک برنامه‌ی اجرایی (<code>Exe</code>) است، و پکیج <code>xunit.v3.mtp-v2</code> نسخه‌ی <b>4.0.4</b> (آخرین پایدار در NuGet).',
+      code: [
+        { file: 'app/TreeMaker.Tests/TreeMaker.Tests.csproj', place: 'فایل جدید، داخل &lt;PropertyGroup&gt;', src: dd(`
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>`),
+          why: 'هدف <code>net11.0</code> است، <b>نه</b> <code>-windows</code>؛ همین است که روی لینوکس هم اجرا می‌شود.' },
+        { file: 'app/TreeMaker.Tests/TreeMaker.Tests.csproj', place: 'زیر PropertyGroup', src: dd(`
+  <ItemGroup>
+    <Compile Include="..\\TreeMaker\\Rendering\\OrbitCamera.cs" Link="Linked\\OrbitCamera.cs" />
+    <Compile Include="..\\TreeMaker\\Rendering\\Transform.cs" Link="Linked\\Transform.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <PackageReference Include="OpenTK.Mathematics" Version="4.9.4" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
+  </ItemGroup>`),
+          why: '<code>Compile Include</code> همان فایل‌های اصلی را داخل پروژه‌ی تست کامپایل می‌کند (کپی نیست). فقط <code>OpenTK.Mathematics</code> لازم است، نه کل OpenTK؛ نسخه‌اش همان 4.9.4 پروژه‌ی اصلی. شروع و پایان فایل <code>&lt;Project Sdk="Microsoft.NET.Sdk"&gt;</code> است.' },
+        { file: 'global.json', place: 'فایل جدید، در ریشه‌ی مخزن', src: dd(`
+{
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
+  }
+}`),
+          why: 'با SDK نسخه‌ی ۱۰ به بعد، این فایل به <code>dotnet test</code> می‌گوید از Microsoft Testing Platform استفاده کند (قالب رسمی xUnit همین را می‌سازد).' },
+        { file: 'app/TreeMaker.Tests/OrbitCameraTests.cs', place: 'فایل جدید', src: dd(`
+using OpenTK.Mathematics;
+using TreeMaker.Rendering;
+
+namespace TreeMaker.Tests;
+
+public class OrbitCameraTests
+{
+    [Fact]
+    public void Position_WithZeroAngles_IsOnPositiveZ()
+    {
+        var cam = new OrbitCamera { Yaw = 0, Pitch = 0, Distance = 4 };
+        Assert.Equal(new Vector3(0f, 0.5f, 4f), cam.Position);
+    }`),
+          why: 'همان سؤال کوییز درس ۲، ولی حالا کامپیوتر جوابش را چک می‌کند. <code>[Fact]</code> = «همیشه درست». کلاس را در قدم بعد با <code>}</code> می‌بندیم.' },
+        { file: 'ترمینال', place: 'از ریشه‌ی مخزن', src: dd(`
+dotnet test --project app/TreeMaker.Tests
+# also works: dotnet run --project app/TreeMaker.Tests`),
+          why: 'روی .NET 10 به بعد، با Microsoft Testing Platform پروژه را با <code>--project</code> می‌دهیم. چون پروژه‌ی تست خودش یک exe است، <code>dotnet run</code> هم کار می‌کند.' }
+      ],
+      see: 'آخر خروجی <code>Test run summary: Passed!</code> با <code>total: 1</code>. (برای دیدن قرمز، عدد <code>4f</code> را موقتاً <code>5f</code> کن و دوباره اجرا کن؛ بعد برگردان.)',
+      errors: [
+        '<code>dotnet test</code> شکست می‌خورد چون هیچ تستی پیدا نشد ← پروژه‌ی تست بدون تست «موفق» حساب نمی‌شود؛ اولین تست را حتماً بنویس. (⚠ از حافظه؛ رفتار دقیق را آزمایش نکردم)',
+        '<code>dotnet test</code> از <code>--project</code> گله کرد ← SDK قدیمی‌تر است؛ <code>dotnet run --project app/TreeMaker.Tests</code> را امتحان کن.',
+        '<code>Assert</code> پیدا نشد ← <code>&lt;Using Include="Xunit" /&gt;</code> در csproj نیست.',
+        'خطای <code>CS0246</code> برای <code>OrbitCamera</code> ← مسیر نسبی <code>..\\TreeMaker\\Rendering\\</code> در <code>Compile Include</code> را چک کن.'
+      ],
+      widgets: ['order3']
+    },
+    {
+      title: 'تست‌های OrbitCamera: چه چیزی را بیازماییم؟', minutes: 4,
+      problem: 'تستی که فرمول را دوباره می‌نویسد فقط خودش را تأیید می‌کند. باید <b>ویژگی‌هایی</b> را بیازماییم که اگر دوربین درست باشد همیشه برقرارند.',
+      options: [
+        'فرمول <code>Position</code> را در تست کپی کنیم ← اگر فرمول غلط باشد، تست هم همان غلط را دارد.',
+        'یک مثال دستی با جواب معلوم (مثل بالا) ← ساده و قابل‌فهم.',
+        'یک <b>ویژگی ثابت</b>: «مهم نیست دوربین کجا باشد، هدف همیشه دقیقاً جلوی دوربین و در فاصله‌ی <code>Distance</code> است».'
+      ],
+      choice: 'گزینه‌های دوم و سوم با هم. گزینه‌ی سوم قوی‌ترین تست درس است: اگر <code>LookAt</code> یا <code>Position</code> یکی خراب شود، این تست می‌افتد. در OpenGL دوربین به سمت <code>-Z</code> نگاه می‌کند، پس هدف در فضای View در <code>(0, 0, -Distance)</code> است.',
+      code: [
+        { file: 'app/TreeMaker.Tests/OrbitCameraTests.cs', place: 'داخل کلاس، زیر تست اول', src: dd(`
+    [Fact]
+    public void View_PutsTargetStraightAheadAtDistance()
+    {
+        var cam = new OrbitCamera { Yaw = 0.6f, Pitch = 0.4f, Distance = 4 };
+        var p = new Vector4(cam.Target, 1f) * cam.View; // row vector, like the shader
+        Assert.Equal(0f, p.X, 1e-4f);
+        Assert.Equal(0f, p.Y, 1e-4f);
+        Assert.Equal(-4f, p.Z, 1e-4f); // OpenGL looks down -Z
+    }`),
+          why: 'بردار را از چپ در ماتریس ضرب می‌کنیم، دقیقاً مثل شیدر. عدد سوم <code>1e-4f</code> «تلورانس» است، چون محاسبه‌ی float دقیق نیست.' },
+        { file: 'app/TreeMaker.Tests/OrbitCameraTests.cs', place: 'زیر تست قبلی', src: dd(`
+    [Theory]
+    [InlineData(-100000f)]
+    [InlineData(100000f)]
+    public void Orbit_ClampsPitch(float dy)
+    {
+        var cam = new OrbitCamera();
+        cam.Orbit(0f, dy);
+        Assert.InRange(cam.Pitch, -1.5f, 1.5f);
+    }`),
+          why: '<code>[Theory]</code> یک تست با چند ورودی است: یک بار با کشیدن شدید به بالا و یک بار به پایین. مرزی که در درس ۲ گذاشتیم حالا محافظت می‌شود.' },
+        { file: 'app/TreeMaker.Tests/OrbitCameraTests.cs', place: 'زیر تست قبلی، و بستن کلاس', src: dd(`
+    [Fact]
+    public void Zoom_OneTickShrinksDistanceBy10Percent()
+    {
+        var cam = new OrbitCamera { Distance = 4f };
+        cam.Zoom(1f);
+        Assert.Equal(3.6f, cam.Distance, 1e-4f);
+    }
+}`),
+          why: 'زوم ضربی است (×۰٫۹ برای هر تیک چرخ). عدد <code>3.6</code> از <code>4 × 0.9</code> می‌آید.' }
+      ],
+      see: '<code>total: 5</code> و <code>succeeded: 5</code> (تئوری دو بار شمرده می‌شود). این <b>نقطه‌ی توقف امن</b> است.',
+      errors: [
+        'تست <code>View_...</code> می‌افتد ← احتمالاً بردار را از راست ضرب کرده‌ای (<code>cam.View * p</code>)؛ در OpenTK باید <code>p * cam.View</code> باشد.',
+        'خطای <code>Assert.Equal</code> با سه آرگومان float ← نسخه‌ی xUnit پایین است؛ باید <code>xunit.v3.mtp-v2</code> نسخه‌ی 4.0.4 باشد.'
+      ],
+      safe: true
+    },
+    {
+      title: 'تست‌های Transform: ترتیب را اثبات کن', minutes: 5,
+      problem: 'می‌گویند «ترتیب ضرب مهم است». ولی ما باید مطمئن باشیم که در <b>OpenTK</b> دقیقاً کدام ترتیب چه می‌کند، چون منابع گاهی ناهماهنگ‌اند.',
+      options: [
+        'به متن آموزش تکیه کنیم ← خود آموزش OpenTK هم می‌گوید «از راست به چپ بخوان»، و هم کدش <code>vec *= trans</code> (بردار سطری) و <code>rotation * scale</code> می‌نویسد. این دو در بردار سطری با هم نمی‌خوانند.',
+        'با تست واقعی ثابت کنیم ← یک عدد، بدون بحث.'
+      ],
+      choice: 'تست واقعی. ما یک نقطه را با «مقیاس ۲ سپس انتقال ۱» می‌بریم و نتیجه را می‌خوانیم. (من این تست‌ها را روی لینوکس اجرا کردم: <code>p * s * t</code> مقدار ۳ و <code>p * t * s</code> مقدار ۴ داد.) نتیجه: در OpenTK ماتریس <b>چپ‌تر اول</b> اعمال می‌شود. «از راست به چپ» برای قرارداد بردار ستونی است.',
+      code: [
+        { file: 'app/TreeMaker.Tests/TransformTests.cs', place: 'فایل جدید', src: dd(`
+using OpenTK.Mathematics;
+using TreeMaker.Rendering;
+
+namespace TreeMaker.Tests;
+
+public class TransformTests
+{
+    [Fact]
+    public void Default_IsIdentity() => Assert.Equal(Matrix4.Identity, new Transform().ToMatrix());
+
+    [Fact]
+    public void Translation_MovesAPoint()
+    {
+        var t = new Transform { Position = new(1f, 2f, 3f) };
+        var p = new Vector4(0f, 0f, 0f, 1f) * t.ToMatrix();`),
+          why: 'یک <code>Transform</code> تازه نباید چیزی را تکان دهد (ماتریس همانی). خط آخر ادامه‌ی تست انتقال است.' },
+        { file: 'app/TreeMaker.Tests/TransformTests.cs', place: 'ادامه‌ی تست قبلی، و تست بعدی', src: dd(`
+        Assert.Equal(new Vector4(1f, 2f, 3f, 1f), p);
+    }
+
+    [Fact]
+    public void ScaleHappensBeforeTranslation()
+    {
+        var t = new Transform { Scale = new(2f, 2f, 2f), Position = new(1f, 0f, 0f) };
+        var p = new Vector4(1f, 0f, 0f, 1f) * t.ToMatrix();
+        Assert.Equal(3f, p.X, 1e-5f); // 1*2 + 1. If translation came first: (1+1)*2 = 4.
+    }`),
+          why: 'این تست قلب درس است: اگر کسی ترتیب را در <code>ToMatrix</code> عوض کند، فوراً قرمز می‌شود.' },
+        { file: 'app/TreeMaker.Tests/TransformTests.cs', place: 'زیر تست قبلی', src: dd(`
+    [Fact]
+    public void Yaw90_TurnsPlusXIntoMinusZ()
+    {
+        var t = new Transform { YawDegrees = 90f };
+        var p = new Vector4(1f, 0f, 0f, 1f) * t.ToMatrix();
+        Assert.Equal(0f, p.X, 1e-5f);
+        Assert.Equal(-1f, p.Z, 1e-5f);
+    }`),
+          why: 'جهت چرخش را هم ثبت می‌کنیم: ۹۰ درجه حول Y، محور X را به <code>-Z</code> می‌برد (این عدد از اجرای واقعی آمد، نه حدس).' },
+        { file: 'app/TreeMaker.Tests/TransformTests.cs', place: 'زیر تست قبلی، و بستن کلاس', src: dd(`
+    [Fact]
+    public void ReversedOrder_GivesADifferentResult()
+    {
+        var s = Matrix4.CreateScale(2f);
+        var t = Matrix4.CreateTranslation(1f, 0f, 0f);
+        var p = new Vector4(1f, 0f, 0f, 1f);
+        Assert.NotEqual((p * s * t).X, (p * t * s).X); // 3 vs 4
+    }
+}`),
+          why: 'این تست «سندِ زنده» است: هر کس بپرسد «چرا S·R·T؟» اینجا جواب را می‌بیند.' }
+      ],
+      see: '<code>total: 10</code>، <code>succeeded: 10</code> (۵ تست دوربین + ۵ تست Transform).',
+      errors: [
+        '<code>ScaleHappensBeforeTranslation</code> می‌افتد و ۴ می‌دهد ← ترتیب در <code>ToMatrix</code> برعکس است.',
+        '<code>Default_IsIdentity</code> می‌افتد ← <code>Scale</code> را با <code>Vector3.One</code> مقدار نداده‌ای (صفر می‌شود و همه‌چیز محو می‌شود).'
+      ],
+      widgets: ['guess3b']
+    },
+    {
+      title: 'دو مثلث، دو Model', minutes: 5,
+      problem: 'حالا Transform را به صحنه وصل می‌کنیم: یک شبکه (Model همانی) و دو مثلث با Model متفاوت، که یکی هر فریم می‌چرخد.',
+      options: [
+        'برای هر مثلث یک <code>ColoredMesh</code> جدا بسازیم ← داده‌ی GPU بی‌دلیل دو برابر می‌شود.',
+        '<b>یک مش، دو Transform:</b> همان مش را دو بار با ماتریس‌های مختلف می‌کشیم. شکل (داده) جدا از جای شیء (Transform) است.'
+      ],
+      choice: 'گزینه‌ی دوم. ترتیب نهایی <code>model * view * projection</code> است؛ پس <code>viewProj</code> را یک‌بار در هر فریم حساب می‌کنیم و Model را از چپ ضرب می‌کنیم. چرخش را با <code>delta</code> (زمان بین فریم‌ها) به‌روز می‌کنیم تا سرعت به fps وابسته نباشد.',
+      code: [
+        { file: 'MainWindow.xaml.cs', place: 'فیلدها، زیر <code>_triangle</code>؛ بالای فایل <code>using OpenTK.Mathematics;</code>', src: dd(`
+    private readonly Transform _left = new() { Position = new(-1.5f, 0f, 0f) };
+    private readonly Transform _right = new() { Position = new(1.5f, 0f, 0f), Scale = new(1f, 1.6f, 1f) };`),
+          why: 'دو «جا» با داده‌ی کوچک: یکی چپ، یکی راست و کشیده در ارتفاع (Scale.Y = 1.6).' },
+        { file: 'MainWindow.xaml.cs', place: 'آخر OnRender (جایگزین سه خط آخر قبلی)', src: dd(`
+        _left.YawDegrees += 45f * (float)delta.TotalSeconds; // spin: Model changes every frame
+        var viewProj = _camera.View * _camera.Projection((float)w / h);
+
+        _shader.Use();
+        _shader.SetMatrix("uMvp", viewProj); // grid: Model = identity
+        _grid.Draw();
+        DrawTriangle(_left, viewProj);
+        DrawTriangle(_right, viewProj);
+    }`),
+          why: '۴۵ درجه در ثانیه × ثانیه‌های گذشته = زاویه‌ی این فریم. شبکه Model ندارد، پس همان <code>viewProj</code> را می‌گیرد.' },
+        { file: 'MainWindow.xaml.cs', place: 'زیر OnRender', src: dd(`
+    private void DrawTriangle(Transform model, Matrix4 viewProj)
+    {
+        _shader.SetMatrix("uMvp", model.ToMatrix() * viewProj); // Model * View * Projection
+        _triangle.Draw();
+    }`),
+          why: 'این متد کوچک تکرار را حذف می‌کند (DRY). <code>Use()</code> همان فراخوانی بالاست؛ فقط ماتریس عوض می‌شود.' }
+      ],
+      see: 'شبکه، یک مثلث چپ که آرام دور خودش می‌چرخد و یک مثلث راست که بلندتر است. دوربین هنوز با ماوس می‌چرخد.',
+      errors: [
+        'مثلث چپ دور مبدأ جهان می‌چرخد، نه دور خودش ← ترتیب را <code>Translation * Rotation</code> گذاشته‌ای؛ به <code>ToMatrix</code> برگرد.',
+        'هر دو مثلث یک‌جا هستند ← <code>model.ToMatrix()</code> را فراموش کرده‌ای و فقط <code>viewProj</code> فرستاده‌ای.',
+        'چرخش با سرعت متفاوت روی هر کامپیوتر ← به‌جای <code>delta.TotalSeconds</code> یک عدد ثابت در هر فریم اضافه کرده‌ای.',
+        '🧪 اجرای واقعی WPF را روی ویندوز من تست نکردم؛ فقط build و تست‌های ریاضی روی لینوکس.'
+      ],
+      safe: true,
+      widgets: ['diag3']
+    }
+  ],
+  exercise: {
+    title: 'تمرین: مرزهای زوم را با تست قفل کن',
+    task: 'در <code>OrbitCamera.Zoom</code> مقدار <code>Distance</code> بین ۰٫۵ و ۵۰ می‌ماند. دو تست بنویس که ثابت کنند با زوم بسیار زیاد (۱۰۰۰ تیک به هر دو جهت) از این مرزها بیرون نمی‌رود.',
+    hints: [
+      'چرخ ماوس به جلو (عدد مثبت) فاصله را کم می‌کند. پس با <code>Zoom(1000f)</code> به کدام مرز می‌رسی؟',
+      'دو متد <code>[Fact]</code> در <code>OrbitCameraTests</code>؛ مقدار مرز را با <code>Assert.Equal</code> بسنج.',
+      'برای مرز بالا از <code>Zoom(-1000f)</code> استفاده کن.'
+    ],
+    answerFile: 'app/TreeMaker.Tests/OrbitCameraTests.cs',
+    answer: dd(`
+    [Fact]
+    public void Zoom_NeverGoesBelowMinimum()
+    {
+        var cam = new OrbitCamera();
+        cam.Zoom(1000f);
+        Assert.Equal(0.5f, cam.Distance);
+    }
+
+    [Fact]
+    public void Zoom_NeverGoesAboveMaximum()
+    {
+        var cam = new OrbitCamera();
+        cam.Zoom(-1000f);
+        Assert.Equal(50f, cam.Distance);
+    }`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست. (این دو تست را من روی لینوکس اجرا کردم و سبز شدند.)'
+  },
+  quiz: [
+    { q: 'مقدار <code>(new Vector4(1,0,0,1) * Matrix4.CreateScale(2f) * Matrix4.CreateTranslation(1,0,0)).X</code> چند است؟', o: ['3', '4', '2'], a: 0, e: 'ماتریس چپ‌تر اول اعمال می‌شود: اول مقیاس (۱←۲)، بعد انتقال (۲←۳). این را با تست واقعی ثابت کردیم.' },
+    { q: 'چرا پروژه‌ی تست فقط دو فایل ریاضی را لینک کرد و به پروژه‌ی WPF ارجاع نداد؟', o: ['چون پروژه‌ی WPF فقط ویندوز است و تست باید همه‌جا اجرا شود', 'چون xUnit با ProjectReference کار نمی‌کند', 'چون کامپایل سریع‌تر می‌شود'], a: 0, e: 'هدف <code>net11.0-windows</code> به ویندوز می‌بندد. فایل‌های ریاضی خالص به WPF نیازی ندارند. وقتی فایل‌ها زیاد شدند، کتابخانه‌ی Core می‌سازیم. (⚠ پیام خطای دقیق ارجاع مستقیم را آزمایش نکردم.)' },
+    { q: 'در تست <code>View_PutsTargetStraightAheadAtDistance</code> هدف در فضای View کجاست؟', o: ['(0, 0, -Distance)', '(0, 0, +Distance)', '(0, 0, 0)'], a: 0, e: 'در فضای View دوربین در مبدأ است و به سمت <code>-Z</code> نگاه می‌کند. آموزش OpenTK هم می‌گوید برای عقب‌رفتن دوربین، صحنه را به <code>-Z</code> می‌بریم.' }
+  ],
+  summary: [
+    'Model = جای شیء در جهان. <code>Transform</code> سه عدد را به یک ماتریس تبدیل می‌کند.',
+    'در OpenTK بردار سطری است: <b>چپ‌تر اول اعمال می‌شود</b>؛ ترتیب درست <code>Scale · Rotation · Translation</code> و بعد <code>View · Projection</code>.',
+    'تست خوب یک <b>ویژگی ثابت</b> را می‌آزماید، نه کپی فرمول را. «سند زنده» بودن تست‌ها هم مهم است.',
+    'ریاضی خالص (بدون GL و WPF) روی هر سیستم‌عامل تست می‌شود. نمونه‌اش: <code>OrbitCamera</code> و <code>Transform</code>.'
+  ],
+  next: 'درس ۴: مش با ایندکس (EBO)، نرمال و نور ساده. اولین مکعب واقعی با نور.',
+  commit: 'lesson-03: Transform (model matrix) + xUnit tests for OrbitCamera and Transform',
+  tag: 'lesson-3-done',
+  verify: [['ok', '✅ API ها با منبع رسمی بررسی شد (جزئیات: پایان درس)'], ['ok', '✅ build و ۱۰ تست xUnit روی لینوکس (SDK 11.0.101) سبز شد'], ['warn', '🧪 اجرای WPF/OpenGL روی ویندوز انجام نشد']],
+  sources: [
+    ['OpenTK: Transformations (CreateTranslation، vec *= trans، ماتریس سطری، transpose=true؛ ⚠ متن «راست به چپ» با کد سطری‌اش نمی‌خواند، ما با تست حل کردیم)', 'https://opentk.net/learn/chapter1/7-transformations.html', 'ok'],
+    ['OpenTK: Coordinate Systems (model/view/projection، CreatePerspectiveFieldOfView، دستگاه راست‌دست، دوربین به سمت -Z)', 'https://opentk.net/learn/chapter1/8-coordinate-systems.html', 'ok'],
+    ['xUnit.net v3: Getting Started (پروژه‌ی Exe، dotnet run، Fact/Theory، dotnet test)', 'https://xunit.net/docs/getting-started/v3/getting-started', 'ok'],
+    ['NuGet: xunit.v3 (آخرین نسخه‌ی پایدار 4.0.4 از API رسمی NuGet)', 'https://www.nuget.org/packages/xunit.v3', 'ok'],
+    ['global.json و runner «Microsoft.Testing.Platform» (قالب رسمی xunit3 ساخت؛ صفحه‌ی مستند Microsoft Learn باز نشد، ولی اجرای واقعی کار کرد)', 'https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-platform-integration-dotnet-test', 'warn']
+  ]
+},
+{
+  id: 4, title: 'مش با ایندکس، نرمال و نور ساده', minutes: 25, safeAfter: 3,
+  hook: 'امروز اولین جسم سه‌بعدی واقعی ما می‌آید: یک مکعب سبز روی زمین که آرام می‌چرخد و روشنایی هر وجهش با جهت نور فرق می‌کند. دو ایده‌ی تازه: <b>ایندکس (EBO)</b> تا رأس‌ها بی‌دلیل تکرار نشوند و <b>نرمال</b> تا شیدر بداند هر سطح رو به کدام طرف است.',
+  hookWidget: 'lightDemo',
+  recap: 'درس ۳ را سه جمله‌ای مرور کن: ۱) <code>Transform</code> سه عدد را به ماتریس Model تبدیل می‌کند، به ترتیب Scale، Rotation، Translation. ۲) در OpenTK چپ‌تر اول اعمال می‌شود. ۳) ریاضی خالص را با xUnit تست کردیم. <details><summary>یادآوری کوتاه</summary>ماتریس نهایی هر شیء: <code>model.ToMatrix() * viewProj</code>. امروز همین Model را یک‌بار هم برای چرخاندن نرمال‌ها لازم داریم.</details>',
+  steps: [
+    {
+      title: 'MeshData و مکعب (فقط داده)', minutes: 6,
+      problem: 'یک مکعب می‌خواهیم. تا حالا شکل‌ها آرایه‌ی float بودند که مستقیم به <code>ColoredMesh</code> می‌رفتند و نمی‌شد آن‌ها را بدون GL تست کرد.',
+      options: [
+        'آرایه‌ی مکعب را مستقیم در <code>MainWindow</code> بنویسیم ← سریع، ولی پنجره دوباره همه‌کاره می‌شود.',
+        'مثل <code>MeshFactory</code> مستقیم <code>GpuMesh</code> بسازیم ← تولید شکل به GL بسته می‌شود و تست نمی‌شود.',
+        '<b>دو کار جدا:</b> یک <code>MeshData</code> (فقط داده‌ی CPU) و یک کلاس که آن را به GPU می‌برد (قدم ۳).'
+      ],
+      choice: 'گزینه‌ی سوم، یعنی اصل مسئولیت واحد (SRP): «چه رسم شود» (<code>MeshData</code> و <code>Primitives</code>) جدا از «چطور به GPU برود» (<code>IndexedMesh</code>) جدا از «کِی رسم شود» (<code>MainWindow</code>). هر رأس شش عدد دارد: موقعیت (x,y,z) و نرمال (nx,ny,nz). رنگ را بعداً با uniform می‌دهیم.',
+      code: [
+        { file: 'Rendering/MeshData.cs', place: 'فایل جدید', src: dd(`
+namespace TreeMaker.Rendering;
+
+/// <summary>CPU-side geometry: what to draw, not how. Vertices are x,y,z,nx,ny,nz (6 floats); no GL here. Added in lesson 4.</summary>
+public sealed record MeshData(float[] Vertices, uint[] Indices);`),
+          why: '<code>record</code> یعنی یک بسته‌ی داده‌ی بدون رفتار. <code>uint</code> برای ایندکس چون OpenGL با <code>UnsignedInt</code> می‌خواندش.' },
+        { file: 'Rendering/Primitives.cs', place: 'فایل جدید، بالای فایل', src: dd(`
+using OpenTK.Mathematics;
+
+namespace TreeMaker.Rendering;
+
+public static class Primitives
+{
+    // (normal, u, w) with u x w = normal, so the corners below run counter-clockwise seen from outside.
+    private static readonly (Vector3 N, Vector3 U, Vector3 W)[] Faces =
+    {
+        (Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ), (-Vector3.UnitX, Vector3.UnitZ, Vector3.UnitY),
+        (Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX), (-Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ),
+        (Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY), (-Vector3.UnitZ, Vector3.UnitY, Vector3.UnitX),
+    };`),
+          why: 'هر وجه با سه بردار تعریف می‌شود: نرمالش و دو جهت روی خودش. به‌جای نوشتن ۱۴۴ عدد با دست، چهار گوشه‌ی هر وجه را با یک حلقه می‌سازیم.' },
+        { file: 'Rendering/Primitives.cs', place: 'داخل کلاس، زیر Faces (بخش ۱)', src: dd(`
+    public static MeshData Cube(float size = 1f)
+    {
+        float h = size / 2f;
+        var v = new List<float>();
+        var i = new List<uint>();
+        foreach (var (n, u, w) in Faces)
+        {
+            uint first = (uint)(v.Count / 6);
+            foreach (var (a, b) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
+            {
+                var p = (n + a * u + b * w) * h;
+                v.AddRange(new[] { p.X, p.Y, p.Z, n.X, n.Y, n.Z });
+            }`),
+          why: 'گوشه = مرکز وجه (<code>n</code>) ± نیم‌طول در دو جهتِ وجه. هر گوشه با <b>نرمال همان وجه</b> ذخیره می‌شود.' },
+        { file: 'Rendering/Primitives.cs', place: 'ادامه‌ی Cube', src: dd(`
+            i.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+        }
+        return new MeshData(v.ToArray(), i.ToArray());
+    }
+}`),
+          why: 'چهار گوشه ← دو مثلث: <code>(0,1,2)</code> و <code>(0,2,3)</code>. اینجا برای اولین بار از <b>ایندکس</b> استفاده می‌کنیم: گوشه‌های ۰ و ۲ در هر دو مثلث دوباره «اشاره» می‌شوند، نه کپی.' }
+      ],
+      see: '<code>dotnet build</code> سبز. هنوز چیزی رسم نمی‌شود؛ <code>Primitives.Cube()</code> فقط دو آرایه می‌دهد.',
+      errors: [
+        '<code>List&lt;float&gt;</code> پیدا نشد ← <code>ImplicitUsings</code> در csproj خاموش است.',
+        'خطای deconstruction روی <code>foreach (var (n, u, w) in Faces)</code> ← عضوهای tuple نام ندارند یا تعدادشان با سه‌تایی نمی‌خواند.',
+        'نام <code>Vector3.UnitX</code> قرمز است ← <code>using OpenTK.Mathematics;</code>.'
+      ]
+    },
+    {
+      title: 'تست‌های مکعب: چرا ۲۴ رأس؟', minutes: 4,
+      problem: 'اگر نرمال یا ایندکسی غلط باشد، نتیجه فقط «یک وجه تاریک» روی صفحه است و ردیابی‌اش سخت. می‌خواهیم قبل از GPU، داده را بیازماییم.',
+      options: [
+        'فقط با چشم روی صفحه ببینیم ← دیر و مبهم.',
+        '<b>ویژگی‌های ثابت داده:</b> تعداد، ایندکس‌ها در محدوده، نرمال‌ها واحد، و جهت مثلث با نرمال ذخیره‌شده یکی باشد.'
+      ],
+      choice: 'گزینه‌ی دوم. و یک سؤال طراحی: چرا ۲۴ رأس و نه ۸؟ هر گوشه‌ی مکعب در سه وجه است و هر وجه نرمال خودش را می‌خواهد؛ یک رأس فقط <b>یک</b> نرمال دارد. پس ایندکس تکرار را کم می‌کند (۳۶ ایندکس به‌جای ۳۶ رأس کامل) ولی نمی‌تواند رأس‌هایی با نرمال متفاوت را یکی کند.',
+      code: [
+        { file: 'app/TreeMaker.Tests/TreeMaker.Tests.csproj', place: 'کنار دو Compile قبلی', src: dd(`
+    <Compile Include="..\\TreeMaker\\Rendering\\MeshData.cs" Link="Linked\\MeshData.cs" />
+    <Compile Include="..\\TreeMaker\\Rendering\\Primitives.cs" Link="Linked\\Primitives.cs" />`),
+          why: 'همان ترفند درس ۳: دو فایل خالص دیگر هم به تست‌ها لینک می‌شوند.' },
+        { file: 'app/TreeMaker.Tests/PrimitivesTests.cs', place: 'فایل جدید', src: dd(`
+using OpenTK.Mathematics;
+using TreeMaker.Rendering;
+
+namespace TreeMaker.Tests;
+
+public class PrimitivesTests
+{
+    private static readonly MeshData Cube = Primitives.Cube();
+
+    private static Vector3 Pos(uint index) => new(Cube.Vertices[index * 6], Cube.Vertices[index * 6 + 1], Cube.Vertices[index * 6 + 2]);
+    private static Vector3 Normal(uint index) => new(Cube.Vertices[index * 6 + 3], Cube.Vertices[index * 6 + 4], Cube.Vertices[index * 6 + 5]);`),
+          why: 'دو تابع کمکی که رأس شماره‌ی <code>index</code> را از آرایه‌ی تخت بیرون می‌کشند (هر رأس ۶ عدد).' },
+        { file: 'app/TreeMaker.Tests/PrimitivesTests.cs', place: 'داخل کلاس', src: dd(`
+    [Fact]
+    public void Cube_Has24Vertices_And36Indices()
+    {
+        Assert.Equal(24 * 6, Cube.Vertices.Length); // 4 per face: normals differ per face, so corners are NOT shared
+        Assert.Equal(36, Cube.Indices.Length);      // 6 faces * 2 triangles * 3
+    }`),
+          why: 'پاسخ «چرا ۲۴» را به‌صورت قابل‌اجرا ثبت می‌کند.' },
+        { file: 'app/TreeMaker.Tests/PrimitivesTests.cs', place: 'زیر تست قبلی', src: dd(`
+    [Fact]
+    public void Cube_TrianglesWindCounterClockwiseSeenFromOutside()
+    {
+        for (int t = 0; t < Cube.Indices.Length; t += 3)
+        {
+            uint a = Cube.Indices[t], b = Cube.Indices[t + 1], c = Cube.Indices[t + 2];
+            var geometric = Vector3.Cross(Pos(b) - Pos(a), Pos(c) - Pos(a));
+            Assert.True(Vector3.Dot(geometric, Normal(a)) > 0f, $"triangle {t / 3} faces inward");
+        }
+    }`),
+          why: 'حاصل‌ضرب خارجی دو ضلع، «نرمال هندسی» مثلث را می‌دهد. اگر با نرمال ذخیره‌شده هم‌جهت نباشد، ترتیب رأس‌ها یا نرمال اشتباه است. سه تست دیگر (ایندکس در محدوده، نرمال واحد، اندازه) در <code>app/</code> هستند.' }
+      ],
+      see: '<code>dotnet test --project app/TreeMaker.Tests</code> ← <code>total: 15</code>، <code>succeeded: 15</code>. این <b>نقطه‌ی توقف امن</b> است.',
+      errors: [
+        '<code>Cube_Has24Vertices</code> می‌افتد و ۸ رأس شمرده می‌شود ← رأس‌های هر وجه را بین وجه‌ها مشترک کرده‌ای.',
+        'تست جهت مثلث می‌افتد ← ترتیب گوشه‌ها یا سه‌تایی <code>(normal, u, w)</code> اشتباه است؛ باید <code>u × w = normal</code> باشد.',
+        'پیام «triangle N faces inward» ← عدد N شماره‌ی مثلث خراب است؛ از آن به وجهش برس (N ÷ 2).'
+      ],
+      safe: true,
+      widgets: ['indexCost']
+    },
+    {
+      title: 'IndexedMesh: VBO + EBO + VAO', minutes: 6,
+      problem: 'حالا <code>MeshData</code> باید به GPU برود: رأس‌ها در VBO، ایندکس‌ها در <b>EBO</b>، و VAO قالب خواندن را نگه دارد.',
+      options: [
+        'به <code>ColoredMesh</code> ایندکس اضافه کنیم ← آن کلاس چیدمان ۶ عددی «موقعیت + رنگ» دارد؛ حالا چیدمان «موقعیت + نرمال» می‌خواهیم و هر تغییرش شبکه و مثلث را می‌شکند.',
+        '<b>کلاس جدید <code>IndexedMesh</code></b> که <code>MeshData</code> می‌گیرد ← بدون دست‌زدن به کد کار می‌کند؛ کمی کد VAO تکراری است.'
+      ],
+      choice: 'گزینه‌ی دوم. تکرار VAO فعلاً قابل تحمل است (دو کلاس). اگر نوع سومی هم آمد، آن‌وقت یک پایه‌ی مشترک یا چیدمان توصیف‌شده با داده می‌سازیم. نکته‌ی کلیدی: طبق آموزش OpenTK، اتصال EBO متعلق به VAO است؛ پس <b>اول VAO را bind کن، بعد EBO</b>.',
+      code: [
+        { file: 'Rendering/IndexedMesh.cs', place: 'فایل جدید، بالای فایل', src: dd(`
+using OpenTK.Graphics.OpenGL4;
+
+namespace TreeMaker.Rendering;
+
+public sealed class IndexedMesh : IDisposable
+{
+    private const int Stride = 6 * sizeof(float);
+    private readonly int _vao, _vbo, _ebo, _indexCount;`),
+          why: '<code>Stride</code> فاصله‌ی شروع یک رأس تا رأس بعدی بر حسب بایت است: ۶ عدد float.' },
+        { file: 'Rendering/IndexedMesh.cs', place: 'داخل کلاس: سازنده (بخش ۱)', src: dd(`
+    public IndexedMesh(MeshData data)
+    {
+        _indexCount = data.Indices.Length;
+        _vao = GL.GenVertexArray();
+        _vbo = GL.GenBuffer();
+        _ebo = GL.GenBuffer();
+        GL.BindVertexArray(_vao); // bind the VAO FIRST: it owns the element-buffer binding
+        GL.BindBuffer(BufferTarget.ArrayBuffer, _vbo);
+        GL.BufferData(BufferTarget.ArrayBuffer, data.Vertices.Length * sizeof(float), data.Vertices, BufferUsageHint.StaticDraw);`),
+          why: '<code>_indexCount</code> را ذخیره می‌کنیم چون <code>DrawElements</code> «تعداد ایندکس» می‌خواهد. بعد از <code>Bind</code> ، داده را به VBO می‌دهیم، مثل درس ۲.' },
+        { file: 'Rendering/IndexedMesh.cs', place: 'ادامه‌ی سازنده (بخش ۲)', src: dd(`
+        GL.BindBuffer(BufferTarget.ElementArrayBuffer, _ebo);
+        GL.BufferData(BufferTarget.ElementArrayBuffer, data.Indices.Length * sizeof(uint), data.Indices, BufferUsageHint.StaticDraw);
+        GL.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, Stride, 0);                 // position
+        GL.VertexAttribPointer(1, 3, VertexAttribPointerType.Float, false, Stride, 3 * sizeof(float)); // normal
+        GL.EnableVertexAttribArray(0);
+        GL.EnableVertexAttribArray(1);
+    }`),
+          why: 'EBO همان الگوی VBO است (Gen، Bind، BufferData). بعد دو ویژگی: موقعیت در بایت ۰ و نرمال در بایت ۱۲.' },
+        { file: 'Rendering/IndexedMesh.cs', place: 'زیر سازنده، آخر کلاس', src: dd(`
+    public void Draw()
+    {
+        GL.BindVertexArray(_vao);
+        GL.DrawElements(PrimitiveType.Triangles, _indexCount, DrawElementsType.UnsignedInt, 0);
+    }
+
+    public void Dispose()
+    {
+        GL.DeleteBuffer(_ebo);
+        GL.DeleteBuffer(_vbo);
+        GL.DeleteVertexArray(_vao);
+    }
+}`),
+          why: '<code>DrawElements</code> به‌جای <code>DrawArrays</code>. VAO که bind شد، EBO خودش همراه آن است. <code>Dispose</code> هر سه منبع GPU را آزاد می‌کند.' }
+      ],
+      see: 'build سبز. هنوز چیزی تغییر نکرده، چون صحنه از کلاس جدید استفاده نمی‌کند.',
+      errors: [
+        'مکعب نمی‌آید و خطا هم نیست ← EBO قبل از <code>BindVertexArray</code> bind شده؛ به VAO دیگری (یا هیچ‌کدام) رفته. (طبق آموزش OpenTK)',
+        'فقط بخشی از مکعب رسم می‌شود ← در <code>DrawElements</code> تعداد رأس (۲۴) داده‌ای، نه تعداد ایندکس (۳۶).',
+        'مکعب پر از اسپایک است ← <code>Stride</code> یا offset نرمال اشتباه است (باید ۲۴ و ۱۲ بایت باشد).'
+      ],
+      widgets: ['order4', 'guess4']
+    },
+    {
+      title: 'شیدر نور: نرمال × ماتریس Model', minutes: 5,
+      problem: 'شیدر باید بداند هر پیکسل چقدر رو به نور است. نور را «از یک جهت» می‌گیریم (مثل خورشید)، و روشنایی را از زاویه‌ی نرمال و جهت نور حساب می‌کنیم.',
+      options: [
+        '<b>نور محیطی (ambient) ثابت:</b> همه‌جا یکسان؛ شکل مسطح دیده می‌شود.',
+        '<b>پخشی (diffuse):</b> <code>max(dot(نرمال, جهت‌به‌سمت‌نور), 0)</code>؛ وجه رو به نور روشن‌تر است. آموزش رسمی OpenTK همین فرمول را می‌دهد.',
+        '<b>بازتابی (specular):</b> برق‌انداختن؛ به موقعیت دوربین هم نیاز دارد. فعلاً لازم نیست.'
+      ],
+      choice: 'ambient + diffuse. یک نکته‌ی مهم: نرمال‌ها در «فضای خود شیء» هستند ولی نور در «فضای جهان»؛ پس نرمال را با Model می‌چرخانیم: <code>aNormal * mat3(uModel)</code>. برای همین <code>uModel</code> را جدا می‌فرستیم. ⚠ این فرمول فقط برای چرخش و مقیاس <b>یکنواخت</b> درست است؛ برای مقیاس غیریکنواخت آموزش OpenTK «ماتریس نرمال» (ترانهاده‌ی وارون) را پیشنهاد می‌کند، که بعداً می‌آید.',
+      code: [
+        { file: 'Rendering/Shaders.cs', place: 'داخل کلاس Shaders، زیر شیدرهای قبلی', src: dd(`
+    public const string LitVertex = """
+        #version 330 core
+        layout(location = 0) in vec3 aPos;
+        layout(location = 1) in vec3 aNormal;
+        uniform mat4 uMvp;
+        uniform mat4 uModel;
+        out vec3 vNormal;
+        void main()
+        {
+            vNormal = aNormal * mat3(uModel); // rotate the normal with the object
+            gl_Position = vec4(aPos, 1.0) * uMvp;
+        }
+        """;`),
+          why: '<code>vec * mat3</code> یعنی همان ضرب سطری OpenTK. <code>mat3(uModel)</code> بخش چرخش/مقیاس را می‌گیرد و جابه‌جایی را کنار می‌گذارد (نرمال یک «جهت» است).' },
+        { file: 'Rendering/Shaders.cs', place: 'زیر LitVertex', src: dd(`
+    public const string LitFragment = """
+        #version 330 core
+        in vec3 vNormal;
+        uniform vec3 uToLight;
+        uniform vec3 uColor;
+        out vec4 FragColor;
+        void main()
+        {
+            float diffuse = max(dot(normalize(vNormal), uToLight), 0.0);
+            FragColor = vec4(uColor * (0.25 + 0.75 * diffuse), 1.0); // 0.25 = ambient
+        }
+        """;`),
+          why: '<code>normalize</code> چون درون‌یابی بین رأس‌ها طول نرمال را کم می‌کند. <code>max(…, 0)</code> وجه‌های پشت به نور را سیاه نمی‌کند بلکه فقط ambient می‌دهد. <code>uToLight</code> جهت <b>به‌سمت</b> نور است (واحد).' },
+        { file: 'Rendering/ShaderProgram.cs', place: 'داخل کلاس، قبل از Dispose؛ و <code>using OpenTK.Mathematics;</code> دارد', src: dd(`
+    // Added in lesson 4: for light direction and color.
+    public void SetVector3(string name, Vector3 value)
+        => GL.Uniform3(GL.GetUniformLocation(_handle, name), value);`),
+          why: 'برای فرستادن جهت نور و رنگ. مثل <code>SetMatrix</code>، اول <code>Use()</code> را صدا بزن.' }
+      ],
+      see: 'build سبز. اگر شیدر غلط باشد، در قدم بعد هنگام ساخت <code>ShaderProgram</code> متن خطا را به‌صورت <code>InvalidOperationException</code> می‌بینی (درس ۱).',
+      errors: [
+        'همه‌ی وجه‌ها یک‌رنگ و بی‌نور ← <code>uToLight</code> واحد نیست یا فرستاده نشده (پیش‌فرض صفر است).',
+        'نور با چرخش مکعب نمی‌چرخد ← <code>aNormal * mat3(uModel)</code> را به <code>aNormal</code> ساده کرده‌ای. (ویجت بالای درس)',
+        'وجه‌ها سیاه‌اند ← نرمال‌ها داخل‌رو هستند یا <code>uToLight</code> برعکس است؛ علامتش را عوض کن.'
+      ],
+      widgets: ['guessNormal']
+    },
+    {
+      title: 'مکعب را به صحنه بیاور', minutes: 4,
+      problem: 'همه‌چیز آماده است. فقط باید مکعب و شیدر نور ساخته شوند و در هر فریم، بعد از مثلث‌ها، با ماتریس‌های درست رسم شوند.',
+      options: [
+        'همه‌چیز را با شیدر نور رسم کنیم ← شبکه و مثلث نرمال ندارند.',
+        '<b>دو شیدر در یک فریم:</b> شیدر رنگی برای شبکه و مثلث‌ها، شیدر نور فقط برای مکعب.'
+      ],
+      choice: 'گزینه‌ی دوم؛ هر شیء شیدری را انتخاب می‌کند که داده‌اش می‌خواهد. بعداً (درس‌های متریال) این انتخاب را به «متریال به‌عنوان داده» می‌دهیم.',
+      code: [
+        { file: 'MainWindow.xaml.cs', place: 'فیلدها، بالای <code>_left</code>', src: dd(`
+    private ShaderProgram _lit = null!;
+    private IndexedMesh _cubeMesh = null!;
+    private readonly Transform _cube = new() { Position = new(0f, 0.5f, 0f) };`),
+          why: 'مکعب به طول ۱ است؛ <code>y = 0.5</code> آن را دقیقاً روی شبکه می‌نشاند.' },
+        { file: 'MainWindow.xaml.cs', place: 'داخل CreateScene، زیر ساخت مثلث', src: dd(`
+        _lit = new ShaderProgram(Shaders.LitVertex, Shaders.LitFragment);
+        _cubeMesh = new IndexedMesh(Primitives.Cube());`),
+          why: 'مثل همیشه، ساخت منابع GL فقط داخل <code>Render</code> (با context فعال).' },
+        { file: 'MainWindow.xaml.cs', place: 'آخر OnRender + متد جدید', src: dd(`
+        DrawCube(viewProj, (float)delta.TotalSeconds);
+    }
+
+    private void DrawCube(Matrix4 viewProj, float dt)
+    {
+        _cube.YawDegrees += 20f * dt;
+        var model = _cube.ToMatrix();
+        _lit.Use();
+        _lit.SetMatrix("uMvp", model * viewProj);
+        _lit.SetMatrix("uModel", model);
+        _lit.SetVector3("uToLight", Vector3.Normalize(new(0.4f, 1f, 0.6f)));
+        _lit.SetVector3("uColor", new(0.35f, 0.75f, 0.45f));
+        _cubeMesh.Draw();
+    }`),
+          why: 'همان Model هم در <code>uMvp</code> است و هم جدا در <code>uModel</code> (برای نرمال). جهت نور بالا و کمی از جلو است.' }
+      ],
+      see: 'یک مکعب سبز که روی شبکه آرام می‌چرخد؛ وجه بالا روشن‌ترین است و وجه‌های کناری هنگام چرخش کم‌وزیاد می‌شوند. دو مثلث درس ۳ هم هستند.',
+      errors: [
+        'مکعب رنگی/تخت دیده می‌شود ← هنوز با شیدر رنگی رسم می‌شود (<code>_lit.Use()</code> را فراموش کرده‌ای).',
+        'مکعب نیست و خطایی نیست ← <code>DrawCube</code> را در <code>OnRender</code> صدا نزده‌ای، یا <code>Position</code> مکعب جایی بیرون از دید است.',
+        '🧪 اجرای واقعی OpenGL روی ویندوز انجام نشد؛ فقط build و تست‌های داده روی لینوکس.'
+      ],
+      safe: true,
+      widgets: ['diag4']
+    }
+  ],
+  exercise: {
+    title: 'تمرین: یک زمین (Plane)',
+    task: 'در <code>Primitives</code> متد <code>Plane(float size = 1f)</code> بنویس: یک مربع افقی روی <code>y = 0</code> با <b>چهار رأس</b> و <b>شش ایندکس</b>، با نرمال رو به بالا <code>(0,1,0)</code>. مثلث‌ها باید از بالا پادساعت‌گرد باشند.',
+    hints: [
+      'چهار گوشه: <code>(-h,0,-h)</code>، <code>(h,0,-h)</code>، <code>(h,0,h)</code>، <code>(-h,0,h)</code> با <code>h = size/2</code>. هر رأس شش عدد دارد.',
+      'نرمال هر چهار رأس همان <code>0, 1, 0</code> است (برخلاف مکعب، همه‌ی رأس‌ها یک نرمال دارند).',
+      'ایندکس‌ها: <code>0, 2, 1</code> و <code>0, 3, 2</code>. با حاصل‌ضرب خارجی بررسی کن که به بالا می‌روند (یا یک تست مثل تست مکعب بنویس).'
+    ],
+    answerFile: 'Rendering/Primitives.cs',
+    answer: dd(`
+    public static MeshData Plane(float size = 1f)
+    {
+        float h = size / 2f;
+        return new MeshData(
+            new float[] { -h, 0, -h, 0, 1, 0,   h, 0, -h, 0, 1, 0,   h, 0, h, 0, 1, 0,   -h, 0, h, 0, 1, 0 },
+            new uint[] { 0, 2, 1, 0, 3, 2 });
+    }`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست. (جهت مثلث‌ها را با حاصل‌ضرب خارجی روی لینوکس آزمودم: هر دو به بالا می‌روند.)'
+  },
+  quiz: [
+    { q: 'چرا مکعب ما ۲۴ رأس دارد و نه ۸؟', o: ['چون هر گوشه در سه وجه با سه نرمال متفاوت است و یک رأس فقط یک نرمال دارد', 'چون OpenGL حداقل ۲۴ رأس می‌خواهد', 'چون ایندکس‌ها فقط تا ۲۴ می‌روند'], a: 0, e: 'رأس = «همه‌ی ویژگی‌ها در یک نقطه». اگر نرمال‌ها متفاوت‌اند، رأس‌ها هم متفاوت‌اند؛ ایندکس فقط جلوی تکرار <b>یکسان‌ها</b> را می‌گیرد.' },
+    { q: 'در <code>GL.DrawElements(PrimitiveType.Triangles, count, ...)</code> چه عددی به‌جای <code>count</code> می‌گذاریم؟', o: ['تعداد ایندکس‌ها (۳۶)', 'تعداد رأس‌ها (۲۴)', 'تعداد مثلث‌ها (۱۲)'], a: 0, e: 'طبق آموزش رسمی OpenTK، تعداد عناصر رسم‌شده برابر طول آرایه‌ی ایندکس است. هر ۳ ایندکس یک مثلث.' },
+    { q: 'چرا در سازنده‌ی <code>IndexedMesh</code> اول VAO را bind می‌کنیم و بعد EBO را؟', o: ['چون اتصال EBO متعلق به VAO فعلی است', 'چون VAO سریع‌تر از EBO است', 'چون ترتیب الفبایی است'], a: 0, e: 'آموزش OpenTK: اتصال element array buffer فقط وقتی معنی دارد که یک VAO فعال باشد؛ مثل اینکه VAO صاحب آن «شکاف» باشد.' }
+  ],
+  summary: [
+    '<b>سه کار، سه کلاس:</b> <code>MeshData</code> (چه)، <code>IndexedMesh</code> (چطور به GPU)، <code>MainWindow</code> (کِی). این همان SRP است.',
+    '<b>EBO:</b> آرایه‌ی ایندکس؛ با <code>DrawElements</code> و تعدادِ ایندکس‌ها. اتصالش به VAO تعلق دارد.',
+    '<b>نرمال</b> جهت رو به بیرون سطح است. رأس دارای یک نرمال است؛ برای همین مکعب ۲۴ رأس دارد.',
+    '<b>نور پخشی:</b> <code>max(dot(n, L), 0)</code> به‌علاوه‌ی ambient. نرمال را با Model بچرخان؛ فقط برای چرخش و مقیاس یکنواخت.'
+  ],
+  next: 'درس ۵: Git برای این پروژه (commit کوچک، tag، branch). بعد از آن وارد فاز MVVM می‌شویم.',
+  commit: 'lesson-04: MeshData + IndexedMesh (EBO), normals and a simple diffuse light',
+  tag: 'lesson-4-done',
+  verify: [['ok', '✅ API ها با منبع رسمی بررسی شد (جزئیات: پایان درس)'], ['ok', '✅ build و ۱۵ تست xUnit روی لینوکس (SDK 11.0.101) سبز شد'], ['warn', '🧪 اجرای WPF/OpenGL روی ویندوز انجام نشد (شیدر نور روی GPU واقعی کامپایل نشد)']],
+  sources: [
+    ['OpenTK: Element Buffer Objects (DrawElements، EBO، «VAO صاحب اتصال EBO است»)', 'https://opentk.net/learn/chapter1/3-element-buffer-objects.html', 'ok'],
+    ['OpenTK: Basic Lighting (ambient/diffuse، max(dot)، ماتریس نرمال = ترانهاده‌ی وارون)', 'https://opentk.net/learn/chapter2/2-basic-lighting.html', 'ok'],
+    ['OpenTK: Coordinate Systems (مکعب با ۳۶ رأس؛ ما نسخه‌ی ایندکس‌دار ساختیم)', 'https://opentk.net/learn/chapter1/8-coordinate-systems.html', 'ok'],
+    ['Khronos: Vertex Specification (VAO و element array buffer؛ صفحه خطای 403 داد و باز نشد)', 'https://www.khronos.org/opengl/wiki/Vertex_Specification', 'warn'],
+    ['«جهت پیش‌فرض وجه جلو در OpenGL پادساعت‌گرد است» (از حافظه؛ ما culling را روشن نکردیم و تست فقط یکی‌بودن جهت با نرمال را می‌سنجد)', 'https://www.khronos.org/opengl/wiki/Face_Culling', 'warn']
+  ]
+}
+
+];
+
+/* ---------- roadmap (short mirror of ROADMAP.md) ---------- */
+const ROAD = [
+  ['A — پنجره، OpenGL و ریاضیات', ['۱ پنجره و اولین مثلث|1', '۲ دوربین مداری و MVP|2', '۳ ماتریس Model + تست واحد|3', '۴ مش با ایندکس، نرمال، نور|4', '۵ Git برای پروژه']],
+  ['B — MVVM و WPF', ['۶ ObservableObject', '۷ Binding + شبیه‌ساز', '۸ Command', '۹ Converter', '۱۰ ObservableProperty و field (جدید C# 14)', '۱۱ اتصال VM به صحنه']],
+  ['C — Style و تم', ['۱۲ Style و Trigger', '۱۳ ResourceDictionary', '۱۴ تم روشن/تیره']],
+  ['D — تولید تنه و شاخه', ['۱۵ تنه', '۱۶ شاخه‌ی بازگشتی', '۱۷ seed و تکرارپذیری', '۱۸ برگ', '۱۹ Strategy برای رشد']],
+  ['E — کنترل‌ها', ['۲۰ UserControl', '۲۱ CustomControl', '۲۲ DI', '۲۳ لاگ']],
+  ['F — متریال و رندر', ['۲۴ تکسچر', '۲۵ Cutout', '۲۶ حالت‌های رندر', '۲۷ متریال به‌عنوان داده']],
+  ['G — گراف نود', ['۲۸ مدل گراف', '۲۹ ارزیابی گراف', '۳۰ ویرایشگر: نمایش', '۳۱ ویرایشگر: اتصال', '۳۲ مقدار پورت (union؟ جدید C# 15)']],
+  ['H — Undo، ذخیره، بارگذاری', ['۳۳ Undo/Redo', '۳۴ ادغام تغییرات', '۳۵ JSON', '۳۶ نسخه‌ی فایل', '۳۷ async و خطا']],
+  ['I — باد', ['۳۸ فنر', '۳۹ باد']],
+  ['J — لود مدل', ['۴۰ OBJ', '۴۱ glTF']],
+  ['K — داکینگ', ['۴۲ AvalonDock', '۴۳ داکینگ خودمان ۱', '۴۴ داکینگ خودمان ۲']],
+  ['L — پرفورمنس', ['۴۵ پروفایل', '۴۶ حافظه', '۴۷ Instancing', '۴۸ دیباگ']]
+];
+
+/* ---------- progress ---------- */
+const itemsOf = L => [...L.steps.map((_, i) => `L${L.id}.s${i + 1}`), `L${L.id}.ex`, `L${L.id}.quiz`];
+function progOf(L) { const it = itemsOf(L); const d = it.filter(k => S.done[k]).length; return { d, n: it.length, pct: Math.round(100 * d / it.length) }; }
+function progAll() { let d = 0, n = 0; LESSONS.forEach(L => { const p = progOf(L); d += p.d; n += p.n; }); return Math.round(100 * d / n); }
+function refreshProgress() {
+  const g = progAll();
+  document.querySelector('#gprog i').style.width = g + '%';
+  $('gprog').setAttribute('aria-valuenow', g);
+  document.querySelectorAll('[data-lprog]').forEach(el => {
+    const L = LESSONS.find(x => x.id == el.dataset.lprog); const p = progOf(L);
+    el.querySelector('i').style.width = p.pct + '%';
+    const t = el.parentElement.querySelector('.ltxt'); if (t) t.textContent = `${p.d} از ${p.n} (${p.pct}٪)`;
+  });
+}
+function setDone(id, v) { if (v) S.done[id] = true; else delete S.done[id]; save(); refreshProgress(); }
+
+/* ---------- code block (≤15 lines is enforced by a console warning) ---------- */
+function copyText(t, btn) {
+  const ok = () => { const o = btn.textContent; btn.textContent = 'کپی شد ✓'; setTimeout(() => btn.textContent = o, 1200); };
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(ok, () => fallback()); } else fallback();
+  function fallback() { const ta = h('textarea', { style: 'position:fixed;opacity:0' }); ta.value = t; document.body.append(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { btn.textContent = 'دستی کپی کن'; } ta.remove(); }
+}
+function codeBlock(c) {
+  const n = c.src.split('\n').length;
+  if (n > 15) console.warn('Code block longer than 15 lines:', c.file, n);
+  const btn = h('button', { class: 'btn copy', type: 'button', onclick: () => copyText(c.src, btn) }, 'کپی');
+  return h('figure', { class: 'code', 'data-lines': n, style: 'margin-inline:0' },
+    h('header', null, h('span', { class: 'file' }, c.file), h('span', { class: 'place', html: c.place }), btn),
+    h('pre', null, h('code', { style: 'background:none;padding:0;font-size:inherit' }, c.src)),
+    h('figcaption', { html: '<b>چه می‌کند و چرا:</b> ' + c.why }));
+}
+function block(label, html) { return h('div', { class: 'block' }, h('h3', null, label), h('div', { html })); }
+const ul = arr => '<ul>' + arr.map(x => `<li>${x}</li>`).join('') + '</ul>';
+
+/* ---------- WebGL helpers (browser demos; column-major matrices, unlike OpenTK) ---------- */
+const V = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  norm: a => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; }
+};
+const M4 = {
+  mul(a, b) { const o = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; },
+  persp(fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; },
+  look(e, t, up) { const z = V.norm(V.sub(e, t)), x = V.norm(V.cross(up, z)), y = V.cross(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -V.dot(x, e), -V.dot(y, e), -V.dot(z, e), 1]; }
+};
+function glProgram(gl, vsSrc, fsSrc) {
+  const mk = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error((t === gl.VERTEX_SHADER ? 'VertexShader: ' : 'FragmentShader: ') + (gl.getShaderInfoLog(s) || 'compile error')); return s; };
+  const p = gl.createProgram();
+  gl.attachShader(p, mk(gl.VERTEX_SHADER, vsSrc)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+function getGL(canvas) { return canvas.getContext('webgl', { antialias: true }) || canvas.getContext('experimental-webgl'); }
+function fitCanvas(c) { const r = c.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2); const w = Math.max(2, Math.round(r.width * d)), hh = Math.max(2, Math.round(r.height * d)); if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; } }
+function noGL(box) { box.append(h('div', { class: 'fb' }, 'مرورگرت WebGL را فعال نکرده؛ این دمو کار نمی‌کند. بقیه‌ی درس بدون آن هم کامل است.')); }
+
+const VS_MVP = 'attribute vec3 aPos;attribute vec3 aColor;uniform mat4 uMvp;varying vec3 vColor;void main(){vColor=aColor;gl_Position=uMvp*vec4(aPos,1.0);}';
+const FS_COL = 'precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}';
+
+/* a scene with grid + triangle, same geometry as MeshFactory */
+function makeScene(canvas) {
+  const gl = getGL(canvas); if (!gl) return null;
+  const prog = glProgram(gl, VS_MVP, FS_COL);
+  const grid = []; const half = 5;
+  for (let i = -half; i <= half; i++) { const c = i === 0 ? .7 : .3; grid.push(-half, 0, i, c, c, c, half, 0, i, c, c, c, i, 0, -half, c, c, c, i, 0, half, c, c, c); }
+  const tri = [-.5, 0, 0, 1, .3, .3, .5, 0, 0, .3, 1, .3, 0, 1, 0, .3, .5, 1];
+  const mkbuf = a => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); return { b, n: a.length / 6 }; };
+  const G = mkbuf(grid), T = mkbuf(tri);
+  const aPos = gl.getAttribLocation(prog, 'aPos'), aCol = gl.getAttribLocation(prog, 'aColor'), uMvp = gl.getUniformLocation(prog, 'uMvp');
+  const draw = (buf, mode) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf.b); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(aCol); gl.vertexAttribPointer(aCol, 3, gl.FLOAT, false, 24, 12); gl.drawArrays(mode, 0, buf.n); };
+  return {
+    pos(p) { const t = [0, .5, 0]; return [t[0] + p.dist * Math.cos(p.pitch) * Math.sin(p.yaw), t[1] + p.dist * Math.sin(p.pitch), t[2] + p.dist * Math.cos(p.pitch) * Math.cos(p.yaw)]; },
+    draw(p) {
+      fitCanvas(canvas); gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(.06, .07, .09, 1); gl.enable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const e = this.pos(p), view = M4.look(e, [0, .5, 0], [0, 1, 0]), proj = M4.persp(p.fov * Math.PI / 180, canvas.width / canvas.height, .1, 100);
+      gl.useProgram(prog); gl.uniformMatrix4fv(uMvp, false, new Float32Array(M4.mul(proj, view)));
+      draw(G, gl.LINES); draw(T, gl.TRIANGLES);
+    }
+  };
+}
+
+/* ---------- widgets ---------- */
+const W = {};
+
+/* L1: triangle + clear color + "break the shader" */
+W.triangle = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: مثلث، رنگ پس‌زمینه و خطای شیدر'),
+    h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'این دمو در <b>مرورگر</b> (WebGL) است، نه WPF؛ ولی اصل کار یکی است: <code>ClearColor</code>، دو شیدر، سه رأس رنگی.' }));
+  const canvas = h('canvas'); const log = h('pre', { class: 'log', 'aria-live': 'polite' }, '(بدون خطا)');
+  const rgb = [.12, .13, .16]; let broken = false;
+  const sliders = ['R', 'G', 'B'].map((n, i) => { const o = h('output', null, rgb[i].toFixed(2)); const r = h('input', { type: 'range', min: 0, max: 1, step: .01, value: rgb[i], 'aria-label': 'ClearColor ' + n, oninput: () => { rgb[i] = +r.value; o.textContent = rgb[i].toFixed(2); draw(); } }); return h('div', { class: 'row' }, h('label', null, 'ClearColor ' + n), r, o); });
+  const btn = h('button', { class: 'btn', type: 'button', onclick: () => { broken = !broken; btn.textContent = broken ? '🔧 شیدر را درست کن' : '💥 شیدر را خراب کن'; draw(); } }, '💥 شیدر را خراب کن');
+  box.append(canvas, ...sliders, h('div', { class: 'row' }, btn), log);
+  let gl = null;
+  const good = 'precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}';
+  const bad = 'precision mediump float;varying vec3 vColor;void main(){gl_FragColr=vec4(vColor,1.0);}';
+  const VS = 'attribute vec3 aPos;attribute vec3 aColor;varying vec3 vColor;void main(){vColor=aColor;gl_Position=vec4(aPos,1.0);}';
+  function draw() {
+    if (!gl) return; fitCanvas(canvas); gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(rgb[0], rgb[1], rgb[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    try {
+      const p = glProgram(gl, VS, broken ? bad : good); log.textContent = '(بدون خطا)';
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-.5, -.5, 0, 1, 0, 0, .5, -.5, 0, 0, 1, 0, 0, .5, 0, 0, 0, 1]), gl.STATIC_DRAW);
+      gl.useProgram(p); const a = gl.getAttribLocation(p, 'aPos'), c = gl.getAttribLocation(p, 'aColor');
+      gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(c); gl.vertexAttribPointer(c, 3, gl.FLOAT, false, 24, 12);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    } catch (e) { log.textContent = 'InvalidOperationException ← ' + e.message + '\n(در C# همین متن را از GL.GetShaderInfoLog می‌گیری؛ قالب لاگ به درایور بستگی دارد.)'; }
+  }
+  queueMicrotask(() => { gl = getGL(canvas); if (!gl) { canvas.remove(); noGL(box); return; } draw(); });
+  const onR = () => draw(); window.addEventListener('resize', onR); cleanups.push(() => window.removeEventListener('resize', onR));
+  return box;
+};
+
+/* L2 hook: auto orbit */
+W.autoOrbit = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🎬 این چیزی است که امروز می‌سازیم (دموی مرورگر)'));
+  const canvas = h('canvas'); box.append(canvas);
+  let raf = 0, stop = false; cleanups.push(() => { stop = true; cancelAnimationFrame(raf); });
+  queueMicrotask(() => {
+    let sc; try { sc = makeScene(canvas); } catch (e) { sc = null; }
+    if (!sc) { canvas.remove(); noGL(box); return; }
+    const t0 = performance.now();
+    const loop = t => { if (stop || !canvas.isConnected) return; sc.draw({ yaw: (t - t0) / 2500, pitch: .45, dist: 4.5, fov: 50 }); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+  });
+  return box;
+};
+
+/* L2: camera sliders */
+W.camera = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🎚 دوربین مداری: با اسلایدرها بازی کن'),
+    h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'همان فرمول <code>Position</code> که نوشتی. دنبال این باش که <b>Pitch</b> را از ۹۰° رد کنی.' }));
+  const canvas = h('canvas'); const P = { yaw: 35, pitch: 23, dist: 4, fov: 50 };
+  const readout = h('pre', { class: 'log' }); const warn = h('div', { class: 'fb', style: 'display:none;border:1px solid var(--warn)' });
+  let clamp = true, sc = null;
+  const defs = [['yaw', 'Yaw (درجه)', -180, 180, 1], ['pitch', 'Pitch (درجه)', -100, 100, 1], ['dist', 'Distance', .5, 12, .1], ['fov', 'FOV (درجه)', 20, 100, 1]];
+  const outs = {}, ins = {};
+  const rows = defs.map(([k, label, mn, mx, st]) => { const o = h('output', null, P[k]); outs[k] = o; const r = h('input', { type: 'range', min: mn, max: mx, step: st, value: P[k], 'aria-label': label, oninput: () => { P[k] = +r.value; update(); } }); ins[k] = r; return h('div', { class: 'row' }, h('label', null, label), r, o); });
+  const cb = h('input', { type: 'checkbox', checked: true, onchange: () => { clamp = cb.checked; ins.pitch.min = clamp ? -86 : -100; ins.pitch.max = clamp ? 86 : 100; if (clamp) { P.pitch = Math.max(-86, Math.min(86, P.pitch)); ins.pitch.value = P.pitch; } update(); } });
+  const lab = h('label', { class: 'row' }, cb, h('span', null, 'قفل Pitch روی ±۸۶° (همان Clamp در C#)'));
+  ins.pitch.min = -86; ins.pitch.max = 86;
+  function update() {
+    for (const k in P) outs[k].textContent = P[k];
+    const d = Math.PI / 180, e = sc ? sc.pos({ yaw: P.yaw * d, pitch: P.pitch * d, dist: P.dist }) : [0, 0, 0];
+    readout.textContent = `Position = (${e.map(x => x.toFixed(2)).join(', ')})   Target = (0, 0.50, 0)\nYaw=${(P.yaw * d).toFixed(3)} rad   Pitch=${(P.pitch * d).toFixed(3)} rad`;
+    const over = Math.abs(P.pitch) > 90; warn.style.display = over ? 'block' : 'none';
+    warn.innerHTML = over ? '⚠ از ۹۰° گذشتی: دوربین از روی «قطب» رد شد و تصویر <b>وارونه</b> شد. چون بردار «بالا» (UnitY) از آن طرف دیده می‌شود. به همین دلیل در C# قفل گذاشتیم.' : '';
+    if (sc) sc.draw({ yaw: P.yaw * d, pitch: P.pitch * d, dist: P.dist, fov: P.fov });
+  }
+  box.append(canvas, ...rows, lab, readout, warn);
+  queueMicrotask(() => { try { sc = makeScene(canvas); } catch (e) { sc = null; } if (!sc) { canvas.remove(); noGL(box); return; } update(); });
+  const onR = () => update(); window.addEventListener('resize', onR); cleanups.push(() => window.removeEventListener('resize', onR));
+  return box;
+};
+
+/* generic: guess the output */
+function guessWidget(title, code, q, opts, ans, explain) {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🤔 ' + title));
+  box.append(h('pre', { class: 'log', style: 'font-size:.85rem' }, code), h('p', { html: q, style: 'margin:6px 0' }));
+  const fb = h('div', { class: 'fb', 'aria-live': 'polite' }, 'یکی را انتخاب کن (حدس‌زدن اشکال ندارد!)');
+  const btns = opts.map((t, i) => h('button', { class: 'opt', type: 'button', onclick: () => { btns.forEach(b => b.classList.remove('right', 'wrong')); btns[i].classList.add(i === ans ? 'right' : 'wrong'); fb.innerHTML = (i === ans ? '✅ درست! ' : '🙂 نه کاملاً. ') + explain; if (i !== ans) btns[ans].classList.add('right'); } }, h('span', { class: 'mono', style: 'direction:ltr;unicode-bidi:isolate' }, t)));
+  box.append(...btns, fb); return box;
+}
+W.guess1 = () => guessWidget('خروجی را حدس بزن', 'GL.ClearColor(1f, 0f, 0f, 1f);\n// no GL.Clear(...) call after this', 'بدون صدا زدن <code>GL.Clear</code>، رنگ پس‌زمینه چه می‌شود؟', ['قرمز', 'تغییری نمی‌کند (رنگ فقط ذخیره می‌شود)', 'استثنا پرتاب می‌شود'], 1, '<code>ClearColor</code> فقط یک «حالت» را تنظیم می‌کند؛ پاک‌کردن واقعی کار <code>Clear</code> است. (محتوای قبلی بافر ممکن است بماند؛ تعریف‌نشده است.)');
+W.guess2 = () => guessWidget('خروجی را حدس بزن', 'var cam = new OrbitCamera\n{ Yaw = 0, Pitch = 0, Distance = 4 }; // Target = (0, 0.5, 0)\nConsole.WriteLine(cam.Position);', 'چه چاپ می‌شود؟', ['(0, 0.5, 4)', '(4, 0.5, 0)', '(0, 4.5, 0)'], 0, 'x = cos(0)·sin(0) = 0 و y = sin(0) = 0 و z = cos(0)·cos(0) = 1. پس 4×(0,0,1) + (0,0.5,0). با تغییر Yaw دوربین به سمت X می‌رود.');
+
+/* generic: order the lines (tap to place) with rule-based checking so valid alternatives pass */
+function orderWidget(title, intro, items, rules) {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🧩 ' + title), h('p', { style: 'margin:0', html: intro }));
+  const pool = h('div', { class: 'pool' }), answer = h('div', { class: 'answer', 'aria-label': 'ترتیب تو' }), fb = h('div', { class: 'fb', 'aria-live': 'polite' }, 'خط‌ها را به ترتیبی که اجرا می‌شوند بزن.');
+  let seq = [];
+  const shuffled = [...items].map((x, i) => ({ x, i, r: Math.random() })).sort((a, b) => a.r - b.r).map(o => o.x);
+  const poolBtns = {};
+  const renderAns = () => { answer.replaceChildren(...seq.map((id, n) => h('button', { class: 'line', type: 'button', title: 'برای برداشتن بزن', onclick: () => { seq.splice(n, 1); poolBtns[id].classList.remove('used'); renderAns(); } }, `${n + 1}. ` + items.find(i => i.id === id).t))); };
+  shuffled.forEach(it => { const b = h('button', { class: 'line', type: 'button', onclick: () => { seq.push(it.id); b.classList.add('used'); renderAns(); } }, it.t); poolBtns[it.id] = b; pool.append(b); });
+  const check = h('button', { class: 'btn pri', type: 'button', onclick: () => {
+    if (seq.length < items.length) { fb.textContent = 'هنوز ' + (items.length - seq.length) + ' خط مانده.'; return; }
+    const pos = id => seq.indexOf(id); const bad = rules.filter(([a, b]) => pos(a) > pos(b));
+    fb.innerHTML = bad.length ? '🙂 تقریباً! ' + bad.map(r => r[2]).join(' ') : '✅ عالی! ترتیب معتبر است.';
+  } }, 'بررسی');
+  const reset = h('button', { class: 'btn', type: 'button', onclick: () => { seq = []; Object.values(poolBtns).forEach(b => b.classList.remove('used')); renderAns(); fb.textContent = 'از نو.'; } }, 'از نو');
+  box.append(pool, h('div', { class: 'muted', style: 'font-size:.85rem' }, 'ترتیب تو:'), answer, h('div', { class: 'row' }, check, reset), fb); return box;
+}
+W.order1 = () => orderWidget('مرتب کن: ساخت یک برنامه‌ی شیدر', 'این خط‌ها در <code>ShaderProgram</code> هستند؛ به ترتیب درست بچین (یک شیدر + لینک).', [
+  { id: 'cs', t: 'int s = GL.CreateShader(type);' }, { id: 'src', t: 'GL.ShaderSource(s, source);' }, { id: 'cmp', t: 'GL.CompileShader(s);' }, { id: 'chk', t: 'GL.GetShader(s, ShaderParameter.CompileStatus, out int ok);' },
+  { id: 'cp', t: '_handle = GL.CreateProgram();' }, { id: 'att', t: 'GL.AttachShader(_handle, s);' }, { id: 'lnk', t: 'GL.LinkProgram(_handle);' }, { id: 'lchk', t: 'GL.GetProgram(_handle, GetProgramParameterName.LinkStatus, out int ok2);' }
+], [['cs', 'src', 'اول باید شیدر ساخته شود تا سورس بگیرد.'], ['src', 'cmp', 'کامپایل بدون سورس بی‌معناست.'], ['cmp', 'chk', 'وضعیت را بعد از کامپایل بپرس.'], ['cp', 'att', 'اول برنامه را بساز، بعد شیدر را بچسبان.'], ['att', 'lnk', 'لینک بعد از attach.'], ['cmp', 'lnk', 'شیدرها باید قبل از لینک کامپایل شده باشند.'], ['lnk', 'lchk', 'وضعیت لینک بعد از لینک.']]);
+W.order2 = () => orderWidget('مرتب کن: داخل OnRender', 'این هفت خط درون <code>OnRender</code> هستند. چند ترتیب معتبر هست؛ قاعده‌ها را رعایت کن.', [
+  { id: 'cr', t: 'if (!_ready) CreateScene();' }, { id: 'vp', t: 'GL.Viewport(0, 0, w, h);' }, { id: 'cl', t: 'GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);' }, { id: 'dt', t: 'GL.Enable(EnableCap.DepthTest);' },
+  { id: 'us', t: '_shader.Use();' }, { id: 'sm', t: '_shader.SetMatrix("uMvp", ...);' }, { id: 'dr', t: '_grid.Draw();' }
+], [['cr', 'us', 'صحنه (و شیدر) باید قبل از استفاده ساخته شود.'], ['us', 'sm', '<code>Use</code> قبل از <code>SetMatrix</code>: uniform روی برنامه‌ی فعلی اثر می‌گذارد.'], ['sm', 'dr', 'ماتریس را قبل از رسم بفرست.'], ['cl', 'dr', 'اول پاک کن، بعد بکش.'], ['vp', 'dr', 'Viewport قبل از رسم.'], ['dt', 'dr', 'DepthTest قبل از رسم.'], ['cr', 'cl', 'CreateScene اول از همه.']]);
+
+/* generic: clickable class diagram */
+function diagramWidget(title, nodes) {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🗺 ' + title), h('p', { class: 'muted', style: 'margin:0', html: 'روی هر کلاس کلیک کن: می‌بینی چه کاری می‌کند، چه چیزی <b>نمی‌داند</b> و به چه کسی وصل است.' }));
+  const detail = h('div', { class: 'detail', 'aria-live': 'polite' }, 'یک کلاس را انتخاب کن.');
+  const els = {};
+  const grid = h('div', { class: 'diagram' }, nodes.map(n => { const el = h('button', { class: 'node', type: 'button', onclick: () => select(n) }, h('b', null, n.name), h('small', null, n.kind)); els[n.name] = el; return el; }));
+  function select(n) {
+    Object.values(els).forEach(e => e.classList.remove('on', 'rel')); els[n.name].classList.add('on'); n.uses.forEach(u => els[u] && els[u].classList.add('rel'));
+    detail.innerHTML = `<b class="mono" style="direction:ltr;unicode-bidi:isolate">${n.name}</b> <span class="muted">(${n.file})</span><br>${n.role}<br><b>نمی‌داند:</b> ${n.not}<br><b>استفاده می‌کند از:</b> ${n.uses.length ? n.uses.map(u => '<code>' + u + '</code>').join(' ') : 'هیچ‌کدام'}`;
+  }
+  box.append(grid, detail); return box;
+}
+W.diag1 = () => diagramWidget('نمودار کلاس‌های درس ۱', [
+  { name: 'MainWindow', kind: 'View (فعلاً همه‌کاره)', file: 'MainWindow.xaml(.cs)', role: 'پنجره را می‌سازد، کنترل را Start می‌کند و در Render تنظیمات فریم را می‌دهد.', not: 'جزئیات VAO و شیدر را نمی‌داند.', uses: ['GLWpfControl', 'TriangleRenderer'] },
+  { name: 'GLWpfControl', kind: 'کتابخانه (OpenTK)', file: 'پکیج NuGet', role: 'فریم‌بافر OpenGL را در WPF نشان می‌دهد و رویداد Render را با context فعال می‌فرستد.', not: 'نمی‌داند چه رسم می‌کنیم.', uses: [] },
+  { name: 'TriangleRenderer', kind: 'کلاس موقتی', file: 'Rendering/TriangleRenderer.cs', role: 'رأس‌ها را به GPU می‌برد و می‌کشد.', not: 'نمی‌داند پنجره WPF است (فقط GL).', uses: ['ShaderProgram'] },
+  { name: 'ShaderProgram', kind: 'کپسوله‌ساز GL', file: 'Rendering/ShaderProgram.cs', role: 'کامپایل و لینک شیدر و بررسی خطا.', not: 'نمی‌داند شیدر چه رسم می‌کند.', uses: [] }
+]);
+W.diag2 = () => diagramWidget('نمودار کلاس‌های پایان درس ۲', [
+  { name: 'MainWindow', kind: 'View', file: 'MainWindow.xaml.cs', role: 'ورودی ماوس را می‌گیرد، در هر فریم ماتریس را حساب و رسم را سفارش می‌دهد.', not: 'ریاضی دوربین و جزئیات VAO را نمی‌داند.', uses: ['OrbitCamera', 'ShaderProgram', 'ColoredMesh', 'MeshFactory', 'Shaders'] },
+  { name: 'OrbitCamera', kind: 'ریاضی خالص', file: 'Rendering/OrbitCamera.cs', role: 'از Yaw/Pitch/Distance ماتریس View و Projection می‌دهد.', not: 'هیچ چیز از GL، WPF و پنجره.', uses: [] },
+  { name: 'ColoredMesh', kind: 'منبع GPU', file: 'Rendering/ColoredMesh.cs', role: 'یک آرایه‌ی رأس را به VBO/VAO می‌برد و رسم می‌کند.', not: 'نمی‌داند شکل مثلث است یا شبکه.', uses: [] },
+  { name: 'MeshFactory', kind: 'کارخانه‌ی داده', file: 'Rendering/MeshFactory.cs', role: 'داده‌ی شکل‌ها (مثلث، شبکه) را می‌سازد.', not: 'نمی‌داند GPU چطور کار می‌کند؛ فقط ColoredMesh می‌سازد.', uses: ['ColoredMesh'] },
+  { name: 'Shaders', kind: 'ثابت‌ها', file: 'Rendering/Shaders.cs', role: 'متن GLSL را یک‌جا نگه می‌دارد.', not: 'کامپایل را نمی‌داند.', uses: [] },
+  { name: 'ShaderProgram', kind: 'کپسوله‌ساز GL', file: 'Rendering/ShaderProgram.cs', role: 'کامپایل/لینک و حالا <code>SetMatrix</code>.', not: 'محتوای شیدر را نمی‌داند.', uses: [] }
+]);
+
+
+/* ===== lesson 3 + 4 widgets (added in the lessons 3-4 run) ===== */
+
+/* L3 hook: model-matrix order. 2D top-down view, row vectors like OpenTK: the LEFT matrix is applied first. */
+W.modelOrder = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🎚 ترتیب ضرب: جابه‌جایی، چرخش، مقیاس'),
+    h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'نمای دوبعدی از بالا (ریاضی همان است، یک بعد کمتر). بردار <b>سطری</b> است مثل OpenTK: ماتریسِ <b>چپ‌تر</b> اول اعمال می‌شود. نقطه‌ی زرد «مبدأ خود شیء» است؛ سبز = ترتیب درست، قرمز = ترتیب برعکس.' }));
+  const canvas = h('canvas', { style: 'width:100%;height:230px;display:block;border-radius:8px;background:var(--code)' });
+  const P = { tx: 2, rot: 40, sc: 1.5 };
+  const out = h('pre', { class: 'log', 'aria-live': 'polite' });
+  const mul = (a, b) => a.map((r, i) => b[0].map((_, j) => r.reduce((s, _v, k) => s + a[i][k] * b[k][j], 0)));
+  const mats = () => { const t = P.rot * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+    return { S: [[P.sc, 0, 0], [0, P.sc, 0], [0, 0, 1]], R: [[c, s, 0], [-s, c, 0], [0, 0, 1]], T: [[1, 0, 0], [0, 1, 0], [P.tx, 0, 1]] }; };
+  const apply = (p, M) => [p[0] * M[0][0] + p[1] * M[1][0] + M[2][0], p[0] * M[0][1] + p[1] * M[1][1] + M[2][1]];
+  const shape = [[-.4, 0], [.4, 0], [0, 1.2]];
+  function draw() {
+    fitCanvas(canvas); const ctx = canvas.getContext('2d');
+    const w = canvas.width, hh = canvas.height, u = hh / 7, ox = w * 0.3, oy = hh * 0.8, cs = getComputedStyle(document.body);
+    const X = x => ox + x * u, Y = y => oy - y * u, col = n => cs.getPropertyValue(n).trim() || '#888';
+    const { S, R, T } = mats(), good = mul(mul(S, R), T), bad = mul(mul(T, R), S), f = n => n.toFixed(2);
+    const g = apply([0, 0], good), b = apply([0, 0], bad);
+    out.textContent = `S·R·T  → مبدأ شیء: (${f(g[0])}, ${f(g[1])})   ← دقیقاً همان Tx که دادی\nT·R·S  → مبدأ شیء: (${f(b[0])}, ${f(b[1])})   ← جابه‌جایی هم چرخید و بزرگ شد`;
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, hh); ctx.lineWidth = 1; ctx.strokeStyle = col('--line');
+    for (let i = -5; i <= 12; i++) { ctx.beginPath(); ctx.moveTo(X(i), 0); ctx.lineTo(X(i), hh); ctx.stroke(); }
+    for (let j = -1; j <= 6; j++) { ctx.beginPath(); ctx.moveTo(0, Y(j)); ctx.lineTo(w, Y(j)); ctx.stroke(); }
+    const poly = (M, color, fill) => { ctx.beginPath(); shape.forEach((p, k) => { const q = apply(p, M); k ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1])); }); ctx.closePath(); ctx.fillStyle = color; ctx.strokeStyle = color; ctx.globalAlpha = fill ? .35 : 1; if (fill) ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.stroke(); };
+    poly([[1, 0, 0], [0, 1, 0], [0, 0, 1]], col('--muted'), false);
+    poly(bad, col('--bad'), true); poly(good, col('--accent'), true);
+    const dot = (M) => { const q = apply([0, 0], M); ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), 5, 0, 7); ctx.fillStyle = '#ffd34d'; ctx.fill(); return q; };
+    dot(good); dot(bad);
+  }
+  const defs = [['tx', 'Tx (جابه‌جایی)', -2, 4, .1], ['rot', 'چرخش (درجه)', 0, 360, 1], ['sc', 'مقیاس', .5, 2.5, .1]];
+  const rows = defs.map(([k, label, mn, mx, st]) => { const o = h('output', null, P[k]); const r = h('input', { type: 'range', min: mn, max: mx, step: st, value: P[k], 'aria-label': label, oninput: () => { P[k] = +r.value; o.textContent = P[k]; draw(); } }); return h('div', { class: 'row' }, h('label', null, label), r, o); });
+  box.append(canvas, ...rows, out);
+  queueMicrotask(draw);
+  const onR = () => draw(); window.addEventListener('resize', onR); cleanups.push(() => window.removeEventListener('resize', onR));
+  return box;
+};
+
+W.guess3a = () => guessWidget('خروجی را حدس بزن', 'var v = new Vector4(1f, 0f, 0f, 1f);\nv *= Matrix4.CreateTranslation(1f, 1f, 0f);\nConsole.WriteLine($"{v.X}, {v.Y}, {v.Z}");', 'چه چاپ می‌شود؟', ['2, 1, 0', '1, 1, 0', '0, 1, 0'], 0, 'انتقال به x و y یکی اضافه می‌کند، چون <code>w = 1</code> است (نقطه). این همان مثال آموزش رسمی OpenTK است. جهت‌ها <code>w = 0</code> دارند و جابه‌جا نمی‌شوند.');
+W.guess3b = () => guessWidget('خروجی را حدس بزن', 'var p = new Vector4(1f, 0f, 0f, 1f);\nvar s = Matrix4.CreateScale(2f);\nvar t = Matrix4.CreateTranslation(1f, 0f, 0f);\nConsole.WriteLine((p * s * t).X);', 'چه چاپ می‌شود؟', ['3', '4', '2'], 0, 'بردار سطری است: اول Scale (۱→۲) و بعد Translation (۲→۳). اگر <code>p * t * s</code> بنویسی ۴ می‌شود. این را با تست واقعی اجرا کردیم (قدم ۴).');
+W.order3 = () => orderWidget('مرتب کن: رسم یک مثلث در هر فریم', 'این شش خط در <code>OnRender</code> و <code>DrawTriangle</code> هستند. چند ترتیب معتبر هست؛ قاعده‌ها را رعایت کن.', [
+  { id: 'cl', t: 'GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);' }, { id: 'sp', t: '_left.YawDegrees += 45f * (float)delta.TotalSeconds;' },
+  { id: 'vp', t: 'var viewProj = _camera.View * _camera.Projection((float)w / h);' }, { id: 'us', t: '_shader.Use();' },
+  { id: 'sm', t: '_shader.SetMatrix("uMvp", model.ToMatrix() * viewProj);' }, { id: 'dr', t: '_triangle.Draw();' }
+], [['sp', 'sm', 'اول زاویه را به‌روز کن، بعد ماتریس را بساز.'], ['vp', 'sm', '<code>viewProj</code> باید قبل از استفاده ساخته شود.'], ['us', 'sm', '<code>Use</code> قبل از <code>SetMatrix</code>.'], ['sm', 'dr', 'ماتریس قبل از رسم.'], ['cl', 'dr', 'اول پاک کن، بعد بکش.']]);
+W.diag3 = () => diagramWidget('نمودار پایان درس ۳', [
+  { name: 'MainWindow', kind: 'View', file: 'MainWindow.xaml.cs', role: 'هر فریم Transformها را می‌چرخاند و برای هر شیء <code>Model * View * Projection</code> را می‌فرستد.', not: 'فرمول ماتریس‌ها را نمی‌داند.', uses: ['Transform', 'OrbitCamera', 'ColoredMesh', 'ShaderProgram'] },
+  { name: 'Transform', kind: 'ریاضی خالص (جدید)', file: 'Rendering/Transform.cs', role: 'Position، YawDegrees و Scale را به یک Matrix4 تبدیل می‌کند.', not: 'GL، پنجره و مش را نمی‌داند.', uses: [] },
+  { name: 'OrbitCamera', kind: 'ریاضی خالص', file: 'Rendering/OrbitCamera.cs', role: 'ماتریس View و Projection.', not: 'هر چیز مربوط به GL.', uses: [] },
+  { name: 'TreeMaker.Tests', kind: 'پروژه‌ی تست (جدید)', file: 'app/TreeMaker.Tests', role: 'فقط فایل‌های ریاضی خالص را کامپایل می‌کند و رفتارشان را می‌آزماید.', not: 'WPF و OpenGL را نمی‌شناسد؛ روی هر سیستم‌عامل اجرا می‌شود.', uses: ['Transform', 'OrbitCamera'] },
+  { name: 'ColoredMesh', kind: 'منبع GPU', file: 'Rendering/ColoredMesh.cs', role: 'یک مثلث و یک شبکه؛ مثلث دوبار با Model متفاوت رسم می‌شود.', not: 'مکان خود را نمی‌داند (Transform بیرون از آن است).', uses: [] },
+  { name: 'ShaderProgram', kind: 'کپسوله‌ساز GL', file: 'Rendering/ShaderProgram.cs', role: 'uniform را می‌فرستد.', not: 'معنی ماتریس را نمی‌داند.', uses: [] }
+]);
+
+/* L4 hook: simple diffuse light on the six cube faces */
+W.lightDemo = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '💡 نور ساده: روشنایی هر وجه = ۰٫۲۵ + ۰٫۷۵ × max(dot(نرمال, جهت نور), 0)'),
+    h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'شش وجه مکعب، شش نرمال. مکعب را بچرخان و ببین کدام وجه روشن‌تر می‌شود. بعد تیک «نرمال را نچرخان» را بزن: همان باگی که با فراموش‌کردن <code>* mat3(uModel)</code> در شیدر می‌بینی.' }));
+  const S = { az: 40, el: 55, yaw: 0, bug: false };
+  const faces = [['+X', [1, 0, 0]], ['−X', [-1, 0, 0]], ['+Y (بالا)', [0, 1, 0]], ['−Y (پایین)', [0, -1, 0]], ['+Z', [0, 0, 1]], ['−Z', [0, 0, -1]]];
+  const bars = faces.map(([n]) => ({ i: h('i'), o: h('output', null, '0'), n }));
+  const list = h('div', null, bars.map(b => h('div', { class: 'row' }, h('span', { class: 'mono', style: 'min-width:6.5em;direction:ltr;unicode-bidi:isolate' }, b.n), h('div', { class: 'pbar', style: 'flex:1' }, b.i), b.o)));
+  function update() {
+    const az = S.az * Math.PI / 180, el = S.el * Math.PI / 180, th = S.yaw * Math.PI / 180;
+    const L = [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
+    faces.forEach(([_, n], k) => {
+      const r = S.bug ? n : [n[0] * Math.cos(th) + n[2] * Math.sin(th), n[1], -n[0] * Math.sin(th) + n[2] * Math.cos(th)]; // row-vector Ry, as OpenTK
+      const b = .25 + .75 * Math.max(r[0] * L[0] + r[1] * L[1] + r[2] * L[2], 0);
+      bars[k].i.style.width = Math.round(b * 100) + '%'; bars[k].o.textContent = b.toFixed(2);
+    });
+  }
+  const defs = [['az', 'جهت نور (درجه)', 0, 360, 1], ['el', 'ارتفاع نور (درجه)', 0, 90, 1], ['yaw', 'چرخش مکعب (درجه)', 0, 360, 1]];
+  const rows = defs.map(([k, label, mn, mx, st]) => { const o = h('output', null, S[k]); const r = h('input', { type: 'range', min: mn, max: mx, step: st, value: S[k], 'aria-label': label, oninput: () => { S[k] = +r.value; o.textContent = S[k]; update(); } }); return h('div', { class: 'row' }, h('label', null, label), r, o); });
+  const chk = h('input', { type: 'checkbox', onchange: () => { S.bug = chk.checked; update(); } });
+  box.append(...rows, h('label', { class: 'chk' }, chk, h('span', null, 'نرمال را نچرخان (باگ)')), list); update(); return box;
+};
+
+/* L4 step 2: what does an index buffer save, and why 24 not 8? */
+W.indexCost = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🧮 مکعب: چند رأس و چند بایت؟'), h('p', { class: 'muted', style: 'margin:0 0 6px', html: 'هر رأس ما ۶ عدد float = ۲۴ بایت است (موقعیت + نرمال). هر ایندکس <code>uint</code> = ۴ بایت.' }));
+  const modes = [
+    { n: 'بدون ایندکس (DrawArrays)', v: 36, i: 0, note: 'هر مثلث ۳ رأس کامل دارد؛ هر گوشه چند بار تکرار می‌شود. ساده، ولی پرتکرار.' },
+    { n: 'ایندکس + ۸ رأس مشترک', v: 8, i: 36, note: '⚠ کم‌حجم‌ترین، ولی برای ما غلط: هر گوشه فقط یک نرمال می‌تواند داشته باشد، پس نور لبه‌ها «نرم» و اشتباه می‌شود.' },
+    { n: 'ایندکس + ۲۴ رأس (انتخاب ما)', v: 24, i: 36, note: 'هر وجه ۴ رأس خودش را با نرمال خودش دارد؛ ایندکس‌ها فقط دو مثلثِ هر وجه را می‌سازند.' }
+  ];
+  const fb = h('div', { class: 'fb', 'aria-live': 'polite' }, 'یک گزینه را انتخاب کن.');
+  const btns = modes.map((m, k) => h('button', { class: 'opt', type: 'button', onclick: () => { btns.forEach(b => b.classList.remove('right')); btns[k].classList.add('right'); fb.innerHTML = `<b>${m.v}</b> رأس × ۲۴ + <b>${m.i}</b> ایندکس × ۴ = <b>${m.v * 24 + m.i * 4}</b> بایت.<br>${m.note}`; } }, m.n));
+  box.append(...btns, fb); return box;
+};
+W.order4 = () => orderWidget('مرتب کن: ساخت IndexedMesh', 'این هفت خط در سازنده‌ی <code>IndexedMesh</code> هستند. نکته‌ی اصلی: VAO صاحب اتصال EBO است.', [
+  { id: 'vao', t: 'GL.BindVertexArray(_vao);' }, { id: 'bv', t: 'GL.BindBuffer(BufferTarget.ArrayBuffer, _vbo);' }, { id: 'dv', t: 'GL.BufferData(BufferTarget.ArrayBuffer, ...);' },
+  { id: 'be', t: 'GL.BindBuffer(BufferTarget.ElementArrayBuffer, _ebo);' }, { id: 'de', t: 'GL.BufferData(BufferTarget.ElementArrayBuffer, ...);' },
+  { id: 'ptr', t: 'GL.VertexAttribPointer(0, 3, ...);' }, { id: 'en', t: 'GL.EnableVertexAttribArray(0);' }
+], [['vao', 'be', 'VAO باید قبل از EBO بسته شود؛ EBO به VAO فعلی وصل می‌شود.'], ['vao', 'bv', 'VAO اول از همه.'], ['bv', 'dv', 'اول bind، بعد داده.'], ['be', 'de', 'اول bind، بعد داده.'], ['bv', 'ptr', '<code>VertexAttribPointer</code> به VBO فعلی اشاره می‌کند؛ پس VBO قبل از آن bind باشد.'], ['dv', 'ptr', 'داده قبل از توضیح چیدمانش.'], ['ptr', 'en', 'اول تعریف، بعد فعال‌سازی.']]);
+W.guess4 = () => guessWidget('خروجی را حدس بزن', '// data.Vertices.Length == 144 floats (24 vertices)\n// data.Indices.Length  == 36\nGL.DrawElements(PrimitiveType.Triangles, ???, DrawElementsType.UnsignedInt, 0);', 'به‌جای ??? چه عددی باید باشد؟', ['36 (تعداد ایندکس‌ها)', '24 (تعداد رأس‌ها)', '144 (تعداد floatها)'], 0, 'آموزش رسمی OpenTK: آرگومان دوم «تعداد چیزهایی است که رسم می‌شود» و برای EBO همان طول آرایه‌ی ایندکس است. هر ۳ ایندکس یک مثلث می‌سازد.');
+W.guessNormal = () => guessWidget('خروجی را حدس بزن', '// vertex shader, mistake: the normal is NOT rotated\nvNormal = aNormal;            // forgot: * mat3(uModel)\n// the cube spins, the light stays fixed in the world', 'روی صفحه چه می‌بینی؟', ['روشنایی هر وجه ثابت می‌ماند؛ انگار نور همراه مکعب می‌چرخد', 'مکعب سیاه می‌شود', 'شیدر کامپایل نمی‌شود'], 0, 'نرمال هنوز در «فضای خود شیء» است ولی نور در «فضای جهان»؛ چرخش مکعب در dot دیده نمی‌شود. شیدر خطا نمی‌دهد؛ فقط نور اشتباه است. با ویجت بالای درس خودت امتحانش کن.');
+W.diag4 = () => diagramWidget('نمودار پایان درس ۴ (SRP: «چه» جدا از «چطور» جدا از «کِی»)', [
+  { name: 'MeshData', kind: 'داده‌ی خالص (جدید)', file: 'Rendering/MeshData.cs', role: 'آرایه‌ی رأس (موقعیت+نرمال) و آرایه‌ی ایندکس. فقط داده.', not: 'GL و GPU را نمی‌داند.', uses: [] },
+  { name: 'Primitives', kind: 'کارخانه‌ی ریاضی (جدید)', file: 'Rendering/Primitives.cs', role: '<code>Cube()</code> را به‌صورت MeshData می‌سازد؛ تست‌پذیر.', not: 'نمی‌داند داده کجا می‌رود.', uses: ['MeshData'] },
+  { name: 'IndexedMesh', kind: 'منبع GPU (جدید)', file: 'Rendering/IndexedMesh.cs', role: 'MeshData را به VBO + EBO + VAO می‌برد و با DrawElements می‌کشد.', not: 'شکل، رنگ یا نور را نمی‌داند.', uses: ['MeshData'] },
+  { name: 'ShaderProgram', kind: 'کپسوله‌ساز GL', file: 'Rendering/ShaderProgram.cs', role: 'حالا <code>SetVector3</code> هم دارد.', not: 'معنی uniformها را نمی‌داند.', uses: [] },
+  { name: 'Transform', kind: 'ریاضی خالص', file: 'Rendering/Transform.cs', role: 'جای مکعب؛ هم برای <code>uMvp</code> و هم برای <code>uModel</code>.', not: 'GL را نمی‌داند.', uses: [] },
+  { name: 'MainWindow', kind: 'View (تصمیم «کِی»)', file: 'MainWindow.xaml.cs', role: 'هر فریم تصمیم می‌گیرد چه چیزی با کدام شیدر و ماتریس رسم شود.', not: 'چیدمان VBO/EBO و فرمول نور را نمی‌داند.', uses: ['IndexedMesh', 'Primitives', 'ShaderProgram', 'Transform'] }
+]);
+
+/* quiz */
+function quizView(L) {
+  const sec = h('section', { class: 'sec', id: `L${L.id}-quiz` }, h('h2', null, '✅ کوییز ۳ سؤالی'));
+  const st = S.quiz[L.id] = S.quiz[L.id] || {};
+  L.quiz.forEach((q, qi) => {
+    const fb = h('div', { class: 'fb', 'aria-live': 'polite' });
+    const btns = q.o.map((t, i) => h('button', { class: 'opt', type: 'button', html: t, onclick: () => {
+      st[qi] = i; save(); paint(); if (L.quiz.every((_, k) => st[k] != null)) setDone(`L${L.id}.quiz`, true);
+    } }));
+    function paint() { btns.forEach((b, i) => { b.classList.remove('right', 'wrong'); if (st[qi] != null) { if (i === q.a) b.classList.add('right'); else if (i === st[qi]) b.classList.add('wrong'); } }); fb.innerHTML = st[qi] == null ? '' : (st[qi] === q.a ? '✅ ' : '🙂 مهم نیست! ') + q.e; }
+    paint(); sec.append(h('div', { class: 'block' }, h('h3', null, `سؤال ${qi + 1}`), h('div', { html: q.q }), ...btns, fb));
+  });
+  sec.append(h('button', { class: 'btn', type: 'button', onclick: () => { S.quiz[L.id] = {}; save(); setDone(`L${L.id}.quiz`, false); pendingSec = secEls.indexOf(sec); route(); } }, 'از نو'));
+  return sec;
+}
+
+/* ---------- lesson view ---------- */
+let pendingSec = null, secEls = [], curSec = 0, observer = null;
+function lessonView(L) {
+  const root = h('div');
+  secEls = [];
+  const addSec = el => { el.classList.add('sec'); secEls.push(el); root.append(el); return el; };
+  root.append(h('div', { class: 'hero' },
+    h('span', { class: 'tag' }, `درس ${L.id} از ۴۸ — ⏱ ${L.minutes} دقیقه`),
+    h('h1', null, L.title),
+    h('div', { class: 'lessonbar' }, h('div', { class: 'pbar', 'data-lprog': L.id }, h('i')), h('span', { class: 'ltxt muted' })),
+    h('div', { class: 'verify' }, (L.verify || DEFAULT_VERIFY).map(([c, t]) => h('span', { class: 'tag ' + c }, t)))));
+  addSec(h('section', { id: `L${L.id}-hook` }, h('h2', null, '⚡ ۳۰ ثانیه: امروز چه می‌سازیم؟'), h('p', { html: L.hook }), W[L.hookWidget] ? W[L.hookWidget]() : null));
+  addSec(h('section', { id: `L${L.id}-recap` }, h('h2', null, '🔁 مرور دو دقیقه‌ای'), h('p', { html: L.recap })));
+  L.steps.forEach((s, i) => {
+    const id = `L${L.id}.s${i + 1}`;
+    const chk = h('input', { type: 'checkbox', checked: !!S.done[id], onchange: e => setDone(id, e.target.checked) });
+    const sec = h('section', { id: id.replace('.', '-') },
+      h('div', { class: 'stephead' }, h('span', { class: 'badge' }, `قدم ${i + 1} از ${L.steps.length}`), h('span', { class: 'min' }, `~${s.minutes} دقیقه`)),
+      h('h2', null, s.title),
+      block('۱) مسئله', s.problem), block('۲) گزینه‌های طراحی', ul(s.options)), block('۳) دلیل انتخاب', s.choice),
+      h('div', { class: 'block' }, h('h3', null, '۴) کد'), ...s.code.map(codeBlock)),
+      h('div', { class: 'run' }, h('h4', null, '▶ اجرا کن و باید ببینی'), h('div', { html: s.see })),
+      h('div', { class: 'errs' }, h('h4', null, '⚠ خطاهای رایج'), h('div', { html: ul(s.errors) })),
+      (s.widgets || []).map(k => W[k]()),
+      h('label', { class: 'chk' }, chk, h('span', null, 'این قدم را انجام دادم ✓')));
+    if (s.safe) sec.append(h('div', { class: 'safestop' }, '☕ ', h('b', null, 'نقطه‌ی توقف امن. '), 'پروژه الان build می‌شود. اگر خسته‌ای همین‌جا بایست؛ پیشرفتت ذخیره است و «از اینجا ادامه بده» تو را برمی‌گرداند.'));
+    addSec(sec);
+  });
+  // exercise
+  const ex = L.exercise, exId = `L${L.id}.ex`;
+  addSec(h('section', { id: `L${L.id}-ex` }, h('h2', null, '🛠 ' + ex.title), h('p', { html: ex.task }),
+    ...ex.hints.map((t, i) => h('details', null, h('summary', null, `راهنما ${i + 1}`), h('div', { html: t }))),
+    h('details', null, h('summary', null, 'پاسخ (اول خودت تلاش کن 🙂)'), codeBlock({ file: ex.answerFile, place: 'پاسخ پیشنهادی', src: ex.answer, why: ex.answerNote })),
+    h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!S.done[exId], onchange: e => setDone(exId, e.target.checked) }), h('span', null, 'تمرین را امتحان کردم ✓'))));
+  addSec(quizView(L));
+  addSec(h('section', { id: `L${L.id}-sum` }, h('h2', null, '📝 خلاصه و قدم بعدی'), h('ul', { html: L.summary.map(x => `<li>${x}</li>`).join('') }),
+    h('div', { class: 'block' }, h('h3', null, 'قدم بعدی'), h('div', { html: L.next })),
+    h('div', { class: 'block' }, h('h3', null, 'Commit پیشنهادی'), codeBlock({ file: 'ترمینال', place: 'ریشه‌ی مخزن', src: `git add -A\ngit commit -m "${L.commit}"\ngit tag ${L.tag}`, why: 'قبل از commit مطمئن شو توکن یا رمزی در تغییرات نیست: <code>git diff --cached</code>.' })),
+    h('div', { class: 'block' }, h('h3', null, 'منابع این درس'), h('ul', { class: 'sources' }, L.sources.map(([t, u, st]) => h('li', null, h('span', { class: 'tag ' + st }, st === 'ok' ? '✅ بررسی شد' : '⚠ تأییدنشده'), ' ', h('a', { href: u, target: '_blank', rel: 'noopener' }, t)))))));
+  return root;
+}
+
+/* ---------- other pages ---------- */
+function homeView() {
+  const cards = LESSONS.map(L => { const p = progOf(L); return h('a', { class: 'card', href: `#/lesson/${L.id}`, style: 'text-decoration:none;color:inherit;display:block' },
+    h('span', { class: 'tag' }, `درس ${L.id} — ⏱ ${L.minutes} دقیقه`), h('h3', { style: 'margin-top:6px' }, L.title), h('p', { class: 'muted', style: 'margin:0 0 8px', html: L.hook }),
+    h('div', { class: 'pbar', 'data-lprog': L.id }, h('i')), h('small', { class: 'ltxt muted' })); });
+  return h('div', null,
+    h('div', { class: 'hero' }, h('h1', null, '🌳 درخت‌ساز'), h('p', { class: 'muted', style: 'font-size:1.1rem' }, 'با ساختن یک نرم‌افزار درخت‌ساز ساده، یاد بگیر نرم‌افزار را «اصولی» بنویسی؛ نه فقط کد بزنی که کار کند. پروژه وسیله است؛ هدف فهمیدن و فکرکردن به طراحی است.')),
+    h('div', { class: 'card' }, h('h3', null, 'این دوره برای توست اگر…'), h('ul', { html: '<li>کمی C# و WPF می‌دانی.</li><li>تمرکزت زود می‌پرد (ADHD یا هر دلیل دیگر). پس هر قدم کوچک است و جای توقف امن دارد.</li><li>می‌خواهی بفهمی «چرا این‌طور طراحی کنم»، نه فقط «چه بنویسم».</li>' })),
+    h('h2', { style: 'margin-top:24px' }, 'درس‌های موجود'), h('div', { class: 'grid2' }, cards),
+    h('div', { class: 'card', style: 'margin-top:18px' }, h('h3', null, '🧭 ابزارهای کمکی بالای صفحه'),
+      h('ul', { html: '<li><b>▶ از اینجا ادامه بده:</b> آخرین جایی که بودی را باز می‌کند.</li><li><b>🎯 تمرکز:</b> فقط یک بخش را نشان می‌دهد و دکمه‌ی «بعدی» می‌دهد.</li><li><b>🅿 پارکینگ:</b> فکر مزاحم را بنویس، پارک کن، برگرد.</li><li><b>⬇ دانلود:</b> کل مخزن را zip می‌کند.</li>' })),
+    h('div', { class: 'card', style: 'margin-top:18px' }, h('h3', null, '⚠ صادقانه'),
+      h('p', { style: 'margin:0', html: 'کد برنامه با <code>dotnet build</code> و تست‌های xUnit روی <b>لینوکس</b> (SDK 11.0.101) واقعاً اجرا شده است. ولی <b>اجرای WPF و OpenGL روی ویندوز</b> هنوز تست نشده. هر خطایی دیدی، متنش را نگه دار؛ وضعیت دقیق در <code>HANDOFF.md</code> و <code>SOURCES.md</code> است.' })));
+}
+function roadView() {
+  return h('div', null, h('div', { class: 'hero' }, h('h1', null, '🗺 نقشه‌ی راه'), h('p', { class: 'muted' }, '۴۸ درس کوچک، هرکدام ۱۵ تا ۲۵ دقیقه. نسخه‌ی کامل با مفهوم‌های جانبی در ROADMAP.md است.')),
+    ROAD.map(([t, items]) => h('div', { class: 'card', style: 'margin:10px 0' }, h('h3', null, t), h('ul', { style: 'margin:0' }, items.map(s => { const [txt, link] = s.split('|'); return h('li', null, link ? h('a', { href: `#/lesson/${link}` }, txt) : txt, link ? ' ✅' : ''); })))));
+}
+
+/* ---------- router ---------- */
+function route() {
+  cleanups.forEach(f => f()); cleanups = [];
+  if (observer) { observer.disconnect(); observer = null; }
+  const parts = (location.hash.replace(/^#\/?/, '') || 'home').split('/');
+  const app = $('app'); let view, onLesson = false, L = null;
+  if (parts[0] === 'lesson' && LESSONS.find(x => x.id == parts[1])) { L = LESSONS.find(x => x.id == parts[1]); view = lessonView(L); onLesson = true; document.title = `درس ${L.id}: ${L.title} — درخت‌ساز`; }
+  else if (parts[0] === 'roadmap') { view = roadView(); document.title = 'نقشه‌ی راه — درخت‌ساز'; }
+  else { view = homeView(); document.title = 'درخت‌ساز — دوره‌ی تعاملی'; }
+  app.replaceChildren(view);
+  document.body.classList.toggle('onlesson', onLesson);
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === parts.slice(0, parts[0] === 'lesson' ? 2 : 1).join('/')));
+  refreshProgress();
+  if (onLesson) setupLesson(L); else window.scrollTo(0, 0);
+}
+function showSec(i) {
+  curSec = Math.max(0, Math.min(secEls.length - 1, i));
+  secEls.forEach((e, k) => e.classList.toggle('cur', k === curSec));
+  $('fPos').textContent = `${curSec + 1} از ${secEls.length}`;
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 0); // let WebGL demos redraw after being un-hidden
+  $('fPrev').disabled = curSec === 0; $('fNext').disabled = curSec === secEls.length - 1;
+}
+function setupLesson(L) {
+  let start = 0;
+  if (pendingSec != null) { start = pendingSec; pendingSec = null; } else window.scrollTo(0, 0);
+  showSec(start);
+  if (!S.focus && start > 0) setTimeout(() => secEls[start].scrollIntoView({ block: 'start' }), 30);
+  if ('IntersectionObserver' in window) {
+    observer = new IntersectionObserver(es => { if (S.focus) return; es.forEach(en => { if (en.isIntersecting) { const k = secEls.indexOf(en.target); if (k >= 0) { curSec = k; S.last = { lesson: L.id, sec: k }; save(); } } }); }, { rootMargin: '-35% 0px -55% 0px' });
+    secEls.forEach(e => observer.observe(e));
+  }
+}
+function goContinue() {
+  const l = S.last && LESSONS.find(x => x.id === S.last.lesson);
+  if (!l) { location.hash = '#/lesson/1'; return; }
+  pendingSec = S.last.sec;
+  if (location.hash === `#/lesson/${l.id}`) route(); else location.hash = `#/lesson/${l.id}`;
+}
+
+/* ---------- global UI ---------- */
+function applyTheme() {
+  const t = S.theme || (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  document.documentElement.dataset.theme = t;
+}
+function applyFocus() { document.body.classList.toggle('focus', !!S.focus); $('btnFocus').setAttribute('aria-pressed', !!S.focus); }
+function renderParking() {
+  const list = $('parkList'); list.replaceChildren(...S.parking.map((t, i) => h('li', null, h('span', null, t), h('button', { type: 'button', 'aria-label': 'حذف', onclick: () => { S.parking.splice(i, 1); save(); renderParking(); } }, '✕'))));
+  $('parkCount').textContent = S.parking.length ? `(${S.parking.length})` : '';
+}
+$('btnTheme').onclick = () => { S.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); };
+$('btnFocus').onclick = () => { S.focus = !S.focus; save(); applyFocus(); if (S.focus) showSec(curSec); };
+$('btnContinue').onclick = goContinue;
+$('btnPark').onclick = () => { $('parking').classList.toggle('open'); if ($('parking').classList.contains('open')) $('parkText').focus(); };
+$('parkClose').onclick = () => $('parking').classList.remove('open');
+$('parkAdd').onclick = () => { const v = $('parkText').value.trim(); if (!v) return; S.parking.unshift(v); $('parkText').value = ''; save(); renderParking(); };
+$('parkText').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('parkAdd').click(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('parking').classList.remove('open'); });
+$('fPrev').onclick = () => { showSec(curSec - 1); S.last = { lesson: currentLessonId(), sec: curSec }; save(); window.scrollTo(0, 0); };
+$('fNext').onclick = () => { showSec(curSec + 1); S.last = { lesson: currentLessonId(), sec: curSec }; save(); window.scrollTo(0, 0); };
+function currentLessonId() { const m = location.hash.match(/lesson\/(\d+)/); return m ? +m[1] : 1; }
+window.addEventListener('hashchange', route);
+
+applyTheme(); applyFocus(); renderParking(); route();
+})();
+</script>
+</body>
+</html>
