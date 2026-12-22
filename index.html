@@ -132,6 +132,19 @@ body.focus .hero-extra{display:none}
 
 @media (max-width:640px){body{font-size:16px}.hero h1{font-size:1.5rem}.code .place{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* syntax highlighting: a calm palette in both themes (colours live in variables) */
+:root{--t-kw:#bb9af7;--t-ty:#2ac3de;--t-type:#7dcfff;--t-fn:#7aa2f7;--t-str:#9ece6a;--t-num:#ff9e64;--t-com:#6b7497;--t-attr:#e0af68;--t-tag:#f7768e;--t-pun:#8089b3;--t-op:#89ddff;--t-fld:#e0af68;--t-prop:#c0caf5;--t-pre:#bb9af7;--t-gl:#ff9e64;--t-var:#ff9e64}
+[data-theme="light"]{--t-kw:#8250df;--t-ty:#0969da;--t-type:#0550ae;--t-fn:#6639ba;--t-str:#0a7d3e;--t-num:#b35900;--t-com:#6e7781;--t-attr:#953800;--t-tag:#cf222e;--t-pun:#6a737d;--t-op:#0a69a8;--t-fld:#953800;--t-prop:#24292f;--t-pre:#8250df;--t-gl:#b35900;--t-var:#b35900}
+.code{box-shadow:var(--shadow)}
+.code pre{counter-reset:ln;padding:12px 0;font-feature-settings:"liga" 0,"calt" 0}
+.code pre .ln{display:block;min-height:1.65em;padding:0 16px 0 0;white-space:pre}
+.code pre .ln::before{counter-increment:ln;content:counter(ln);display:inline-block;width:2.6em;margin-right:1.1em;text-align:right;color:var(--muted);opacity:.45;user-select:none;-webkit-user-select:none}
+.code pre .ln:hover{background:color-mix(in srgb,var(--accent2) 9%,transparent)}
+.code .lang{direction:ltr;font-size:.7rem;letter-spacing:.04em;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--panel)}
+.t-kw{color:var(--t-kw)}.t-ty{color:var(--t-ty)}.t-type{color:var(--t-type)}.t-fn{color:var(--t-fn)}.t-str{color:var(--t-str)}.t-num{color:var(--t-num)}
+.t-com{color:var(--t-com);font-style:italic}.t-doc{font-style:italic}.t-attr{color:var(--t-attr)}.t-tag{color:var(--t-tag)}.t-pun{color:var(--t-pun)}.t-op{color:var(--t-op)}
+.t-fld{color:var(--t-fld)}.t-prop{color:var(--t-prop)}.t-pre{color:var(--t-pre)}.t-gl{color:var(--t-gl)}.t-var{color:var(--t-var)}.t-flag{color:var(--t-attr)}
+.log .ln{display:block;min-height:1.4em}
 </style>
 </head>
 <body>
@@ -161,6 +174,14 @@ body.focus .hero-extra{display:none}
       <a href="#/lesson/18" data-r="lesson/18">درس ۱۸</a>
       <a href="#/lesson/19" data-r="lesson/19">درس ۱۹</a>
       <a href="#/lesson/20" data-r="lesson/20">درس ۲۰</a>
+      <a href="#/lesson/21" data-r="lesson/21">درس ۲۱</a>
+      <a href="#/lesson/22" data-r="lesson/22">درس ۲۲</a>
+      <a href="#/lesson/23" data-r="lesson/23">درس ۲۳</a>
+      <a href="#/lesson/24" data-r="lesson/24">درس ۲۴</a>
+      <a href="#/lesson/25" data-r="lesson/25">درس ۲۵</a>
+      <a href="#/lesson/26" data-r="lesson/26">درس ۲۶</a>
+      <a href="#/lesson/27" data-r="lesson/27">درس ۲۷</a>
+      <a href="#/lesson/28" data-r="lesson/28">درس ۲۸</a>
     </nav>
     <span class="spacer"></span>
     <button class="btn pri" id="btnContinue" title="برو به آخرین جایی که بودی">▶ از اینجا ادامه بده</button>
@@ -5543,6 +5564,789 @@ public void ATemplate_FormatsNothing_WhenTheLevelIsOff()
     ['Logging providers in .NET (Debug provider): باز نشد', 'https://learn.microsoft.com/en-us/dotnet/core/extensions/logging-providers', 'warn'],
     ['High-performance logging / compile-time source generation: باز نشد', 'https://learn.microsoft.com/en-us/dotnet/core/extensions/logger-message-generator', 'warn']
   ]
+},
+{
+  id: 24, title: 'UV: به هر رأس یک «نشانی روی عکس» بده (رأس هشت‌عددی و درز استوانه)', minutes: 24, safeAfter: 3,
+  hook: 'تا حالا هر شکل یک رنگ یکنواخت داشت. برای چوب و برگ باید عکس روی شکل بچسبد؛ ولی GPU نمی‌داند «کدام نقطه‌ی عکس» مال کدام نقطه‌ی شکل است. جوابش <b>UV</b> است: دو عدد روی هر رأس. امروز فقط UV را می‌سازیم و با رنگ <i>می‌بینیم</i>؛ خودِ عکس درس ۲۵ است. اول با ماوس ببین UV چیست.',
+  hookWidget: 'uvProbe',
+  recap: 'درس ۲۳ را مرور کن: ۱) کار بدون GL (<code>TreeBuilder</code>) را از پنجره بیرون کشیدیم تا تست‌پذیر و لاگ‌پذیر شود. ۲) داده‌ی هر رأس یک آرایه‌ی <code>float</code> است و ترتیبش قرارداد است (درس ۴: <code>x,y,z,nx,ny,nz</code>). <details><summary>و از درس ۱۵ و ۱۸</summary>استوانه‌ی تنه را با حلقه‌ی رأس و ایندکس ساختیم؛ برگ‌ها کارت‌های چهاررأسی‌اند. هر دو امروز UV می‌گیرند.</details>',
+  steps: [
+    {
+      title: 'مسئله: عدد «۶» در همه‌جا. اول جای چیدمان را یکی کن', minutes: 5,
+      problem: 'می‌خواهیم دو عدد (<code>u</code> و <code>v</code>) به هر رأس اضافه کنیم؛ یعنی از ۶ <code>float</code> به ۸ <code>float</code>. ولی «۶» در <code>Primitives</code>، <code>Leaves</code>، <code>IndexedMesh</code> و چند تست پخش است (<code>grep -rn "\\b6\\b"</code> را بزن). اگر یکی را فراموش کنیم، خطای کامپایل نمی‌بینیم؛ فقط مش خراب می‌شود.',
+      options: [
+        '<b>همه‌ی ۶ها را دستی به ۸ عوض کنیم:</b> سریع؛ ولی ۶ در <code>6 faces</code> و ایندکس‌های هر کارت (شش ایندکس) معنای دیگری دارد و با جست‌وجو قاطی می‌شود.',
+        '<b>اول یک ثابت با نام بسازیم، با همان مقدار ۶، و فقط «۶ی چیدمان» را به آن وصل کنیم؛ بعد مقدار را عوض کنیم:</b> تست‌ها بین دو قدم سبزند، پس هر خطا از همان قدم دوم است.',
+        '<b>اندازه را از طول آرایه حدس بزنیم:</b> نمی‌شود؛ طول آرایه «تعداد رأس × اندازه‌ی رأس» است و ما همان اندازه را نداریم.'
+      ],
+      choice: 'گزینه‌ی دوم. اسمش «اول تغییر را آسان کن، بعد تغییر را بده» است (<i>refactor</i> جدا از <i>رفتار</i>). ثابت را در <code>MeshData</code> می‌گذاریم، چون خودِ مش مالک چیدمان خودش است. هر جا <code>v.Count / 6</code> بود، <code>v.Count / MeshData.FloatsPerVertex</code> می‌شود. توجه: <code>cards * 6</code> در تست برگ (شش ایندکس برای هر کارت) <b>ربطی ندارد</b> و دست نمی‌خورد.',
+      code: [
+        { file: 'Primitives.cs', place: 'داخل <code>Cube</code> و <code>AddCap</code> (هر جا <code>v.Count / 6</code> بود)', src: dd(`
+uint first = (uint)(v.Count / MeshData.FloatsPerVertex);`),
+          why: 'اول‌رأسِ وجه تازه = «چند رأس تا حالا داریم». قبلاً <code>/ 6</code> بود. پرانتز مهم است: بدون آن <code>uint / int</code> می‌شود <code>long</code> و کامپایل نمی‌شود (در همین اجرا دیدم).' },
+        { file: 'CylinderTests.cs', place: 'بالای کلاس تست؛ همین‌طور در <code>PrimitivesTests</code> و <code>LeavesTests</code>', src: dd(`
+private const int F = MeshData.FloatsPerVertex;
+private static Vector3 Pos(MeshData m, uint i) => new(m.Vertices[i * F], m.Vertices[i * F + 1], m.Vertices[i * F + 2]);`),
+          why: 'تست‌ها هم باید از یک ثابت بخوانند؛ وگرنه با عوض‌شدن چیدمان بی‌صدا غلط می‌شوند. نام کوتاه <code>F</code> فقط داخل تست است تا خطوط خوانا بمانند.' }
+      ],
+      see: 'ثابت <code>FloatsPerVertex = 6</code> (فعلاً) را در <code>MeshData</code> بگذار و بقیه را وصل کن. <code>dotnet test</code> ← همان ۱۰۸ تست سبز. هیچ رفتاری عوض نشده؛ فقط عدد اسم گرفته. (در پایان درس همین ثابت ۸ است.)',
+      errors: [
+        '<code>Cannot implicitly convert type «long» to «uint»</code> ← پرانتز دور <code>v.Count / MeshData.FloatsPerVertex</code> را جا انداخته‌ای.',
+        '<code>cards * 6</code> را هم عوض کرده‌ای و تست برگ می‌افتد ← آن ۶ تعداد <i>ایندکس</i> است، نه تعداد <i>float</i>.'
+      ],
+      widgets: []
+    },
+    {
+      title: 'رأس هشت‌عددی: UV روی مکعب و برگ', minutes: 6,
+      problem: 'مقدار UV هر رأس چه باشد؟ UV یعنی «این رأس روی عکس کجاست». عکس هر اندازه‌ای که باشد، مختصاتش را از ۰ تا ۱ می‌گیریم: گوشه‌ی پایین‌چپ (۰،۰)، بالا‌راست (۱،۱).',
+      options: [
+        '<b>UV به پیکسل:</b> مثلاً (۱۲۸، ۴۰). با عوض‌شدن اندازه‌ی عکس همه‌ی مش‌ها باید عوض شوند.',
+        '<b>UV نرمال‌شده ۰ تا ۱ روی هر رأس:</b> مستقل از اندازه‌ی عکس؛ GPU بین سه رأس هر مثلث درون‌یابی می‌کند.',
+        '<b>UV را در شیدر از موقعیت حساب کنیم:</b> برای یک سطح تخت جواب می‌دهد، ولی استوانه و برگ هر کدام فرمول جدا می‌خواهند.'
+      ],
+      choice: 'گزینه‌ی دوم: UV <b>داده‌ی رأس</b> است و GPU آن را مثل رنگ بین رأس‌ها درون‌یابی می‌کند. برای مکعب و برگ هر وجه «همه‌ی عکس» را می‌گیرد: گوشه‌ی <code>(a, b)</code> با <code>a, b ∈ {-1, 1}</code> به <code>((a+1)/2, (b+1)/2)</code> می‌رود. در OpenGL ردیف اولِ داده‌ی عکس همان <code>v = 0</code> است؛ پس اگر فایل عکس بارگذاری کنی باید حواست به وارونگی باشد (ما عکس را با کد می‌سازیم، درس ۲۵).',
+      code: [
+        { file: 'MeshData.cs', place: 'جایگزین رکورد قدیمی', src: dd(`
+public sealed record MeshData(float[] Vertices, uint[] Indices)
+{
+    public const int FloatsPerVertex = 8; // the one place that knows the layout
+    public int VertexCount => Vertices.Length / FloatsPerVertex;
+}`),
+          why: 'حالا ۸ است: <code>x,y,z, nx,ny,nz, u,v</code>. <code>VertexCount</code> تعداد رأس را می‌دهد تا کسی دوباره تقسیم ننویسد.' },
+        { file: 'Primitives.cs', place: 'جایگزین <code>Add</code>', src: dd(`
+private static void Add(List<float> v, Vector3 p, Vector3 n, Vector2 uv) => v.AddRange(new[] { p.X, p.Y, p.Z, n.X, n.Y, n.Z, uv.X, uv.Y });`),
+          why: 'یک راه برای نوشتن رأس. پارامتر تازه <code>uv</code> دارد، پس هر جای قدیمی که ۳ آرگومان می‌داد، کامپایلر نشانمان می‌دهد.' },
+        { file: 'Primitives.cs', place: 'داخل حلقه‌ی گوشه‌های <code>Cube</code>', src: dd(`
+var p = (n + a * u + b * w) * h;
+Add(v, p, n, new Vector2((a + 1) / 2f, (b + 1) / 2f)); // corner -1..1 becomes texture 0..1: every face shows the whole picture`),
+          why: 'هر وجه همه‌ی عکس را می‌گیرد. اگر <code>/ 2f</code> را <code>/ 4f</code> کنی، وجه فقط بخشی از عکس را نشان می‌دهد (آزمون جهش: تست افتاد).' },
+        { file: 'Leaves.cs', place: 'داخل <code>AddCard</code>', src: dd(`
+v.AddRange(new[] { p.X, p.Y, p.Z, n.X, n.Y, n.Z, (a + 1) / 2f, (b + 1) / 2f }); // each card shows the whole picture`),
+          why: 'کارت برگ هم همین‌طور: درس ۲۶ شکل برگ را «از داخل عکس» می‌بُرد، نه از هندسه.' }
+      ],
+      see: 'build قرمز می‌شود تا استوانه را هم درست کنی (قدم بعد): <code>Add</code> در <code>AddSide</code> و <code>AddCap</code> هنوز ۳ آرگومان می‌دهد. این قرمزی عمدی است: کامپایلر همه‌ی جاهای فراموش‌شده را نشان می‌دهد.',
+      errors: [
+        'تست قدیمی <code>Cube_Has24Vertices_And36Indices</code> می‌افتد ← عدد <code>24 * 6</code> را به <code>24 * F</code> عوض نکرده‌ای.',
+        'تست طلایی برگ می‌افتد (<code>m.Vertices[^1]</code>) ← آخرین عدد آرایه حالا <code>v</code> است، نه نرمال Z. نرمال Z حالا <code>[^3]</code> است.'
+      ],
+      widgets: ['guess24a']
+    },
+    {
+      title: 'استوانه: درز (seam) و کلاه‌ها', minutes: 7,
+      problem: 'دور تنه، <code>u</code> باید از ۰ تا ۱ برود. ولی حلقه‌ی آخر، قبلاً به حلقه‌ی اول <i>برمی‌گشت</i> (<code>% segments</code>). روی آن حلقه UV چه باشد؟ حلقه‌ی اول u=۰ دارد؛ پس آخرین قطعه از u≈۰٫۹ به ۰ می‌رود، یعنی کل عکس را در یک قطعه‌ی باریک و وارونه می‌کشد.',
+      options: [
+        '<b>همان حلقه‌ی اول با u=۰:</b> رأس کم نمی‌شود؛ ولی یک نوار وارونه‌ی عکس روی تنه می‌افتد (بدترین ظاهر).',
+        '<b>یک حلقه‌ی اضافه، هم‌مکان با حلقه‌ی اول، ولی با u=۱ (درز):</b> دو رأس بیشتر؛ ولی اتصال عکس به خودش درست است.',
+        '<b>شیدر <code>fract(u)</code> بگیرد:</b> درز را درست نمی‌کند؛ مقدار درون‌یابی‌شده پیش از آن اشتباه است.'
+      ],
+      choice: 'گزینه‌ی دوم. یک موقعیت می‌تواند دو UV داشته باشد؛ برای همین هر رأس «بسته‌ی کامل» (موقعیت+نرمال+UV) است و رأس فقط وقتی قابل‌اشتراک است که هر سه یکی باشند (همان دلیل ۲۴ رأس مکعب، درس ۴). تعداد رأس استوانه از <code>4s+2</code> به <code>4s+4</code> می‌رسد. <b>کلاه‌ها:</b> UV کلاه، دایره‌ی محاطی عکس است: مرکز (۰٫۵،۰٫۵) و لبه <code>0.5 + 0.5·cos/sin</code>.',
+      code: [
+        { file: 'Primitives.cs', place: 'داخل <code>AddSide</code> (حلقه‌ی جدید)', src: dd(`
+for (int k = 0; k <= segments; k++) // <= : one extra ring, the seam: same place as ring 0, but u = 1 instead of 0
+{
+    float a = MathHelper.TwoPi * k / segments;
+    var n = new Vector3(MathF.Cos(a), 0f, MathF.Sin(a)); // outward and horizontal
+    float u = (float)k / segments;                       // 0 at the start of the wrap, 1 at the end
+    Add(v, n * radius, n, new Vector2(u, 0f));                               // vertex 2k: bottom ring
+    Add(v, n * radius + new Vector3(0f, height, 0f), n, new Vector2(u, 1f)); // vertex 2k+1: top ring
+    if (k == segments) continue; // the seam ring closes the last quad; it starts none
+    uint b0 = (uint)(2 * k), b1 = b0 + 2;
+    i.AddRange(new[] { b0, b1 + 1, b1, b0, b0 + 1, b1 + 1 });
+}`),
+          why: '<code>&lt;=</code> یک حلقه‌ی اضافه می‌سازد. چون <code>% segments</code> دیگر لازم نیست، <code>b1 = b0 + 2</code> ساده شد. حلقه‌ی درز قطعه‌ی خودش را شروع نمی‌کند (<code>continue</code>).' },
+        { file: 'Primitives.cs', place: 'داخل <code>AddCap</code> (دو خط؛ خط دوم ادامه‌ی فراخوانی <code>Add</code> برای لبه است)', src: dd(`
+Add(v, new Vector3(0f, y, 0f), new Vector3(0f, ny, 0f), new Vector2(0.5f, 0.5f)); // the middle of the picture
+new Vector2(0.5f + 0.5f * MathF.Cos(a), 0.5f + 0.5f * MathF.Sin(a))); // the picture's inscribed circle`),
+          why: 'مرکز کلاه وسط عکس، لبه روی دایره‌ی محاطی.' },
+        { file: 'UvTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/UvTests.cs (داخل تست درز)', src: dd(`
+const int s = 12;
+var m = Primitives.Cylinder(s, 0.3f, 2f);
+int seam = 2 * s;                              // the extra ring: vertices 2s (bottom) and 2s + 1 (top)
+Assert.Equal(X(m, 0), X(m, seam), 1e-5f);      // same place in space...
+Assert.Equal(Z(m, 0), Z(m, seam), 1e-5f);
+Assert.Equal(0f, Uv(m, 0).U);                  // ...but a different place in the picture
+Assert.Equal(1f, Uv(m, seam).U);`),
+          why: 'درز را به‌صورت قرارداد می‌سنجد: همان جا در فضا، دو جای مختلف روی عکس. (بدنه‌ی <code>[Fact]</code> و تابع‌های کمکی <code>X</code>، <code>Z</code>، <code>Uv</code> در فایل <code>/app</code> است.)' }
+      ],
+      see: 'build سبز و <b>۱۱۳ تست سبز</b> (۱۰۸ + ۵). تست‌های <code>CylinderTests</code> حالا <code>(4 * s + 4) * F</code> رأس انتظار دارند. <b>آزمون جهش:</b> <code>(float)k / segments</code> را به <code>(float)(k % segments) / segments</code> بردم (درز گم شد) ← دو تست افتاد.',
+      errors: [
+        'تنه یک نوار وارونه‌ی عکس دارد (بعد از درس ۲۵ دیده می‌شود) ← حلقه‌ی درز را نساخته‌ای یا <code>u</code> آن ۰ مانده است.',
+        'ایندکس بیرون از آرایه ← <code>b1</code> هنوز با <code>% segments</code> حساب می‌شود، ولی حلقه‌ی درز اضافه شده است.'
+      ],
+      widgets: ['seamSim'],
+      safe: true
+    },
+    {
+      title: 'به GPU برسان: stride، attribute شماره‌ی ۲ و «دیدن» UV', minutes: 6,
+      problem: 'داده‌ی هشت‌عددی روی CPU آماده است. GPU فقط یک آرایه‌ی بایت می‌بیند و باید بداند هر رأس چند بایت است (<i>stride</i>) و هر ویژگی از کجای رأس شروع می‌شود (<i>offset</i>). و چطور بفهمیم UV درست است، وقتی هنوز عکسی نداریم؟',
+      options: [
+        '<b>عدد ثابت ۸ در <code>IndexedMesh</code>:</b> دوباره همان تله‌ی «عدد پخش‌شده».',
+        '<b>stride از <code>MeshData.FloatsPerVertex</code>:</b> یک منبع حقیقت.',
+        '<b>برای دیدن UV: خروجی موقتی که u را قرمز و v را سبز کند.</b> بدون عکس، همین بهترین آینه است؛ اگر گوشه‌ی (۱،۱) زرد نبود، UV اشتباه است.'
+      ],
+      choice: 'دوم و سوم با هم. بعداً (درس ۲۷) این سوئیچ موقت به یک <code>enum</code> بزرگ‌تر تبدیل می‌شود؛ فعلاً یک <code>CheckBox</code> «Show UV» به <code>ViewModel</code> اضافه می‌کنیم تا همین‌حالا ببینی.',
+      code: [
+        { file: 'IndexedMesh.cs', place: 'ثابت بالای کلاس و داخل سازنده', src: dd(`
+private const int Stride = MeshData.FloatsPerVertex * sizeof(float);
+GL.VertexAttribPointer(2, 2, VertexAttribPointerType.Float, false, Stride, 6 * sizeof(float)); // uv
+GL.EnableVertexAttribArray(2);`),
+          why: 'attribute شماره‌ی ۲: دو <code>float</code> که بعد از ۶ <code>float</code> قبلی شروع می‌شود. اگر <code>EnableVertexAttribArray(2)</code> را فراموش کنی، شیدر همیشه مقدار پیش‌فرض (۰،۰) را می‌بیند.' },
+        { file: 'Shaders.cs', place: 'شیدر رأس: ورودی و خروجی تازه', src: dd(`
+layout(location = 2) in vec2 aUv;
+out vec2 vUv;
+vUv = aUv; // the GPU interpolates it across each triangle`),
+          why: 'شیدر رأس UV را عبور می‌دهد؛ <code>vUv</code> بین سه رأس هر مثلث درون‌یابی و به شیدر فراگمنت داده می‌شود.' },
+        { file: 'Shaders.cs', place: 'شیدر فراگمنت (آن زمان)', src: dd(`
+uniform int uShowUv; // 1: paint u as red and v as green, to SEE the coordinates
+vec3 baseColor = uShowUv == 1 ? vec3(vUv, 0.0) : uColor;`),
+          why: 'اگر u قرمز و v سبز باشد: پایین‌چپ سیاه، راست قرمز، بالا سبز، بالا‌راست زرد. این آینه‌ی ما بدون عکس است. وقتی کلید خاموش است، همان <code>uColor</code> قبلی.' },
+        { file: 'SceneViewModel.cs', place: 'کنار <code>ShowGrid</code> (درس ۲۷ جایش را <code>RenderMode</code> می‌گیرد)', src: dd(`
+[ObservableProperty]
+public partial bool ShowUv { get; set; } // paint the UV coordinates as colour (lesson 24); read every frame`),
+          why: 'مثل <code>ShowGrid</code>: View هر فریم می‌خواند؛ رویداد لازم نیست. یک <code>CheckBox</code> در <code>MainWindow.xaml</code> و یک <code>SetInt("uShowUv", …)</code> در <code>DrawLit</code> آن را وصل می‌کنند.' }
+      ],
+      see: 'build سبز، ۱۱۳ تست سبز. روی ویندوز: «Show UV» را روشن کن؛ مکعب باید در هر وجه از سیاه تا زرد برود، و استوانه‌ی تنه یک شیب قرمز دور خودش و سبز از پایین به بالا. (🧪 دیده نشد؛ روی لینوکس OpenGL/WPF اجرا نمی‌شود ⚠.)',
+      errors: [
+        'همه‌چیز سیاه است ← <code>EnableVertexAttribArray(2)</code> یا <code>location = 2</code> را ننوشته‌ای.',
+        'شکل‌ها شکسته و پراکنده‌اند ← <code>Stride</code> هنوز ۶ است (یا <code>FloatsPerVertex</code> را جا انداخته‌ای).',
+        'استوانه یک خط تیز دارد ← حلقه‌ی درز (قدم ۳) نیست.'
+      ],
+      widgets: [],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: یک تست برای همه‌ی مش‌ها: هیچ ایندکسی بیرون از آرایه نیست',
+    task: 'در <code>UvTests.cs</code> تستی بنویس که برای مکعب، استوانه و کارت‌های برگ ثابت کند هر ایندکس <b>کوچک‌تر از <code>VertexCount</code></b> است و تعداد ایندکس‌ها بر ۳ بخش‌پذیر است.',
+    hints: [
+      'یک متد کمکی <code>AllMeshes()</code> در همین فایل هست که سه مش را برمی‌گرداند.',
+      '<code>Assert.All(m.Indices, ...)</code> را روی هر مش صدا بزن.',
+      'مقایسه با <code>m.VertexCount</code> است، نه <code>m.Vertices.Length</code>.'
+    ],
+    answerFile: 'UvTests.cs',
+    answer: dd(`
+[Fact]
+public void EveryIndex_PointsInsideTheVertexArray()
+{
+    foreach (var m in AllMeshes())
+    {
+        Assert.Equal(0, m.Indices.Length % 3); // whole triangles only
+        Assert.All(m.Indices, i => Assert.True(i < m.VertexCount));
+    }
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.'
+  },
+  quiz: [
+    { q: 'چرا استوانه یک حلقه‌ی اضافه (درز) با موقعیتِ یکسان ولی <code>u = 1</code> می‌گیرد؟', o: ['چون یک رأس فقط یک UV دارد و حلقه‌ی آخر باید به u=۱ برسد، نه ۰', 'برای اینکه GPU سریع‌تر شود', 'چون <code>% segments</code> در C# کار نمی‌کند'], a: 0, e: 'رأس = موقعیت + نرمال + UV. یک مکان با دو UV یعنی دو رأس. بدون آن، آخرین قطعه کل عکس را وارونه فشرده می‌کند.' },
+    { q: 'UV رأس <code>(0.5, 0.5)</code> روی عکس ۶۴×۶۴ کجاست؟', o: ['وسط عکس (حدود پیکسل ۳۲،۳۲)', 'پیکسل (۰٫۵،۰٫۵)', 'گوشه‌ی بالا‌راست'], a: 0, e: 'UV نرمال‌شده است: ۰ تا ۱ مستقل از اندازه‌ی عکس. پیکسل = UV × اندازه.' },
+    { q: 'چرا <code>FloatsPerVertex</code> را اول با مقدار ۶ ساختیم؟', o: ['تا تست‌ها بین «نام‌دادن» و «تغییر چیدمان» سبز بمانند و هر خطا از یک قدم باشد', 'چون ۸ مجاز نبود', 'چون OpenGL فقط ۶ را می‌پذیرد'], a: 0, e: 'refactor و تغییر رفتار را جدا نگه دار؛ هر قدم کوچک و قابل‌بازگشت می‌ماند.' }
+  ],
+  summary: [
+    '<b>UV = نشانی رأس روی عکس، ۰ تا ۱</b>؛ GPU آن را بین رأس‌ها درون‌یابی می‌کند.',
+    '<b>رأس یک بسته است</b> (موقعیت + نرمال + UV). همان موقعیت با دو UV یعنی دو رأس: درز استوانه.',
+    '<b>چیدمان یک منبع حقیقت دارد:</b> <code>MeshData.FloatsPerVertex</code>؛ stride و تست‌ها از آن می‌خوانند.',
+    '<b>اگر عکس نداری، UV را به رنگ تبدیل کن</b> تا ببینی. این سوئیچ موقت، در درس ۲۷ حالت رندر می‌شود.'
+  ],
+  next: 'درس ۲۵: عکس واقعی. یک <code>TextureData</code> بدون GL در Core می‌سازیم (پوست درخت با seed)، آن را با <code>glTexImage2D</code> به GPU می‌بریم، و wrap، filter و mipmap را با دمو می‌فهمیم.',
+  commit: 'lesson-24: UV on every vertex (8-float layout), cylinder seam ring, FloatsPerVertex, Show UV switch, 113 tests',
+  tag: 'lesson-24-done',
+  verify: [['ok', '✅ build ۰ خطا/۰ هشدار؛ ۱۱۳ تست سبز؛ دو آزمون جهش روی UV (درز، نیم‌شدن UV مکعب) گرفته شد'], ['ok', '✅ «glTexParameter» و «glTexImage2D» از docs.gl خوانده شد'], ['warn', '⚠ <code>glVertexAttribPointer</code> در این اجرا باز نشد (از درس ۴ و کد قبلی)؛ اجرای WPF/OpenGL روی ویندوز دیده نشد']],
+  sources: [
+    ['glTexParameter — OpenGL 4 Reference (docs.gl)', 'https://docs.gl/gl4/glTexParameter', 'ok'],
+    ['glTexImage2D — OpenGL 4 Reference (docs.gl)', 'https://docs.gl/gl4/glTexImage2D', 'ok'],
+    ['glVertexAttribPointer (stride و offset): در این اجرا باز نشد', 'https://docs.gl/gl4/glVertexAttribPointer', 'warn'],
+    ['OpenGL Wiki: Texture (صفحه در این اجرا با محافظ ربات بسته بود)', 'https://www.khronos.org/opengl/wiki/Texture', 'warn']
+  ]
+},
+{
+  id: 25, title: 'تکسچر: عکسِ ساخته‌شده با کد، بارگذاری روی GPU، wrap، filter و mipmap', minutes: 25, safeAfter: 1,
+  hook: 'با UV درس ۲۴ می‌دانیم «کجای عکس». امروز خودِ عکس را می‌سازیم و روی تنه می‌چسبانیم: پوست درخت. عکس را <b>با کد</b> می‌سازیم (بدون فایل)، چون هم روی هر دستگاهی یکی درمی‌آید هم روی لینوکس تست‌پذیر است. سه تصمیم هم باید بگیری: وقتی UV از ۱ بیشتر شد چه شود (wrap)؟ وقتی عکس بزرگ‌نمایی یا کوچک‌نمایی شد چه شود (filter)؟ دمو را بازی کن.',
+  hookWidget: 'texSim',
+  recap: 'درس ۲۴ را مرور کن: ۱) UV نشانی رأس روی عکس است، ۰ تا ۱، و GPU بین رأس‌ها درون‌یابی می‌کند. ۲) رأس هشت‌عددی است و <code>MeshData.FloatsPerVertex</code> تنها منبع حقیقت چیدمان است. <details><summary>و از درس ۱۷</summary><code>SeededRandom</code> با seed یکسان همیشه همان دنباله را می‌دهد؛ پوست درخت را هم با همان می‌سازیم تا عکس تکرارپذیر باشد.</details>',
+  steps: [
+    {
+      title: 'مسئله: عکس از کجا بیاید؟ <code>TextureData</code> بدون GL', minutes: 8,
+      problem: 'برای تنه یک عکس پوست می‌خواهیم. عکس را از کجا بیاوریم و در کجای کد نگه داریم؟',
+      options: [
+        '<b>فایل PNG و رمزگشایی با WPF (<code>BitmapDecoder</code>):</b> واقعی‌ترین؛ ولی به WPF بسته است (روی لینوکس تست نمی‌شود)، فایل باید کنار برنامه کپی شود و جهت ردیف‌ها (v=۰ پایین) را باید خودت بچرخانی.',
+        '<b>آرایه‌ی بایت داخل کد:</b> بدون فایل؛ ولی نخواندنی و ویرایش‌نشدنی.',
+        '<b>ساختن با کد در Core (<code>TextureData</code> = عرض، ارتفاع، بایت‌های RGBA):</b> قابل‌تست، تکرارپذیر با seed، بدون GL و بدون فایل. بعداً می‌شود یک بارگذار فایل کنارش گذاشت؛ کسی که <code>TextureData</code> می‌گیرد فرقی حس نمی‌کند.'
+      ],
+      choice: 'گزینه‌ی سوم. <code>TextureData</code> فقط داده است (مثل <code>MeshData</code>)؛ بعداً هر منبعی (کد، PNG) آن را می‌سازد و <code>Texture2D</code> (قدم ۲) آن را به GPU می‌برد. <b>طرح پوست:</b> شیارهای عمودی = برای هر ستون یک روشنایی تصادفی، با میانگین سه ستون همسایه نرم می‌شود و <b>ستون‌ها دور می‌زنند</b> (<code>%</code>)، تا لبه‌ی چپ به لبه‌ی راست بخورد؛ چون عکس با <code>Repeat</code> کنار خودش می‌نشیند. به‌علاوه دانه‌ی ریز برای هر پیکسل.',
+      code: [
+        { file: 'TextureData.cs', place: 'فایل تازه: app/TreeMaker.Core/Rendering/TextureData.cs', src: dd(`
+public sealed record TextureData(int Width, int Height, byte[] Rgba)
+{
+    public int Offset(int x, int y) => (y * Width + x) * 4; // index of the red byte of pixel (x, y)
+}`),
+          why: 'چهار بایت برای هر پیکسل: قرمز، سبز، آبی، آلفا؛ ردیف صفر اول (در OpenGL ردیف صفر همان <code>v = 0</code> است). <code>Offset</code> تنها جای فرمول ایندکس است.' },
+        { file: 'ProceduralTextures.cs', place: 'فایل تازه: app/TreeMaker.Core/Rendering/ProceduralTextures.cs', src: dd(`
+public static float[] Grooves(int size, SeededRandom rng)
+{
+    var raw = Enumerable.Range(0, size).Select(_ => rng.NextFloat()).ToArray();
+    return Enumerable.Range(0, size).Select(x => (raw[(x + size - 1) % size] + raw[x] + raw[(x + 1) % size]) / 3f).ToArray();
+}`),
+          why: '<code>% size</code> دور می‌زند: ستون ۰ از ستون آخر هم می‌گیرد. اگر <code>Math.Max(x - 1, 0)</code> بگذاری، لبه‌ها دیگر به هم نمی‌خورند و درز دیده می‌شود (آزمون جهش: تست افتاد).' },
+        { file: 'ProceduralTextures.cs', place: 'داخل حلقه‌ی <code>Bark</code>', src: dd(`
+float shade = 0.3f + 0.55f * grooves[x] + 0.1f * rng.NextFloat(); // grooves run up the trunk, grain is per pixel
+int o = (y * size + x) * 4;
+(rgba[o], rgba[o + 1], rgba[o + 2], rgba[o + 3]) = (Byte(shade), Byte(shade * 0.7f), Byte(shade * 0.45f), 255);`),
+          why: 'قهوه‌ای = یک روشنایی با نسبت‌های قرمز:سبز:آبی. شیار فقط به ستون <code>x</code> بستگی دارد، دانه به هر پیکسل. آلفا ۲۵۵ (کدر).' },
+        { file: 'TextureTests.cs', place: 'تست دور زدن (داخل <code>Grooves_WrapAround…</code>)', src: dd(`
+var g = ProceduralTextures.Grooves(size, new SeededRandom(5));
+var rng = new SeededRandom(5);
+var raw = Enumerable.Range(0, size).Select(_ => rng.NextFloat()).ToArray(); // the same numbers, drawn again
+Assert.Equal((raw[size - 1] + raw[0] + raw[1]) / 3f, g[0], 1e-6f);        // column 0 borrows from the LAST column`),
+          why: 'همان seed دوباره همان اعداد را می‌دهد (درس ۱۷)؛ پس می‌توانیم جواب درست را مستقل حساب کنیم و با خروجی مقایسه کنیم.' }
+      ],
+      see: 'build سبز و <b>۱۱۷ تست سبز</b> (۱۱۳ + ۴: اندازه و کدر بودن، seed، دور زدن، <code>Offset</code>). هنوز چیزی روی صفحه عوض نشده.',
+      errors: [
+        'عکس کج و کوله‌ی «پله‌ای» ← عرض را با ارتفاع جابه‌جا گرفته‌ای (<code>y * Width + x</code>، نه <code>x * Height + y</code>).',
+        'رنگ‌ها ناگهان سیاه می‌شوند ← <code>(byte)</code> بدون <code>Math.Clamp</code>؛ عدد بزرگ‌تر از ۱ دور می‌زند.'
+      ],
+      widgets: [],
+      safe: true
+    },
+    {
+      title: 'به GPU ببر: <code>Texture2D</code>، mipmap و پارامترها', minutes: 9,
+      problem: 'یک شیء بافت روی GPU می‌سازیم و پیکسل‌ها را در آن می‌ریزیم. بعد باید سه پارامتر بگذاریم: <b>wrap</b> (UV بیرون از ۰..۱)، <b>mag filter</b> (عکس بزرگ‌نمایی شده) و <b>min filter</b> (عکس کوچک‌نمایی شده).',
+      options: [
+        '<b>همه‌چیز Nearest، بدون mipmap:</b> ساده و تیز؛ ولی کوچک‌نمایی (تنه‌ی دور) سوسو می‌زند.',
+        '<b>Linear برای بزرگ‌نمایی، LinearMipmapLinear برای کوچک‌نمایی (و <code>GenerateMipmap</code>):</b> نرم و بدون سوسو؛ به بهای ۳۳٪ حافظه‌ی بیشتر.',
+        '<b>ClampToEdge برای wrap:</b> لبه کشیده می‌شود؛ برای پوستی که باید تکرار شود غلط است.'
+      ],
+      choice: 'گزینه‌ی دوم و wrap = <code>Repeat</code> (پوست باید دور تنه سه بار تکرار شود). <b>تله‌ی مهم از مستندات:</b> اگر min filter از نوع mipmap باشد ولی سطح‌های mipmap ساخته نشده باشند، بافت «ناقص» (<i>incomplete</i>) است. docs.gl: هر دو حالت (فقدان سطح‌ها) را ناقص می‌نامد؛ نتیجه‌ی نمونه‌برداری از بافت ناقص معمولاً سیاه است (⚠ مقدار دقیق را در این اجرا از منبع رسمی نخواندم). <code>glGenerateMipmap</code> سطح‌ها را از سطح ۰ می‌سازد؛ پس <b>بعد از</b> <code>TexImage2D</code> صدا زده می‌شود.',
+      code: [
+        { file: 'Texture2D.cs', place: 'فایل تازه: app/TreeMaker/Rendering/Texture2D.cs (داخل سازنده)', src: dd(`
+GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba8, data.Width, data.Height, 0,
+    PixelFormat.Rgba, PixelType.UnsignedByte, data.Rgba);
+GL.GenerateMipmap(GenerateMipmapTarget.Texture2D); // the smaller copies; required by the min filter below`),
+          why: 'سطح ۰ = عکس اصلی؛ فرمت داخلی <code>Rgba8</code> و داده‌ی ما RGBA بایت. بعد کپی‌های نصف‌اندازه ساخته می‌شود.' },
+        { file: 'Texture2D.cs', place: 'ادامه‌ی سازنده', src: dd(`
+GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.Repeat);
+GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.Repeat);
+GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.LinearMipmapLinear);
+GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);`),
+          why: 'S و T همان u و v هستند. پارامترها به «بافتِ همین‌الان bind‌شده» اعمال می‌شوند؛ برای همین سازنده اول <code>BindTexture</code> می‌کند.' },
+        { file: 'Texture2D.cs', place: 'متد <code>Bind</code>', src: dd(`
+GL.ActiveTexture(TextureUnit.Texture0 + unit); // pick the slot, then put the texture in it
+GL.BindTexture(TextureTarget.Texture2D, _handle);`),
+          why: 'GPU چند «اسلات» (واحد بافت) دارد؛ شیدر از اسلات می‌خواند، نه از خود بافت. اول اسلات را انتخاب کن، بعد بافت را داخلش بگذار.' }
+      ],
+      see: 'build سبز (کلاس تازه فقط کامپایل می‌شود؛ هنوز کسی صدایش نمی‌زند). با دموی «سوسو» پایین ببین چرا mipmap لازم است.',
+      errors: [
+        'همه‌چیز سیاه با <code>LinearMipmapLinear</code> ← <code>GenerateMipmap</code> را صدا نزده‌ای (یا قبل از <code>TexImage2D</code> زده‌ای).',
+        '<code>GL.TexImage2D</code> بدون bind کردن ← پارامترها به بافت قبلی می‌خورند. اول <code>BindTexture</code>.'
+      ],
+      widgets: ['mipSim']
+    },
+    {
+      title: 'اتصال: sampler، اسلات صفر و تنه‌ی پوست‌دار', minutes: 8,
+      problem: 'شیدر چطور عکس را بخواند، و <code>MainWindow</code> چطور بداند کدام شیء با عکس کشیده شود و کدام فقط رنگ دارد؟',
+      options: [
+        '<b>شیدر دوم فقط برای شیءهای عکس‌دار:</b> کپی‌کاری؛ نور و UV دو بار نوشته می‌شود.',
+        '<b>همان شیدر با یک سوئیچ <code>uUseTex</code>:</b> یک شیدر؛ مکعب و شاخه‌ها همان رنگ ثابت می‌مانند.',
+        '<b>بافت سفید ۱×۱ برای شیءهای بی‌عکس:</b> سوئیچ لازم نیست؛ ولی رنگ ثابت را باید در بافت بریزی.'
+      ],
+      choice: 'گزینه‌ی دوم، ساده‌ترین قدم. در درس ۲۸ این پارامترها (رنگ، عکس، تکرار) را در یک <code>Material</code> جمع می‌کنیم؛ فعلاً چند پارامتر اختیاری. <code>uTex</code> نوع <code>sampler2D</code> است و مقدارش «شماره‌ی اسلات» است، نه شناسه‌ی بافت. <code>uUvScale</code> UV را ضرب می‌کند تا <code>Repeat</code> کار واقعی کند: <code>(3, 1)</code> یعنی سه بار دور تنه.',
+      code: [
+        { file: 'Shaders.cs', place: 'شیدر فراگمنت (آن زمان)', src: dd(`
+uniform sampler2D uTex; // the picture, read from texture unit 0
+uniform int uUseTex;    // 1: colour from the picture; 0: the flat uColor
+uniform vec2 uUvScale;  // 3 = repeat the picture three times
+vec3 baseColor = uUseTex == 1 ? texture(uTex, vUv * uUvScale).rgb : uColor;
+if (uShowUv == 1) baseColor = vec3(vUv, 0.0); // the debug view wins`),
+          why: '<code>texture(sampler, uv)</code> رنگ را برمی‌گرداند. کلید «Show UV» هنوز برنده است تا UV را همیشه بتوانی ببینی.' },
+        { file: 'MainWindow.xaml.cs', place: 'داخل <code>DrawLit</code> (چهار خط جدید؛ <code>texture</code> و <code>uvScale</code> پارامتر اختیاری‌اند)', src: dd(`
+_lit.SetInt("uUseTex", texture == null ? 0 : 1);
+_lit.SetVector2("uUvScale", uvScale ?? Vector2.One);
+texture?.Bind(); // unit 0; the sampler uTex reads unit 0 by default
+_lit.SetInt("uTex", 0);`),
+          why: 'اول بافت را در اسلات ۰ بگذار، بعد به شیدر بگو sampler از اسلات ۰ بخواند.' },
+        { file: 'MainWindow.xaml.cs', place: 'داخل <code>CreateScene</code> و <code>OnRender</code>', src: dd(`
+_bark = new Texture2D(ProceduralTextures.Bark()); // GL calls: the context is current inside Render
+DrawLit(_trunkMesh!, _trunk.ToMatrix(), viewProj, new(0.55f, 0.38f, 0.22f), _bark, new(3f, 1f)); // bark 3 times around the trunk`),
+          why: 'بافت فقط وقتی ساخته می‌شود که context فعال است (درس ۱۵: داخل <code>OnRender</code>). تنه سه بار پوست می‌گیرد.' }
+      ],
+      see: 'build سبز، ۱۱۷ تست سبز. روی ویندوز: تنه‌ی قهوه‌ای با شیارهای عمودی، سه بار دور تنه تکرار؛ بدون خط تیزِ درز (به لطف درز درس ۲۴ و ستون‌های دورزننده). مکعب و برگ‌ها هنوز رنگ ثابت‌اند. (🧪 دیده نشد ⚠.)',
+      errors: [
+        'تنه سیاه است ← <code>uTex</code> را ست نکرده‌ای (پیش‌فرض ۰ است ولی صریح نوشتن بهتر)، یا بافت ناقص است (قدم ۲).',
+        'تنه یک‌رنگ و بدون پوست ← <code>uUseTex</code> صفر مانده؛ <code>texture</code> را به <code>DrawLit</code> نداده‌ای.',
+        'یک خط تیز عمودی روی تنه ← درز استوانه (درس ۲۴) یا <code>Grooves</code> بدون <code>%</code>.'
+      ],
+      widgets: ['guess25a'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: ثابت کن شیارها «عمودی»اند',
+    task: 'تستی بنویس که برای <code>Bark(32)</code> نشان دهد در هر ستون، اختلاف بیشترین و کمترین مقدار قرمز از اثر <b>دانه</b> بیشتر نیست (دانه حداکثر ۰٫۱ از ۲۵۵ است، پس ≈ ۲۶؛ یک واحد هم برای گرد کردن).',
+    hints: [
+      'برای هر <code>x</code>، قرمزِ همه‌ی <code>y</code>ها را بگیر: <code>t.Rgba[t.Offset(x, y)]</code>.',
+      'شیار فقط به <code>x</code> بستگی دارد؛ پس در یک ستون فقط دانه باقی می‌ماند.',
+      '<code>reds.Max() - reds.Min() &lt;= 27</code>.'
+    ],
+    answerFile: 'TextureTests.cs',
+    answer: dd(`
+[Fact]
+public void Bark_GroovesRunUpTheTrunk_SoAColumnVariesOnlyByGrain()
+{
+    var t = ProceduralTextures.Bark(32);
+    for (int x = 0; x < 32; x++)
+    {
+        var reds = Enumerable.Range(0, 32).Select(y => (int)t.Rgba[t.Offset(x, y)]).ToList();
+        Assert.True(reds.Max() - reds.Min() <= 27); // grain is at most 0.1 of 255, plus rounding
+    }
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.'
+  },
+  quiz: [
+    { q: 'اگر <code>TextureMinFilter.LinearMipmapLinear</code> بگذاری و <code>GenerateMipmap</code> را فراموش کنی، چه می‌شود؟', o: ['بافت «ناقص» است و معمولاً سیاه دیده می‌شود (⚠ مقدار دقیق تأییدنشده)', 'عکس بدون نرمی ولی درست دیده می‌شود', 'برنامه استثنا می‌دهد'], a: 0, e: 'docs.gl بافت بدون سطح‌های لازم را ناقص می‌نامد. خطایی پرتاب نمی‌شود؛ فقط سیاه می‌بینی. برای همین «همه‌چیز سیاه» اولین چیزی است که باید چک کنی.' },
+    { q: 'مقدار uniform از نوع <code>sampler2D</code> چیست؟', o: ['شماره‌ی اسلات بافت (مثلاً ۰)', 'شناسه‌ی بافت (<code>GenTexture</code>)', 'عرض عکس'], a: 0, e: 'sampler شماره‌ی «واحد بافت» را می‌گیرد؛ با <code>ActiveTexture</code> و <code>BindTexture</code> بافت را در آن اسلات می‌گذاری.' },
+    { q: 'چرا ستون‌های پوست «دور می‌زنند» (<code>%</code>)؟', o: ['چون Repeat عکس را کنار خودش می‌گذارد و لبه‌ی چپ باید به لبه‌ی راست بخورد', 'برای اینکه سریع‌تر باشد', 'چون <code>float</code> منفی نمی‌پذیرد'], a: 0, e: 'با wrap=Repeat لبه‌ی راست کنار لبه‌ی چپ می‌نشیند. اگر هماهنگ نباشند، درز دیده می‌شود.' }
+  ],
+  summary: [
+    '<b>TextureData = داده‌ی عکس بدون GL</b>؛ هر منبعی (کد، فایل) می‌تواند آن را بسازد. تست‌پذیر و تکرارپذیر.',
+    '<b>سه تصمیم:</b> wrap (بیرون از ۰..۱)، mag filter (بزرگ‌نمایی)، min filter (کوچک‌نمایی)؛ mipmap برای جلوگیری از سوسو.',
+    '<b>sampler مقدارش شماره‌ی اسلات است.</b> ActiveTexture + BindTexture، بعد uniform.',
+    '<b>بافت ناقص سیاه است و خطا نمی‌دهد:</b> هر وقت همه‌چیز سیاه شد، اول mipmap را چک کن.'
+  ],
+  next: 'درس ۲۶: Cutout. برگ‌ها را از «مربع سبز» به شکل برگ می‌بُریم: عکس برگ (با آلفا) می‌سازیم و با <code>discard</code> پیکسل‌های شفاف را دور می‌اندازیم.',
+  commit: 'lesson-25: procedural bark texture (TextureData, seamless grooves), Texture2D (mipmap, wrap, filter), sampler on the trunk, 117 tests',
+  tag: 'lesson-25-done',
+  verify: [['ok', '✅ build ۰ خطا/۰ هشدار؛ ۱۱۷ تست سبز؛ آزمون جهش: حذف دور زدن ستون‌ها ← تست افتاد'], ['ok', '✅ «glTexParameter»، «glTexImage2D»، «glGenerateMipmap»، «glActiveTexture» از docs.gl خوانده شد'], ['warn', '⚠ مقدار دقیق نمونه‌برداری از بافت ناقص و اجرای GL روی ویندوز تأییدنشده']],
+  sources: [
+    ['glTexParameter: wrap، filter و تعریف بافت ناقص — docs.gl', 'https://docs.gl/gl4/glTexParameter', 'ok'],
+    ['glTexImage2D — docs.gl', 'https://docs.gl/gl4/glTexImage2D', 'ok'],
+    ['glGenerateMipmap — docs.gl', 'https://docs.gl/gl4/glGenerateMipmap', 'ok'],
+    ['glActiveTexture (واحدهای بافت، حداقل ۸۰) — docs.gl', 'https://docs.gl/gl4/glActiveTexture', 'ok'],
+    ['OpenGL Wiki: Texture (در این اجرا با محافظ ربات بسته بود)', 'https://www.khronos.org/opengl/wiki/Texture', 'warn']
+  ]
+},
+{
+  id: 26, title: 'Cutout: برگ را از عکس ببُر (آلفا، discard و مرزِ بافت)', minutes: 22, safeAfter: 1,
+  hook: 'برگ‌های ما هنوز مربع‌های سبزند. شکل برگ را می‌شود با هندسه ساخت (مثلث‌های بیشتر)، ولی ارزان‌ترین راه این است که برگ را <b>در عکس</b> بکشیم و بگذاریم پیکسل‌های بیرونِ شکل «دور انداخته شوند». اسمش <b>Cutout</b> است. اول با اسلایدر ببین آستانه چه می‌کند.',
+  hookWidget: 'cutSim',
+  recap: 'درس ۲۵ را مرور کن: ۱) <code>TextureData</code> داده‌ی عکس بدون GL است و <code>Texture2D</code> آن را به GPU می‌برد. ۲) sampler شماره‌ی اسلات می‌گیرد. ۳) mipmap از سوسو جلوگیری می‌کند. <details><summary>و از درس ۱۸</summary>هر برگ یک کارت دورو است (<code>gl_FrontFacing</code>)؛ شکلش را الان از عکس می‌بُریم، بدون دست‌زدن به هندسه.</details>',
+  steps: [
+    {
+      title: 'مسئله: شکل برگ از کجا بیاید؟ عکسِ برگ با آلفا', minutes: 8,
+      problem: 'کارت برگ مربع است. می‌خواهیم فقط داخل شکل برگ دیده شود، و خارج شکل شفاف باشد (پشت‌ش را ببینیم).',
+      options: [
+        '<b>هندسه‌ی واقعی برگ (چندضلعی):</b> دقیق؛ ولی برای هزاران برگ، مثلث زیاد.',
+        '<b>آلفا + blending (اختلاط شفاف):</b> لبه‌ی نرم؛ ولی شفاف‌ها باید از دور به نزدیک مرتب و کشیده شوند، وگرنه ترتیب غلط، لکه می‌اندازد.',
+        '<b>Cutout: <code>discard</code> وقتی آلفا کم است:</b> بدون مرتب‌سازی (عمق درست می‌ماند)؛ لبه‌ها پله‌پله‌اند و نیمه‌شفاف ندارند.'
+      ],
+      choice: 'گزینه‌ی سوم؛ برای برگ و علف، لبه‌ی تیز معمولاً قابل‌قبول است و مرتب‌سازی هزاران کارت لازم نمی‌شود. <b>عکس برگ:</b> برای هر پیکسل، عرض نیم‌برگ در ارتفاع <code>v</code> برابر <code>0.45·sin(π·v)</code> است (نوک در دو سر، پهن در وسط). آلفا ۲۵۵ داخل و ۰ بیرون. <b>نکته‌ی تله‌دار:</b> رنگ پیکسل‌های شفاف را <b>سیاه نمی‌گذاریم</b>، سبز می‌گذاریم؛ چون فیلتر خطی و mipmap رنگ همسایه‌ها را قاطی می‌کنند و لبه‌ی برگ هاله‌ی تیره می‌گیرد (قدم ۳).',
+      code: [
+        { file: 'ProceduralTextures.cs', place: 'تابع تازه <code>Leaf</code> (داخل حلقه)', src: dd(`
+float u = (x + 0.5f) / size, v = (y + 0.5f) / size;       // the middle of the pixel, in 0..1
+float halfWidth = 0.45f * MathF.Sin(MathF.PI * v);        // 0 at both tips, widest in the middle
+bool inside = MathF.Abs(u - 0.5f) < halfWidth;
+float vein = MathF.Abs(u - 0.5f) < 0.02f ? 0.2f : 0f;     // a lighter midrib
+int o = (y * size + x) * 4;
+(rgba[o], rgba[o + 1], rgba[o + 2], rgba[o + 3]) = (Byte(0.2f + vein), Byte(0.65f + vein), Byte(0.2f + vein), (byte)(inside ? 255 : 0));`),
+          why: '<code>+ 0.5f</code> یعنی وسط پیکسل. رنگ همیشه سبز است؛ فقط آلفا بین داخل و بیرون فرق می‌کند. آلفا فقط ۰ یا ۲۵۵ است، پس هر آستانه‌ای بین این دو، همان شکل را می‌دهد.' },
+        { file: 'LeafTextureTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/LeafTextureTests.cs (داخل تست)', src: dd(`
+Assert.Equal(255, Alpha(16, 16));
+Assert.Equal(0, Alpha(0, 0));
+Assert.Equal(0, Alpha(31, 0));
+Assert.Equal(0, Alpha(0, 31));
+Assert.Equal(0, Alpha(31, 31));`),
+          why: 'وسط کدر، چهار گوشه شفاف. (<code>Alpha(x, y)</code> یک تابع کمکی کوچک در همان فایل است.)' }
+      ],
+      see: 'build سبز و <b>۱۲۱ تست سبز</b> (۱۱۷ + ۴). <b>آزمون جهش:</b> بیرونِ برگ را <code>128</code> کردم (نیمه‌شفاف) ← دو تست افتاد.',
+      errors: [
+        'برگ وارونه (نوک پایین/بالا بد) ← اشکال ندارد؛ <code>sin</code> متقارن است. ولی اگر برگ کج بود، <code>u</code> و <code>v</code> را جابه‌جا گرفته‌ای.',
+        'برگ خیلی لاغر/پهن ← ضریب <code>0.45</code>؛ بیشتر از <code>0.5</code> از کارت بیرون می‌زند.'
+      ],
+      widgets: [],
+      safe: true
+    },
+    {
+      title: 'شیدر: <code>discard</code> و آستانه‌ی آلفا', minutes: 7,
+      problem: 'فراگمنت‌شیدر باید بگوید «این پیکسل را اصلاً نکش». و آستانه چقدر باشد؟',
+      options: [
+        '<b>آستانه‌ی ثابت در شیدر (۰٫۵):</b> ساده؛ ولی برای هر ماده نمی‌شود عوضش کرد.',
+        '<b>uniform <code>uCutoff</code>:</b> هر ماده آستانه‌ی خودش را بدهد؛ و ۰ یعنی «هیچ‌چیز را دور نینداز» (مکعب و تنه).',
+        '<b>آلفا را در CPU فیلتر کنیم:</b> پیکسل‌ها در GPU تولید می‌شوند؛ CPU اصلاً نمی‌بیند.'
+      ],
+      choice: 'گزینه‌ی دوم. <code>discard</code> فراگمنت را کامل رها می‌کند: نه رنگ می‌نویسد نه عمق؛ برای همین پشتِ برگ، شاخه‌ی پشتش دیده می‌شود، بی‌هیچ مرتب‌سازی (⚠ معنای دقیق <code>discard</code> از مرجع رسمی GLSL در این اجرا باز نشد). اگر <code>uCutoff = 0</code>، شرط <code>a &lt; 0</code> هرگز درست نیست؛ پس سازگار با قبل.',
+      code: [
+        { file: 'Shaders.cs', place: 'شیدر فراگمنت (آن زمان)', src: dd(`
+uniform float uCutoff;  // pixels with alpha below this are not drawn at all (0 = keep everything)
+vec4 tex = uUseTex == 1 ? texture(uTex, vUv * uUvScale) : vec4(uColor, 1.0);
+if (tex.a < uCutoff) discard; // cutout: no colour and no depth, as if the pixel were not there
+vec3 baseColor = tex.rgb;`),
+          why: 'حالا <code>vec4</code> می‌گیریم تا آلفا هم داشته باشیم. اگر عکس نبود، <code>vec4(uColor, 1.0)</code> (کدر).' },
+        { file: 'MainWindow.xaml.cs', place: 'داخل <code>DrawLit</code> و <code>OnRender</code> (آن زمان)', src: dd(`
+_lit.SetFloat("uCutoff", cutoff); // 0 keeps every pixel; 0.5 keeps the opaque half of the leaf picture
+if (_leafMesh != null) DrawLit(_leafMesh, _tree.ToMatrix(), viewProj, new(0.3f, 0.8f, 0.3f), _leaf, cutoff: 0.5f);`),
+          why: 'فقط برگ آستانه‌ی ۰٫۵ می‌گیرد؛ <code>cutoff: 0.5f</code> آرگومان نام‌دار است تا بدانی این عدد چیست. <code>SetFloat</code> کنار <code>SetInt</code> در <code>ShaderProgram</code> است.' }
+      ],
+      see: 'build سبز، ۱۲۱ تست سبز. روی ویندوز: برگ‌ها شکل برگ می‌شوند و از بین‌شان شاخه‌ها دیده می‌شود. (🧪 دیده نشد ⚠.)',
+      errors: [
+        'برگ‌ها هنوز مربع سبز ← <code>uCutoff</code> صفر مانده (<code>cutoff</code> را ندادی) یا <code>uUseTex</code> برای برگ صفر است.',
+        'برگ‌ها ناپدید شدند ← آستانه‌ی بالای ۱ یا عکس برگ ساخته نشده (آلفا همه ۰).'
+      ],
+      widgets: ['guess26a']
+    },
+    {
+      title: 'لبه‌ها: رنگ پیکسل شفاف و کوچک‌نمایی (mipmap)', minutes: 7,
+      problem: 'برگ دور می‌شود و mipmap به کار می‌افتد. mipmap میانگین پیکسل‌ها را می‌گیرد. این با لبه‌ی برگ و آلفا چه می‌کند؟',
+      options: [
+        '<b>نادیده‌اش بگیریم:</b> نزدیک خوب است؛ دور، برگ‌ها لاغر می‌شوند.',
+        '<b>رنگ پیکسل‌های شفاف را سبز نگه داریم:</b> هاله‌ی تیره‌ی لبه را می‌گیرد (همان که ساختیم).',
+        '<b>برای برگ mipmap نگیریم:</b> سوسو برمی‌گردد (قدم ۲ درس ۲۵).'
+      ],
+      choice: 'گزینه‌ی دوم را انجام داده‌ایم (تست دارد) و محدودیت اول را صادقانه می‌پذیریم: میانگین آلفا در سطح‌های بالای mipmap، لبه‌های باریک (نوک و رگبرگ) را زیر آستانه می‌برد و برگ دورتر «لاغرتر» دیده می‌شود. روش‌های جبران (آلفا را با سطح mipmap تنظیم کردن، alpha-to-coverage) وجود دارد، ولی این درس آن‌ها را نمی‌سازد (⚠ منبع رسمی‌شان باز نشد). دموی زیر همین را با عدد نشان می‌دهد.',
+      code: [
+        { file: 'LeafTextureTests.cs', place: 'داخل تست <code>TransparentPixels_KeepTheLeafColour_NotBlack</code>', src: dd(`
+int o = Leaf.Offset(0, 0);                       // a transparent corner
+Assert.True(Leaf.Rgba[o + 1] > 100);             // green: so mipmap and linear filtering mix green, not black, into the edge`),
+          why: 'این تست سیاه‌شدن رنگ شفاف‌ها را (بعداً توسط کسی که «تمیزکاری» می‌کند) می‌گیرد.' }
+      ],
+      see: 'کد تازه‌ای نیست؛ این قدم فهمیدن است. اسلایدر mip را بالا ببر و ببین نوک برگ و مساحت چه می‌شود.',
+      errors: [
+        'لبه‌ی برگ هاله‌ی تیره/سیاه دارد ← رنگ پیکسل‌های شفاف سیاه است (<code>new byte[...]</code> پیش‌فرض صفر!).',
+        'برگ‌های دور خیلی نازک شدند ← همان اثر mipmap روی آلفا؛ آستانه را کمی پایین‌تر (مثلاً ۰٫۳) امتحان کن.'
+      ],
+      widgets: ['mipCut'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: ثابت کن برگ «در وسط پهن‌ترین» و از بالا به پایین «متقارن» است',
+    task: 'در <code>LeafTextureTests.cs</code> تستی بنویس: تعداد پیکسل‌های کدر در ردیف وسط از ردیف سوم بیشتر است، و هر ردیف با ردیف قرینه‌اش (<code>31 - y</code>) همان تعداد را دارد.',
+    hints: [
+      'یک تابع محلی <code>Width(y)</code> که پیکسل‌های ردیف <code>y</code> با آلفای ۲۵۵ را می‌شمرد.',
+      '<code>Leaf.Rgba[Leaf.Offset(x, y) + 3]</code> آلفای پیکسل است.',
+      'برای قرینه‌گی فقط نیمه‌ی بالا را بچرخان: <code>y &lt; 16</code>.'
+    ],
+    answerFile: 'LeafTextureTests.cs',
+    answer: dd(`
+[Fact]
+public void TheLeaf_IsWidestInTheMiddle_AndSymmetricTopToBottom()
+{
+    int Width(int y) => Enumerable.Range(0, 32).Count(x => Leaf.Rgba[Leaf.Offset(x, y) + 3] == 255);
+    Assert.True(Width(16) > Width(3));
+    for (int y = 0; y < 16; y++) Assert.Equal(Width(y), Width(31 - y));
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود.'
+  },
+  quiz: [
+    { q: 'چرا cutout بدون مرتب‌سازی کار می‌کند ولی blending نه؟', o: ['پیکسل دورریخته‌شده عمق هم نمی‌نویسد؛ و پیکسل‌های باقی‌مانده کدرند و عمق درست دارند', 'چون <code>discard</code> سریع‌تر است', 'چون blending فقط روی مکعب کار می‌کند'], a: 0, e: 'شفاف‌ها باید از دور به نزدیک کشیده شوند تا ترکیب درست شود. cutout فقط «هست/نیست» است و از آزمون عمق معمولی می‌گذرد.' },
+    { q: 'اگر <code>uCutoff = 0</code> باشد، چه چیزی دور انداخته می‌شود؟', o: ['هیچ‌چیز؛ شرط <code>a &lt; 0</code> هرگز درست نیست', 'همه‌چیز', 'فقط پیکسل‌های با آلفای صفر'], a: 0, e: 'آلفا هرگز منفی نیست؛ پس صفر یعنی خاموش. پیکسل‌های با آلفای ۰ هم می‌مانند (و با رنگ سبز خود می‌آیند: مربع سبز!).' },
+    { q: 'چرا رنگ پیکسل‌های شفاف سبز است نه سیاه؟', o: ['چون فیلتر و mipmap رنگ همسایه‌ها را قاطی می‌کنند و سیاه هاله‌ی تیره می‌سازد', 'چون سیاه در OpenGL ممنوع است', 'چون آلفا و رنگ یکی‌اند'], a: 0, e: 'رنگ پیکسل شفاف دیده نمی‌شود ولی در میانگین می‌رود. مقدار آن را هم باید مثل داده‌ی واقعی نگه داری.' }
+  ],
+  summary: [
+    '<b>Cutout = آلفا + <code>discard</code>:</b> بدون مرتب‌سازی، با لبه‌ی پله‌پله؛ مناسب برگ و علف.',
+    '<b>عکس برگ را با کد ساختیم:</b> آلفا فقط ۰ یا ۲۵۵؛ هر آستانه‌ی بینِ آن‌ها یک شکل می‌دهد.',
+    '<b>رنگ پیکسل شفاف هم مهم است:</b> سبز بگذار، نه سیاه.',
+    '<b>mipmap آلفا را میانگین می‌گیرد</b> و برگ دور را لاغر می‌کند؛ این محدودیت را بپذیر یا جبران کن.'
+  ],
+  next: 'درس ۲۷: حالت‌های رندر. تا حالا برای دیدن UV یک <code>bool</code> داشتیم؛ حالا Lit، Unlit، Normals، UV و Wireframe را در یک <code>enum</code> جمع می‌کنیم و می‌بینیم چرا یک enum از چند bool بهتر است.',
+  commit: 'lesson-26: leaf texture with alpha, discard cutout (uCutoff), transparent texels keep the leaf colour, 121 tests',
+  tag: 'lesson-26-done',
+  verify: [['ok', '✅ build ۰ خطا/۰ هشدار؛ ۱۲۱ تست سبز؛ آزمون جهش (آلفای نیمه‌شفاف) ← دو تست افتاد'], ['warn', '⚠ معنای دقیق <code>discard</code> در GLSL و روش‌های جبران آلفا در mipmap از منبع رسمی خوانده نشد'], ['warn', '⚠ اجرای OpenGL روی ویندوز دیده نشد']],
+  sources: [
+    ['glTexParameter (فیلتر خطی و mipmap) — docs.gl', 'https://docs.gl/gl4/glTexParameter', 'ok'],
+    ['GLSL <code>discard</code> (فراگمنت‌شیدر): در این اجرا از منبع رسمی باز نشد', 'https://www.khronos.org/opengl/wiki/Fragment_Shader', 'warn'],
+    ['Alpha-to-coverage و آلفای mipmap: باز نشد', 'https://www.khronos.org/opengl/wiki/Multisampling', 'warn']
+  ]
+},
+{
+  id: 27, title: 'حالت‌های رندر: Lit، Unlit، Normals، UV و Wireframe (و چرا enum، نه چند bool)', minutes: 22, safeAfter: 1,
+  hook: 'وقتی چیزی روی صفحه غلط دیده می‌شود، اول باید بدانی «کدام داده غلط است»: نور؟ نرمال؟ UV؟ هندسه؟ برای همین هر رندرر جدی چند حالت دیباگ دارد. امروز پنج حالت می‌سازیم. اول با دموی کره حالت‌ها را عوض کن و ببین هر کدام چه چیزی را آشکار می‌کند.',
+  hookWidget: 'modeSim',
+  recap: 'درس ۲۶ را مرور کن: ۱) cutout با <code>discard</code> و آستانه‌ی <code>uCutoff</code>. ۲) برای دیدن UV یک <code>bool ShowUv</code> گذاشتیم (درس ۲۴) و گفتیم موقت است. <details><summary>و از درس ۱۹</summary>تست قرارداد روی فهرست ثبت‌نام: اگر چیزی اضافه شد و جایش را نداشت، تست بلند می‌افتد. همان فکر را اینجا هم به کار می‌بریم.</details>',
+  steps: [
+    {
+      title: 'مسئله: چند حالت دیباگ دارم. bool یا enum؟', minutes: 7,
+      problem: 'می‌خواهیم Unlit، Normals، UV و Wireframe هم اضافه شود. اگر برای هر کدام یک <code>bool</code> بگذاریم، چه می‌شود؟',
+      options: [
+        '<b>چهار <code>bool</code> (ShowUv، ShowNormals، Unlit، Wireframe):</b> ۱۶ ترکیب؛ «Normals و UV با هم» یعنی چه؟ باید بقیه‌ی کد حدس بزند.',
+        '<b>یک <code>int</code> با عددهای جادویی (۰ تا ۴):</b> یک حالت در هر لحظه؛ ولی کسی نمی‌داند ۳ یعنی چه.',
+        '<b>یک <code>enum RenderMode</code>:</b> فقط یک مقدار هر لحظه، با نام؛ و کامپایلر و تست می‌توانند «همه‌ی مقدارها» را بشمارند.'
+      ],
+      choice: 'گزینه‌ی سوم. قاعده: وقتی چند حالت <b>یکدیگر را نفی می‌کنند</b>، enum؛ وقتی مستقل‌اند (مثل <code>ShowGrid</code>)، bool. <b>Wireframe یک استثناست:</b> سایه‌زنی‌اش مثل Lit است؛ فقط «چگونه مثلث را رسترایز کنیم» فرق دارد. پس <code>ShaderCode</code> برای Lit و Wireframe هر دو ۰ می‌دهد و <code>IsWireframe</code> جدا می‌پرسد. و <code>switch</code> بدون حالت پیش‌فرضِ ساکت: یک مقدار تازه بدون عدد، <b>بلند می‌افتد</b>.',
+      code: [
+        { file: 'RenderMode.cs', place: 'فایل تازه: app/TreeMaker.Core/Rendering/RenderMode.cs', src: dd(`
+public enum RenderMode { Lit, Unlit, Normals, Uv, Wireframe }
+
+public static class RenderModes
+{
+    public static int ShaderCode(RenderMode mode) => mode switch
+    {
+        RenderMode.Lit or RenderMode.Wireframe => 0,
+        RenderMode.Unlit => 1,
+        RenderMode.Normals => 2,
+        RenderMode.Uv => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "A new RenderMode needs a shader code."),
+    };
+}`),
+          why: 'عدد همان چیزی است که شیدر <code>uMode</code> با آن <code>if</code> می‌زند. <code>_ =&gt; throw</code> یعنی مقدار تازه‌ی enum بدون عدد، بی‌صدا ۰ نمی‌شود.' },
+        { file: 'SceneViewModel.cs', place: 'جایگزین <code>ShowUv</code>', src: dd(`
+public partial RenderMode Mode { get; set; } = RenderMode.Lit; // how the scene is shown (lesson 27); read every frame
+
+public IReadOnlyList<RenderMode> RenderModeChoices { get; } = Enum.GetValues<RenderMode>(); // the ComboBox lists these`),
+          why: 'ComboBox فهرست را از ViewModel می‌گیرد؛ پس هر مقدار تازه‌ی enum خودکار در منو می‌آید.' },
+        { file: 'MainWindow.xaml', place: 'به‌جای <code>CheckBox</code> «Show UV»', src: dd(`
+<TextBlock Text="Mode" Margin="16,0,8,0" />
+<ComboBox Width="100" ItemsSource="{Binding RenderModeChoices}" SelectedItem="{Binding Mode}" />`),
+          why: 'همان الگوی انتخاب شکل رشد (درس ۲۰): <code>ItemsSource</code> و <code>SelectedItem</code>.' }
+      ],
+      see: 'build سبز. <code>ShowUv</code> حذف شد (snapshot قدیمی در <code>app/snapshots/lesson-26</code>). هنوز شیدر <code>uShowUv</code> دارد؛ قدم بعد.',
+      errors: [
+        'خطای «not all code paths…» یا مقدار ۰ برای حالت تازه ← شاخه‌ی <code>_ =&gt; throw</code> را برنداشته باش؛ آن شبکه‌ی ایمنی است.',
+        'ComboBox خالی است ← <code>RenderModeChoices</code> را به <code>ItemsSource</code> نداده‌ای یا نامش را غلط نوشته‌ای (Binding خطا نمی‌دهد، فقط در Output هشدار می‌نویسد).'
+      ],
+      widgets: []
+    },
+    {
+      title: 'شیدر: یک <code>uMode</code> و سه تصمیم ساده', minutes: 8,
+      problem: 'شیدر باید بر اساس <code>uMode</code> سه چیز را نشان بدهد: بدون نور (رنگِ خود عکس)، نرمال به‌صورت رنگ، UV به‌صورت رنگ.',
+      options: [
+        '<b>سه شیدر جدا:</b> هر کدام کوتاه؛ ولی هر تغییر مشترک (UV، cutout) سه بار تکرار می‌شود.',
+        '<b>یک شیدر، <code>uMode</code> و زودتر برگشتن (<code>return</code>):</b> کنار هم، یک جا برای نگهداری؛ و شاخه‌ی یکنواخت (همه‌ی پیکسل‌ها یک مسیر) برای GPU ارزان است.',
+        '<b>یک uniform برای هر حالت (bool):</b> دوباره همان ترکیب‌های بی‌معنا.'
+      ],
+      choice: 'گزینه‌ی دوم. <b>Normals:</b> نرمال بین −۱ و ۱ است و رنگ بین ۰ و ۱؛ پس <code>n * 0.5 + 0.5</code>. رو به بالا (۰،۱،۰) می‌شود (۰٫۵، ۱، ۰٫۵) = سبز روشن؛ محور x قرمز، y سبز، z آبی. <b>مهم:</b> این «رنگ شیء» نیست؛ جهت سطح است. <b>Unlit:</b> ضریب نور را ۱ می‌کنیم؛ رنگ خودِ عکس بدون سایه. <b>Uv:</b> همان آینه‌ی درس ۲۴.',
+      code: [
+        { file: 'Shaders.cs', place: 'شیدر فراگمنت (آن زمان؛ وسط <code>main</code>)', src: dd(`
+uniform int uMode;   // 0 lit, 1 unlit, 2 normals, 3 uv: see RenderModes.ShaderCode
+if (uMode == 2) { FragColor = vec4(n * 0.5 + 0.5, 1.0); return; } // -1..1 becomes 0..1: a colour you can see
+if (uMode == 3) { FragColor = vec4(vUv, 0.0, 1.0); return; }     // u red, v green
+float light = uMode == 1 ? 1.0 : 0.25 + 0.75 * diffuse; // unlit: the picture's own colour, no shading
+FragColor = vec4(baseColor * light, 1.0); // 0.25 = ambient`),
+          why: 'نرمال و UV پیش از نور برمی‌گردند؛ بقیه یک ضریب <code>light</code> می‌گیرند. <code>discard</code> درس ۲۶ جلوتر از این‌ها است، پس در همه‌ی حالت‌ها شکل برگ حفظ می‌شود.' },
+        { file: 'MainWindow.xaml.cs', place: 'داخل <code>DrawLit</code> (آن زمان)', src: dd(`
+_lit.SetInt("uMode", RenderModes.ShaderCode(_vm.Mode)); // pulled every frame, like ShowGrid`),
+          why: 'View هر فریم می‌خواند؛ مثل <code>ShowGrid</code>. رویداد و پرچم کثیف لازم نیست، چون چیزی بازسازی نمی‌شود.' },
+        { file: 'RenderModeTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/RenderModeTests.cs', src: dd(`
+[Fact]
+public void ANewModeWithoutAShaderCode_FailsLoudly()
+    => Assert.Throws<ArgumentOutOfRangeException>(() => RenderModes.ShaderCode((RenderMode)99));
+
+[Fact]
+public void EveryMode_HasAShaderCode_InsideTheRangeTheShaderKnows()
+    => Assert.All(Enum.GetValues<RenderMode>(), m => Assert.InRange(RenderModes.ShaderCode(m), 0, 3));`),
+          why: 'تست قرارداد (مثل درس ۱۹): شماره‌ای که C# می‌دهد باید در محدوده‌ای باشد که شیدر می‌شناسد. اگر کسی حالت تازه‌ای بیفزاید و شیدر را فراموش کند، این تست قرمز می‌شود.' }
+      ],
+      see: 'build سبز و <b>۱۲۵ تست سبز</b> (۱۲۱ − ۱ تست <code>ShowUv</code> + ۵ تست حالت). <b>آزمون جهش:</b> کد <code>Unlit</code> را ۰ کردم ← تست «فقط Wireframe کد مشترک دارد» افتاد. روی ویندوز: ComboBox را عوض کن؛ Normals باید بالای شاخه‌ها سبز روشن باشد. (🧪 دیده نشد ⚠.)',
+      errors: [
+        'همه‌ی حالت‌ها شبیه Lit ← <code>uMode</code> را به شیدر نفرستاده‌ای (<code>SetInt</code> بعد از <code>Use()</code>).',
+        'در Normals رنگ‌ها وقتی شیء می‌چرخد تغییر می‌کنند ← درست است؛ نرمال با <code>uModel</code> می‌چرخد، پس رنگ جهت سطح در دنیاست.'
+      ],
+      widgets: ['guess27a'],
+      safe: true
+    },
+    {
+      title: 'Wireframe: «چگونه رسترایز کنیم»، نه «چه رنگی»', minutes: 7,
+      problem: 'می‌خواهیم فقط لبه‌ی مثلث‌ها را ببینیم. کجا؟',
+      options: [
+        '<b>شیدر جدا که خط بکشد:</b> نیاز به داده‌ی اضافه (فاصله تا لبه)؛ کار زیاد.',
+        '<b>یک بار <code>GL.PolygonMode(…, Line)</code> در ابتدای فریم:</b> همه‌ی مثلث‌ها بعد از آن فقط لبه می‌کشند؛ شیدر دست‌نخورده.',
+        '<b>مش را با <code>PrimitiveType.Lines</code> بسازیم:</b> ایندکس‌ها جدا می‌شوند؛ دو نسخه‌ی مش.'
+      ],
+      choice: 'گزینه‌ی دوم. docs.gl: <code>glPolygonMode</code> فقط رسترایز را عوض می‌کند و <code>face</code> باید <code>GL_FRONT_AND_BACK</code> باشد. <b>تله‌ی کامپایلر:</b> اولش <code>MaterialFace.FrontAndBack</code> نوشتم و build هشدار <code>CS0618</code> داد: «<code>GL.PolygonMode(MaterialFace, PolygonMode)</code> منسوخ است؛ از نسخه‌ی <code>TriangleFace</code> استفاده کن». <b>تله‌ی منطق:</b> با <code>Wireframe</code>، خط لبه‌ی کارت برگ روی پیکسل‌های با آلفای ۰ می‌افتد و <code>discard</code> آن‌ها را می‌خورد؛ پس در این حالت آستانه را صفر می‌کنیم.',
+      code: [
+        { file: 'MainWindow.xaml.cs', place: 'داخل <code>OnRender</code>، بعد از <code>Enable(DepthTest)</code>', src: dd(`
+GL.PolygonMode(TriangleFace.FrontAndBack, RenderModes.IsWireframe(_vm.Mode) ? PolygonMode.Line : PolygonMode.Fill); // the only face value core profile accepts`),
+          why: 'هر فریم صراحتاً <code>Fill</code> یا <code>Line</code> می‌گذاریم تا حالت از فریم قبل «به ارث نرسد».' },
+        { file: 'MainWindow.xaml.cs', place: 'داخل <code>DrawLit</code> (آن زمان)', src: dd(`
+_lit.SetFloat("uCutoff", RenderModes.IsWireframe(_vm.Mode) ? 0f : cutoff); // else the outline of a transparent card is discarded // 0 keeps every pixel; 0.5 keeps the opaque half of the leaf picture`),
+          why: 'تعامل دو ویژگی: Wireframe و Cutout. در درس ۲۸ این قاعده به <code>Material.ForMode</code> می‌رود.' }
+      ],
+      see: 'build ۰ خطا و <b>۰ هشدار</b> (با <code>TriangleFace</code>). روی ویندوز: Wireframe ← تنه و مکعب و کارت‌های برگ همه فقط لبه. (🧪 دیده نشد ⚠.)',
+      errors: [
+        'هشدار <code>CS0618</code> ← از <code>MaterialFace</code> به <code>TriangleFace</code> برو.',
+        'بعد از برگشتن از Wireframe همه‌چیز لبه می‌ماند ← <code>Fill</code> را صریح نگذاشته‌ای.',
+        'در Wireframe برگ‌ها تقریباً ناپدید می‌شوند ← آستانه‌ی cutoff را صفر نکرده‌ای.'
+      ],
+      widgets: ['guess27b'],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: حالت «Depth» را اضافه کن؛ کدام تست اول می‌افتد؟',
+    task: 'مقدار <code>Depth</code> را به enum اضافه کن (بدون دست‌زدن به <code>ShaderCode</code>). <code>dotnet test</code> را اجرا کن و ببین کدام تست‌ها می‌افتند. بعد کد ۴ را به <code>ShaderCode</code> بده و تست محدوده را به‌روز کن.',
+    hints: [
+      'اول فقط enum را عوض کن و تست را اجرا کن؛ پیام <code>A new RenderMode needs a shader code.</code> را می‌بینی.',
+      'بعد یک شاخه به <code>switch</code> اضافه کن.',
+      'تست محدوده‌ی <code>InRange(..., 0, 3)</code> باید ۴ را هم قبول کند؛ چون شیدر هنوز نمی‌داند، یک شاخه‌ی <code>uMode == 4</code> در شیدر هم لازم است (اینجا فقط تست‌ها را به‌روز می‌کنیم).'
+    ],
+    answerFile: 'RenderMode.cs',
+    answer: dd(`
+public enum RenderMode { Lit, Unlit, Normals, Uv, Wireframe, Depth }
+
+// in ShaderCode:
+RenderMode.Depth => 4,
+
+// in RenderModeTests: the shader will learn code 4 too
+Assert.InRange(RenderModes.ShaderCode(m), 0, 4)`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد: بدون شاخه، دو تست افتاد؛ با شاخه، یک تست (محدوده) تا ۴ را قبول کرد و بقیه سبز شد.'
+  },
+  quiz: [
+    { q: 'کدام یک برای «Normals و UV با هم»‌ی بی‌معنا مشکل می‌سازد؟', o: ['چند bool مستقل', 'یک enum', 'هیچ‌کدام'], a: 0, e: 'چهار bool = ۱۶ ترکیب که فقط ۵ تایش معنا دارد. enum فقط ترکیب‌های معنادار را قابل‌بیان می‌کند.' },
+    { q: 'رنگ پیکسل در حالت Normals، وقتی نرمال <code>(0, 1, 0)</code> است، چیست؟', o: ['(۰٫۵، ۱، ۰٫۵) سبز روشن', '(۰، ۱، ۰) سبز خالص', 'سیاه'], a: 0, e: '<code>n * 0.5 + 0.5</code> = (۰٫۵، ۱، ۰٫۵). برای همین نرمال‌ها هیچ‌وقت سیاه خالص نیستند مگر نرمال (−۱،−۱،−۱).' },
+    { q: '<code>PolygonMode.Line</code> دقیقاً چه چیزی را عوض می‌کند؟', o: ['رسترایز مثلث‌ها (به لبه)؛ نه شیدر و نه داده', 'رنگ پیکسل‌ها', 'شمار رأس‌ها'], a: 0, e: 'docs.gl: «polygon mode فقط رسترایز نهایی را تغییر می‌دهد»؛ رأس‌ها قبل از آن روشن/بریده می‌شوند.' }
+  ],
+  summary: [
+    '<b>حالت‌های ناسازگار = enum،</b> نه چند bool. مستقل‌ها (مثل <code>ShowGrid</code>) bool می‌مانند.',
+    '<b>یک شیدر، یک <code>uMode</code>؛</b> و <code>ShaderCode</code> تنها پلِ بین C# و GLSL است، با تست قرارداد.',
+    '<b>Normals رنگ جهت است،</b> نه رنگ شیء: <code>n * 0.5 + 0.5</code>.',
+    '<b>Wireframe رسترایز را عوض می‌کند، نه شیدر،</b> ولی با cutout تعامل دارد؛ هشدار کامپایلر را جدی بگیر.'
+  ],
+  next: 'درس ۲۸: متریال به‌عنوان داده. <code>DrawLit</code> حالا رنگ، عکس، تکرار و آستانه را جدا جدا می‌گیرد و قاعده‌ی «Wireframe آستانه را صفر کن» در <code>MainWindow</code> مانده. همه را در یک <code>Material</code> (رکورد داده) جمع می‌کنیم.',
+  commit: 'lesson-27: RenderMode enum (Lit, Unlit, Normals, Uv, Wireframe) replaces ShowUv, uMode in the shader, PolygonMode wireframe, 125 tests',
+  tag: 'lesson-27-done',
+  verify: [['ok', '✅ build ۰ خطا/۰ هشدار (پس از رفع هشدار <code>CS0618</code>)؛ ۱۲۵ تست سبز؛ آزمون جهش (Unlit=0) ← تست افتاد'], ['ok', '✅ «glPolygonMode» از docs.gl خوانده شد (face فقط FRONT_AND_BACK؛ فقط رسترایز)'], ['warn', '⚠ اجرای OpenGL/WPF روی ویندوز دیده نشد؛ رفتار Wireframe+Cutout بر پایه‌ی منطق شیدر است، نه مشاهده']],
+  sources: [
+    ['glPolygonMode — docs.gl', 'https://docs.gl/gl4/glPolygonMode', 'ok'],
+    ['هشدار کامپایلر CS0618 برای <code>GL.PolygonMode(MaterialFace, …)</code> (OpenTK 4.9.4) — خروجی build همین اجرا', 'https://github.com/opentk/opentk', 'ok'],
+    ['Records (switch expression/with در درس ۲۸) — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record', 'ok']
+  ]
+},
+{
+  id: 28, title: 'متریال به‌عنوان داده: <code>Material</code>، رکورد و <code>with</code>', minutes: 21, safeAfter: 1,
+  hook: '<code>DrawLit</code> حالا چهار پارامتر جدا دارد (رنگ، عکس، تکرار، آستانه) و هر ویژگی تازه یکی دیگر می‌خواهد. و قاعده‌ی «در Wireframe آستانه را صفر کن» وسط <code>MainWindow</code> مانده. ایده: «ظاهرِ یک سطح» را به‌صورت <b>داده</b> جمع کن، نه کد. دمو را بازی کن و ببین سه متریال از <i>یک</i> شیدر چه می‌گیرند.',
+  hookWidget: 'matSim',
+  recap: 'درس ۲۷ را مرور کن: ۱) <code>RenderMode</code> یک enum است و <code>ShaderCode</code> تنها پل به GLSL. ۲) Wireframe رسترایز را عوض می‌کند ولی با cutout تعامل دارد. <details><summary>و از درس ۱۹</summary>OCP: ویژگی تازه باید «اضافه» شود، نه اینکه کد قدیمی را سوراخ کند. پارامتر پنجم برای <code>DrawLit</code> دقیقاً همان سوراخ‌کردن است.</details>',
+  steps: [
+    {
+      title: 'مسئله: لیست بلند پارامتر. متریال چه باشد؟', minutes: 7,
+      problem: '<code>DrawLit(mesh, model, viewProj, color, texture, uvScale, cutoff)</code>. هر شیء (مکعب، تنه، برگ) ترکیب متفاوتی از این‌ها دارد، و ویژگی بعدی (مثلاً براقیت) پارامتر هشتم می‌شود. متریال را چه‌طور بسازیم؟',
+      options: [
+        '<b>کلاس پایه <code>Material</code> با متد <code>Apply(shader)</code> و زیرکلاس‌ها:</b> انعطاف‌پذیر؛ ولی داده با GL قاطی می‌شود: دیگر روی لینوکس تست نمی‌شود.',
+        '<b>دیکشنری <code>string → object</code>:</b> هر چیزی می‌گنجد؛ ولی غلط تایپی تا اجرا پیدا نمی‌شود و نوع‌ها گم می‌شوند.',
+        '<b>رکورد داده‌ی بی‌GL در Core:</b> رنگ، <code>TextureKind</code> (نام، نه handle)، تکرار، آستانه. GPU فقط داخل <code>MainWindow</code> می‌ماند.'
+      ],
+      choice: 'گزینه‌ی سوم. «متریال = داده» یعنی می‌شود آن را تست کرد، ذخیره کرد (درس ۳۵) و در گراف نود (فاز G) به‌عنوان مقدار جابه‌جا کرد. <b>مهم:</b> متریال به بافت با <i>نام</i> (<code>TextureKind</code>) اشاره می‌کند، نه با <code>Texture2D</code>؛ چون <code>Texture2D</code> منبع GPU است و فقط وقتی context فعال است ساخته می‌شود. <code>record</code> مقایسه‌ی مقداری و <code>with</code> (کپیِ تغییرداده‌شده) را رایگان می‌دهد؛ Microsoft Learn: «مقایسه‌ی مقداری» و «نحو مختصر برای تغییر بدون تخریب».',
+      code: [
+        { file: 'Material.cs', place: 'فایل تازه: app/TreeMaker.Core/Rendering/Material.cs (بالا)', src: dd(`
+public enum TextureKind { None, Bark, Leaf }
+
+public sealed record Material(string Name, Vector3 Color, TextureKind Texture = TextureKind.None, Vector2? UvScale = null, float AlphaCutoff = 0f)
+{
+    public Vector2 Scale => UvScale ?? Vector2.One;
+}`),
+          why: 'پارامترهای اختیاری: متریال ساده فقط نام و رنگ می‌گیرد. <code>Vector2?</code> چون «تکرار ندارد» با <code>null</code> بیان می‌شود و <code>Scale</code> آن را به (۱،۱) تبدیل می‌کند. (<code>ForMode</code> در قدم ۲ به همین رکورد افزوده می‌شود.)' },
+        { file: 'Material.cs', place: 'پایین فایل', src: dd(`
+public static readonly Material Cube = new("Cube", new(0.35f, 0.75f, 0.45f));
+public static readonly Material Bark = new("Bark", new(0.55f, 0.38f, 0.22f), TextureKind.Bark, new Vector2(3f, 1f)); // 3 times around the trunk
+public static readonly Material Leaf = new("Leaf", new(0.3f, 0.8f, 0.3f), TextureKind.Leaf, AlphaCutoff: 0.5f);`),
+          why: 'سه متریال کتاب‌خانه (درون کلاس ایستای <code>Materials</code>). اعداد جادویی که قبلاً در <code>OnRender</code> پخش بودند اینجا اسم گرفته‌اند.' }
+      ],
+      see: 'build سبز؛ هنوز کسی <code>Materials</code> را به کار نمی‌برد.',
+      errors: [
+        '<code>Vector2? UvScale = null</code> خطا می‌دهد ← <code>using OpenTK.Mathematics;</code> را نداری.',
+        'آرگومان نام‌دار <code>AlphaCutoff: 0.5f</code> کامپایل نمی‌شود ← نام پارامتر رکورد (حرف بزرگ) را غلط نوشته‌ای.'
+      ],
+      widgets: []
+    },
+    {
+      title: 'قاعده‌ی حالت‌ها را به متریال ببر: <code>ForMode</code> و <code>with</code>', minutes: 7,
+      problem: 'قاعده‌ی «در Wireframe آستانه ۰» الان در <code>MainWindow</code> است و فقط با GL قابل‌دیدن. کجا باید باشد؟',
+      options: [
+        '<b>همان‌جا بماند:</b> کار می‌کند؛ ولی تست نمی‌شود و هر ماده‌ی تازه‌ای که قاعده‌ی خودش را دارد، <code>DrawLit</code> را بزرگ‌تر می‌کند.',
+        '<b>یک متد <code>ForMode(mode)</code> روی خود متریال که یک متریال تازه برمی‌گرداند:</b> قاعده کنار داده است، تست‌پذیر؛ و <code>DrawLit</code> فقط <code>material.ForMode(mode)</code> را می‌پرسد.',
+        '<b>تغییر دادن خودِ <code>Materials.Leaf</code> (mutable):</b> متریال مشترک است؛ تغییرش همه‌جا اثر می‌گذارد و برنمی‌گردد.'
+      ],
+      choice: 'گزینه‌ی دوم. <code>this with { AlphaCutoff = 0f }</code> یک <b>کپی</b> می‌سازد و اصل دست‌نخورده می‌ماند؛ و اگر حالت چیزی از متریال نمی‌خواهد، <code>this</code> را برمی‌گردانیم (بدون کپی). برای همین تست از <code>Assert.Same</code> استفاده می‌کند.',
+      code: [
+        { file: 'Material.cs', place: 'داخل رکورد <code>Material</code>', src: dd(`
+public Material ForMode(RenderMode mode) => RenderModes.IsWireframe(mode) ? this with { AlphaCutoff = 0f } : this;`),
+          why: 'قاعده‌ی Wireframe دیگر از <code>MainWindow</code> خارج شد؛ اگر روزی حالت دومی هم چیزی خواست، همین‌جا بیاید.' },
+        { file: 'MaterialTests.cs', place: 'فایل تازه: app/TreeMaker.Tests/MaterialTests.cs (داخل تست)', src: dd(`
+var wire = Materials.Leaf.ForMode(RenderMode.Wireframe);
+Assert.Equal(0f, wire.AlphaCutoff);
+Assert.Equal(0.5f, Materials.Leaf.AlphaCutoff);          // 'with' made a copy
+Assert.Same(Materials.Leaf, Materials.Leaf.ForMode(RenderMode.Lit));`),
+          why: 'چهار ادعا: کپی صفر شد؛ اصل ۰٫۵ ماند؛ حالت دیگر همان نمونه را برمی‌گرداند.' }
+      ],
+      see: 'build سبز. <b>آزمون جهش:</b> بدنه‌ی <code>ForMode</code> را به <code>this</code> برگرداندم ← تست افتاد.',
+      errors: [
+        '<code>with</code> خطا می‌دهد ← فقط روی <code>record</code> (و struct) کار می‌کند؛ <code>class</code> معمولی نه.',
+        'تست <code>Assert.Same</code> می‌افتد ← <code>ForMode</code> برای حالت‌های دیگر هم کپی می‌سازد.'
+      ],
+      widgets: ['guess28a']
+    },
+    {
+      title: 'اتصال: یک <code>DrawLit(material)</code> و دیکشنری بافت‌ها', minutes: 7,
+      problem: '<code>MainWindow</code> باید از <code>TextureKind</code> به <code>Texture2D</code> برسد. و تست باید جلوی «نوع بافتِ بدون عکس» را بگیرد.',
+      options: [
+        '<b>یک فیلد برای هر بافت (<code>_bark</code>، <code>_leaf</code>…):</b> همین بود؛ با هر نوع تازه یک فیلد و یک جای اتصال.',
+        '<b>دیکشنری <code>TextureKind → Texture2D</code> که با حلقه روی enum پر می‌شود و <code>ProceduralTextures.For(kind)</code> عکس می‌دهد:</b> نوع تازه = یک مقدار enum + یک شاخه در <code>For</code>.'
+      ],
+      choice: 'گزینه‌ی دوم. و تست قرارداد: «هر نوع غیر از None عکس دارد» و «هر متریال عکس‌دار، عکسش وجود دارد». <code>For(None)</code> عمداً استثنا می‌دهد: «بدون عکس» نباید به‌صورت عکس خالی ساخته شود.',
+      code: [
+        { file: 'MainWindow.xaml.cs', place: 'داخل <code>CreateScene</code>', src: dd(`
+foreach (var kind in Enum.GetValues<TextureKind>().Where(k => k != TextureKind.None))
+    _textures[kind] = new Texture2D(ProceduralTextures.For(kind)); // GL calls: the context is current inside Render`),
+          why: 'فیلدهای <code>_bark</code> و <code>_leaf</code> حذف شدند؛ فقط یک دیکشنری مانده.' },
+        { file: 'MainWindow.xaml.cs', place: 'داخل <code>DrawLit(…, Material material)</code> (آن زمان)', src: dd(`
+var m = material.ForMode(_vm.Mode); // the render mode may change the material (wireframe keeps every pixel)
+_lit.SetVector3("uColor", m.Color);
+_lit.SetInt("uUseTex", m.Texture == TextureKind.None ? 0 : 1);
+_lit.SetVector2("uUvScale", m.Scale);
+_lit.SetFloat("uCutoff", m.AlphaCutoff);
+if (m.Texture != TextureKind.None) _textures[m.Texture].Bind(); // unit 0; the sampler uTex reads unit 0`),
+          why: 'تمام «چگونه ظاهر شود» یک جا خوانده می‌شود. سه صدازدن <code>DrawLit</code> هم کوتاه شدند: <code>DrawLit(_trunkMesh!, _trunk.ToMatrix(), viewProj, Materials.Bark);</code>.' },
+        { file: 'MaterialTests.cs', place: 'همان فایل', src: dd(`
+foreach (var kind in Enum.GetValues<TextureKind>().Where(k => k != TextureKind.None))
+    Assert.NotEmpty(ProceduralTextures.For(kind).Rgba);
+Assert.Throws<ArgumentOutOfRangeException>(() => ProceduralTextures.For(TextureKind.None));`),
+          why: 'اگر کسی <code>TextureKind.Moss</code> بیفزاید و <code>For</code> را فراموش کند، این تست می‌افتد (نه اینکه روی ویندوز، صفحه‌ی سیاه ببینی).' }
+      ],
+      see: 'build ۰ خطا/۰ هشدار، <b>۱۳۰ تست سبز</b> (۱۲۵ + ۵). ظاهر صحنه باید با درس ۲۷ دقیقاً یکی باشد؛ هیچ ویژگی تازه‌ای نیست، فقط ساختار. (🧪 دیده نشد ⚠.)',
+      errors: [
+        '<code>KeyNotFoundException</code> هنگام کشیدن ← دیکشنری بافت‌ها را در <code>CreateScene</code> پر نکرده‌ای یا نوع جدیدی ساخته‌ای که در حلقه نیست.',
+        'همه‌ی متریال‌ها بی‌عکس ← <code>m.Texture</code> را بررسی نکرده‌ای؛ <code>uUseTex</code> صفر ماند.'
+      ],
+      widgets: [],
+      safe: true
+    }
+  ],
+  exercise: {
+    title: 'تمرین: رکورد‌ها با مقدار مقایسه می‌شوند',
+    task: 'تستی بنویس که ثابت کند: متریالی که با همان مقدارهای <code>Materials.Leaf</code> ساخته شود با آن <b>برابر</b> است (ولی نمونه‌ی دیگری است)، و با تغییر آستانه برابر نیست.',
+    hints: [
+      '<code>Assert.Equal(a, b)</code> برای رکورد، <code>Equals</code> مقداری را صدا می‌زند.',
+      'نام، رنگ، <code>TextureKind</code> و آستانه را عیناً بنویس: <code>new Material("Leaf", new(0.3f, 0.8f, 0.3f), TextureKind.Leaf, AlphaCutoff: 0.5f)</code>.',
+      '<code>Materials.Leaf with { AlphaCutoff = 0.4f }</code> را با <code>Assert.NotEqual</code> بسنج.'
+    ],
+    answerFile: 'MaterialTests.cs',
+    answer: dd(`
+[Fact]
+public void Records_AreEqualByValue_NotByReference()
+{
+    var same = new Material("Leaf", new(0.3f, 0.8f, 0.3f), TextureKind.Leaf, AlphaCutoff: 0.5f);
+    Assert.Equal(Materials.Leaf, same);
+    Assert.NotSame(Materials.Leaf, same);
+    Assert.NotEqual(Materials.Leaf, Materials.Leaf with { AlphaCutoff = 0.4f });
+}`),
+    answerNote: 'تمرین است و در <code>/app</code> نیست؛ روی کپی موقت اجرا شد و سبز بود (مقایسه‌ی <code>Vector3</code> و <code>Vector2?</code> هم مقداری است).'
+  },
+  quiz: [
+    { q: 'چرا متریال به بافت با <code>TextureKind</code> اشاره می‌کند، نه <code>Texture2D</code>؟', o: ['<code>Texture2D</code> منبع GPU است و فقط با context فعال ساخته می‌شود؛ متریال باید بی‌GL و تست‌پذیر بماند', 'چون enum سریع‌تر است', 'چون <code>Texture2D</code> رکورد نیست'], a: 0, e: 'داده را از منبع جدا کن: نام در داده، handle در View.' },
+    { q: '<code>var wire = leaf with { AlphaCutoff = 0f };</code> بعد از اجرا مقدار <code>leaf.AlphaCutoff</code> چیست؟', o: ['همان مقدار قبلی (۰٫۵)؛ <code>with</code> کپی می‌سازد', '۰', 'خطا'], a: 0, e: 'Microsoft Learn: <code>with</code> «تغییر بدون تخریب» است: نمونه‌ی تازه می‌دهد و اصل دست‌نخورده می‌ماند.' },
+    { q: 'اگر <code>ForMode</code> برای حالت Lit هم کپی بسازد، چه چیزی از دست می‌رود؟', o: ['تست <code>Assert.Same</code> و یک تخصیص حافظه‌ی بی‌دلیل در هر فریم', 'هیچ‌چیز', 'متریال تغییر می‌کند'], a: 0, e: 'برگرداندن <code>this</code> وقتی تغییری لازم نیست، هم کپی نمی‌سازد و هم به تست اجازه می‌دهد هویت را بسنجد.' }
+  ],
+  summary: [
+    '<b>متریال = داده‌ی بی‌GL:</b> رنگ، نوع بافت (نام)، تکرار، آستانه؛ تست‌پذیر و قابل‌ذخیره.',
+    '<b>رکورد:</b> مقایسه‌ی مقداری و <code>with</code> برای نسخه‌ی تغییریافته؛ اصل دست‌نخورده.',
+    '<b>قاعده کنار داده بنشیند:</b> «Wireframe آستانه را صفر می‌کند» حالا در <code>ForMode</code> است و تست دارد.',
+    '<b>نوع تازه = یک مقدار enum + یک شاخه + تست قرارداد،</b> نه ویرایش <code>DrawLit</code>.'
+  ],
+  next: 'درس ۲۹ (فاز G): مدل گراف نود: <code>Node</code>، <code>Port</code>، <code>Edge</code> (بدون UI). متریال داده است و گراف هم داده می‌شود: همان فکر. ⚠ شماره‌ی درس‌های گراف به بعد در ROADMAP یکی جلو رفت (تکسچر دو درس شد).',
+  commit: 'lesson-28: Material as data (record, TextureKind, ForMode with `with`), texture dictionary, DrawLit(material), 130 tests',
+  tag: 'lesson-28-done',
+  verify: [['ok', '✅ build ۰ خطا/۰ هشدار؛ ۱۳۰ تست سبز؛ آزمون جهش (<code>ForMode</code> بدون قاعده) ← تست افتاد'], ['ok', '✅ «Records» از Microsoft Learn خوانده شد (مقایسه‌ی مقداری، تغییر بدون تخریب با <code>with</code>)'], ['warn', '⚠ اجرای WPF/OpenGL روی ویندوز دیده نشد']],
+  sources: [
+    ['Records (C# reference): value equality و <code>with</code> — Microsoft Learn', 'https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record', 'ok'],
+    ['with expression: صفحه‌ی جدا باز نشد', 'https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/with-expression', 'warn']
+  ]
 }
 
 ];
@@ -5554,13 +6358,13 @@ const ROAD = [
   ['C — Style و تم', ['۱۲ Style و Trigger|12', '۱۳ ResourceDictionary|13', '۱۴ تم روشن/تیره|14']],
   ['D — تولید تنه و شاخه', ['۱۵ تنه: استوانه و پرچم کثیف|15', '۱۶ شاخه‌ی بازگشتی|16', '۱۷ seed و تکرارپذیری|17', '۱۸ برگ: کارت و gl_FrontFacing|18', '۱۹ Strategy برای رشد|19']],
   ['E — کنترل‌ها', ['۲۰ UserControl و DataContext|20', '۲۱ CustomControl و DependencyProperty|21', '۲۲ DI و ریشه‌ی ترکیب|22', '۲۳ لاگ و TreeBuilder|23']],
-  ['F — متریال و رندر', ['۲۴ تکسچر', '۲۵ Cutout', '۲۶ حالت‌های رندر', '۲۷ متریال به‌عنوان داده']],
-  ['G — گراف نود', ['۲۸ مدل گراف', '۲۹ ارزیابی گراف', '۳۰ ویرایشگر: نمایش', '۳۱ ویرایشگر: اتصال', '۳۲ مقدار پورت (union؟ جدید C# 15)']],
-  ['H — Undo، ذخیره، بارگذاری', ['۳۳ Undo/Redo', '۳۴ ادغام تغییرات', '۳۵ JSON', '۳۶ نسخه‌ی فایل', '۳۷ async و خطا']],
-  ['I — باد', ['۳۸ فنر', '۳۹ باد']],
-  ['J — لود مدل', ['۴۰ OBJ', '۴۱ glTF']],
-  ['K — داکینگ', ['۴۲ AvalonDock', '۴۳ داکینگ خودمان ۱', '۴۴ داکینگ خودمان ۲']],
-  ['L — پرفورمنس', ['۴۵ پروفایل', '۴۶ حافظه', '۴۷ Instancing', '۴۸ دیباگ']]
+  ['F — متریال و رندر', ['۲۴ UV و رأس هشت‌عددی|24', '۲۵ تکسچر: بارگذاری، wrap، mipmap|25', '۲۶ Cutout و discard|26', '۲۷ حالت‌های رندر (enum)|27', '۲۸ متریال به‌عنوان داده|28']],
+  ['G — گراف نود', ['۲۹ مدل گراف', '۳۰ ارزیابی گراف', '۳۱ ویرایشگر: نمایش', '۳۲ ویرایشگر: اتصال', '۳۳ مقدار پورت (union؟ جدید C# 15)']],
+  ['H — Undo، ذخیره، بارگذاری', ['۳۴ Undo/Redo', '۳۵ ادغام تغییرات', '۳۶ JSON', '۳۷ نسخه‌ی فایل', '۳۸ async و خطا']],
+  ['I — باد', ['۳۹ فنر', '۴۰ باد']],
+  ['J — لود مدل', ['۴۱ OBJ', '۴۲ glTF']],
+  ['K — داکینگ', ['۴۳ AvalonDock', '۴۴ داکینگ خودمان ۱', '۴۵ داکینگ خودمان ۲']],
+  ['L — پرفورمنس', ['۴۶ پروفایل', '۴۷ حافظه', '۴۸ Instancing', '۴۹ دیباگ']]
 ];
 
 /* ---------- progress ---------- */
@@ -5580,6 +6384,73 @@ function refreshProgress() {
 function setDone(id, v) { if (v) S.done[id] = true; else delete S.done[id]; save(); refreshProgress(); }
 
 /* ---------- code block (≤15 lines is enforced by a console warning) ---------- */
+/* ---------- syntax highlighting (no library, works offline; hl:begin) ---------- */
+const HL_ESC = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const HL_KW = 'abstract|as|async|await|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|get|goto|if|implicit|in|init|interface|internal|is|lock|namespace|new|null|operator|out|override|params|partial|private|protected|public|readonly|record|ref|required|return|sealed|set|sizeof|static|struct|switch|this|throw|true|false|try|typeof|unchecked|unsafe|using|virtual|volatile|when|where|while|yield|field|value|with|and|or|not|discard|uniform|layout|varying|attribute|precision|flat|smooth';
+const HL_TY = 'bool|byte|char|decimal|double|dynamic|float|int|long|nint|object|sbyte|short|string|uint|ulong|ushort|var|void|vec2|vec3|vec4|mat3|mat4|ivec2|ivec3|sampler2D';
+const HL_SH = 'git|dotnet|cd|mkdir|cp|mv|rm|echo|cat|grep|node|npm|npx|curl|export|sudo|ls';
+const HL_RULES = {
+  cs: [
+    ['com doc', /\/\/\/.*/y], ['com', /\/\/.*/y], ['com', /\/\*[\s\S]*?(?:\*\/|$)/y],
+    ['str', /"""[\s\S]*?(?:"""|$)/y], ['str', /[$@]*"(?:[^"\\\n]|\\.)*"?/y], ['str', /'(?:[^'\\\n]|\\.)'/y],
+    ['pre', /#(?:region|endregion|if|else|endif|pragma|nullable|define|version)\b.*/y],
+    ['attr', /(?<=\[)[A-Z]\w*(?=[\](])/y],
+    ['num', /\b\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?[fFdDmMuUlL]{0,2}\b|\b0x[0-9a-fA-F_]+\b/y],
+    ['ty', new RegExp(`\\b(?:${HL_TY})\\b`, 'y')], ['kw', new RegExp(`\\b(?:${HL_KW})\\b`, 'y')],
+    ['gl', /\bgl_\w+/y], ['fld', /\b_[A-Za-z]\w*/y],
+    ['type', /(?<=\bnew\s+)[A-Z]\w*/y], ['prop', /(?<=\.)[A-Za-z_]\w*(?!\w|\s*[(<])/y],
+    ['fn', /\b[A-Za-z_]\w*(?=\s*(?:<[^<>\n]*>)?\()/y], ['type', /\b[A-Z][A-Za-z0-9_]*\b/y],
+    ['op', /=>|[=<>!+\-*/%&|^~?:]+/y], ['pun', /[{}()\[\];,.]/y]
+  ],
+  xml: [
+    ['com', /<!--[\s\S]*?(?:-->|$)/y],
+    ['str', /"[^"\n]*"?/y, m => { const e = /^"\{(\w+(?::\w+)?)([^"]*)\}"$/.exec(m); return e ? [['pun', '"{'], ['fn', e[1]], ['str', e[2]], ['pun', '}"']] : null; }],
+    ['tag', /<\/?[\w:.]+/y], ['pun', /\/?>/y], ['attr', /[\w:.]+(?=\s*=)/y], ['op', /=/y]
+  ],
+  sh: [
+    ['com', /#.*/y], ['str', /"(?:[^"\\\n]|\\.)*"?|'[^'\n]*'?/y], ['var', /\$\w+/y], ['flag', /(?<=\s)--?[\w-]+/y],
+    ['fn', new RegExp(`\\b(?:${HL_SH})\\b`, 'y')], ['num', /\b\d+\b/y], ['op', /[|&;<>=]+/y]
+  ]
+};
+function hlLang(file) {
+  if (file === 'ترمینال') return 'sh';
+  if (/\.(cs|json|js|mjs|cjs)(\.txt)?$/.test(file)) return 'cs';
+  if (/\.(xaml|csproj|xml|props)(\.txt)?$/.test(file)) return 'xml';
+  return null;
+}
+const HL_NAME = { cs: 'C# / GLSL', xml: 'XAML / XML', sh: 'Terminal' };
+function hlTokens(src, lang) {
+  const rules = HL_RULES[lang], out = [];
+  let i = 0, plain = '';
+  const flush = () => { if (plain) { out.push(['', plain]); plain = ''; } };
+  while (i < src.length) {
+    let hit = null;
+    for (const [cls, re, post] of rules) {
+      re.lastIndex = i; const m = re.exec(src);
+      if (m && m[0].length) { hit = [cls, m[0], post]; break; }
+    }
+    if (!hit) { plain += src[i++]; continue; }
+    flush();
+    const parts = hit[2] && hit[2](hit[1]);
+    if (parts) parts.forEach(p => out.push(p)); else out.push([hit[0], hit[1]]);
+    i += hit[1].length;
+  }
+  flush();
+  return out;
+}
+function highlight(src, file) {
+  const lang = hlLang(file);
+  const toks = lang ? hlTokens(src, lang) : [['', src]];
+  const lines = ['']; 
+  for (const [cls, text] of toks)
+    text.split('\n').forEach((part, k) => {
+      if (k) lines.push('');
+      if (part) lines[lines.length - 1] += cls ? `<span class="t-${cls.replace(' ', ' t-')}">${HL_ESC(part)}</span>` : HL_ESC(part);
+    });
+  return lines.map(l => `<span class="ln">${l}</span>`).join('');
+}
+/* hl:end */
+
 function copyText(t, btn) {
   const ok = () => { const o = btn.textContent; btn.textContent = 'کپی شد ✓'; setTimeout(() => btn.textContent = o, 1200); };
   if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(ok, () => fallback()); } else fallback();
@@ -5590,8 +6461,8 @@ function codeBlock(c) {
   if (n > 15) console.warn('Code block longer than 15 lines:', c.file, n);
   const btn = h('button', { class: 'btn copy', type: 'button', onclick: () => copyText(c.src, btn) }, 'کپی');
   return h('figure', { class: 'code', 'data-lines': n, style: 'margin-inline:0' },
-    h('header', null, h('span', { class: 'file' }, c.file), h('span', { class: 'place', html: c.place }), btn),
-    h('pre', null, h('code', { style: 'background:none;padding:0;font-size:inherit' }, c.src)),
+    h('header', null, h('span', { class: 'file' }, c.file), hlLang(c.file) ? h('span', { class: 'lang', title: 'رنگ‌آمیزی نحو' }, HL_NAME[hlLang(c.file)]) : null, h('span', { class: 'place', html: c.place }), btn),
+    h('pre', null, h('code', { style: 'background:none;padding:0;font-size:inherit', html: highlight(c.src, c.file) })),
     h('figcaption', { html: '<b>چه می‌کند و چرا:</b> ' + c.why }));
 }
 function block(label, html) { return h('div', { class: 'block' }, h('h3', null, label), h('div', { html })); }
@@ -5725,7 +6596,7 @@ W.camera = () => {
 /* generic: guess the output */
 function guessWidget(title, code, q, opts, ans, explain) {
   const box = h('div', { class: 'widget' }, h('h4', null, '🤔 ' + title));
-  box.append(h('pre', { class: 'log', style: 'font-size:.85rem' }, code), h('p', { html: q, style: 'margin:6px 0' }));
+  box.append(h('pre', { class: 'log', style: 'font-size:.85rem', html: highlight(code, 'guess.cs') }), h('p', { html: q, style: 'margin:6px 0' }));
   const fb = h('div', { class: 'fb', 'aria-live': 'polite' }, 'یکی را انتخاب کن (حدس‌زدن اشکال ندارد!)');
   const btns = opts.map((t, i) => h('button', { class: 'opt', type: 'button', onclick: () => { btns.forEach(b => b.classList.remove('right', 'wrong')); btns[i].classList.add(i === ans ? 'right' : 'wrong'); fb.innerHTML = (i === ans ? '✅ درست! ' : '🙂 نه کاملاً. ') + explain; if (i !== ans) btns[ans].classList.add('right'); } }, h('span', { class: 'mono', style: 'direction:ltr;unicode-bidi:isolate' }, t)));
   box.append(...btns, fb); return box;
@@ -6686,6 +7557,201 @@ W.logSim = () => {
   paint(); return box;
 };
 W.guess23a = () => guessWidget('خروجی را حدس بزن', 'logger.LogInformation("{Second} then {First}", "a", "b");', 'پیام نهایی چیست؟', ['a then b', 'b then a', 'خطا: نام‌ها با آرگومان‌ها نمی‌خوانند'], 0, 'مستندات: «ترتیب جای‌نگهدارها تعیین می‌کند کدام آرگومان به کدام برسد، نه نام آن‌ها». نام فقط برچسب فیلد است. (تست <code>PlaceholdersAreFilledByPosition_NotByName</code> همین را اجرا کرد.)');
+
+/* ---------- widgets for lessons 24-28 (2D canvas only: no WebGL needed) ---------- */
+const hint = t => h('p', { class: 'muted', style: 'margin:0 0 6px', html: t });
+function pixelCanvas(w, hh) { return h('canvas', { width: w, height: hh, style: `aspect-ratio:${w}/${hh};max-width:${Math.max(w, 320)}px;margin:0 auto;image-rendering:pixelated` }); }
+function pixels(canvas, fn) {
+  let ctx = null; try { ctx = canvas.getContext('2d'); } catch (e) { /* jsdom has no canvas */ }
+  if (!ctx) return null;
+  let img = ctx.createImageData(canvas.width, canvas.height);
+  if (!img || !img.data) img = { data: new Uint8ClampedArray(canvas.width * canvas.height * 4) }; // only in test environments
+  for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+    const c = fn(x, y), o = (y * canvas.width + x) * 4;
+    img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = c.length > 3 ? c[3] : 255;
+  }
+  ctx.putImageData(img, 0, 0); return ctx;
+}
+const sliderRow = (label, min, max, step, val, on) => {
+  const o = h('output', null, String(val));
+  const r = h('input', { type: 'range', min, max, step, value: val, 'aria-label': label, oninput: () => { o.textContent = r.value; on(+r.value); } });
+  return h('label', { class: 'row' }, h('span', null, label), r, o);
+};
+const selectRow = (label, names, on, start = 0) => {
+  const s = h('select', { style: selStyle, 'aria-label': label, onchange: () => on(+s.value) }, ...names.map((n, i) => h('option', { value: i, selected: i === start }, n)));
+  return h('label', { class: 'row' }, h('span', null, label), s);
+};
+
+/* L24: what is a UV? */
+W.uvProbe = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: UV یعنی نشانی روی عکس، نه پیکسل'),
+    hint('ماوس را روی مربع ببر. رنگ مربع همان خروجی «Show UV» است: <b>قرمز = u</b> (چپ ← راست)، <b>سبز = v</b> (پایین ← بالا). اندازه‌ی عکس را عوض کن: UV همان می‌ماند، فقط «خانه‌ی عکس» عوض می‌شود.'));
+  const N = 160, c = pixelCanvas(N, N), out = h('pre', { class: 'log', 'aria-live': 'polite' }, 'ماوس را روی مربع ببر…');
+  let size = 8, mark = null;
+  const draw = () => {
+    const ctx = pixels(c, (x, y) => [Math.round(255 * (x + .5) / N), Math.round(255 * (1 - (y + .5) / N)), 0]); if (!ctx) return;
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1;
+    for (let k = 1; k < size; k++) { const p = Math.round(k * N / size) + .5; ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, N); ctx.moveTo(0, p); ctx.lineTo(N, p); ctx.stroke(); }
+    if (mark) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(mark.tx * N / size, N - (mark.ty + 1) * N / size, N / size, N / size); }
+  };
+  const move = e => {
+    const r = c.getBoundingClientRect(); if (!r.width) return;
+    const u = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), v = Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height));
+    const tx = Math.min(size - 1, Math.floor(u * size)), ty = Math.min(size - 1, Math.floor(v * size));
+    mark = { tx, ty }; draw();
+    out.textContent = `u = ${u.toFixed(2)}   v = ${v.toFixed(2)}\nعکس ${size}×${size}: خانه = (floor(u·${size}), floor(v·${size})) = (${tx}, ${ty})`;
+  };
+  c.addEventListener('pointermove', move); c.addEventListener('pointerdown', move);
+  box.append(c, sliderRow('اندازه‌ی عکس (پیکسل)', 2, 32, 1, size, v => { size = v; mark = null; draw(); }), out);
+  queueMicrotask(draw); return box;
+};
+W.guess24a = () => guessWidget('خروجی را حدس بزن', 'GL.VertexAttribPointer(2, 2, VertexAttribPointerType.Float, false, Stride, 6 * sizeof(float));\n// GL.EnableVertexAttribArray(2);   <- forgotten\n// the shader reads: layout(location = 2) in vec2 aUv;', 'با «Show UV» روشن، چه می‌بینی؟', ['همه‌چیز سیاه (UV همیشه (۰،۰) است)', 'UV درست دیده می‌شود، چون اشاره‌گر تنظیم شده', 'برنامه با استثنای OpenGL می‌افتد'], 0, 'تا <code>EnableVertexAttribArray</code> نزنی، آن attribute خاموش است و شیدر مقدار ثابت پیش‌فرض را می‌خواند (طبق مشخصات: صفر). پس u=v=۰ ← سیاه. هیچ استثنایی پرتاب نمی‌شود؛ برای همین «همه‌چیز سیاه» یعنی اول attributeها را چک کن. (⚠ با اجرا روی ویندوز دیده نشد.)');
+W.seamSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: چرا استوانه یک حلقه‌ی اضافه (درز) می‌خواهد؟'),
+    hint('تنه را «باز» کرده‌ایم: یک نوار. عکس هشت خانه‌ی رنگی است. خط‌های سفید مرز قطعه‌ها هستند. درز را خاموش کن و آخرین قطعه را ببین.'));
+  let seg = 6, seam = true; const W_ = 480, H_ = 56, c = pixelCanvas(W_, H_), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const draw = () => {
+    const hsl = i => { const a = (i % 8) * 45; const f = n => { const k = (n + a / 30) % 12; return Math.round(255 * (.55 - .3 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; };
+    pixels(c, (x, y) => {
+      const t = x / W_ * seg, k = Math.min(seg - 1, Math.floor(t)), f = t - k;
+      const u0 = k / seg, u1 = (k === seg - 1 && !seam) ? 0 : (k + 1) / seg, u = u0 + (u1 - u0) * f;
+      if (y < 6) return Math.abs(f) < .02 ? [255, 255, 255] : [30, 36, 48];
+      const cell = Math.floor(u * 8) % 8, within = u * 8 - Math.floor(u * 8);
+      return within < .08 ? [20, 20, 20] : hsl(cell);
+    });
+    const last = seam ? 8 / seg : (seg - 1) / seg * 8;
+    out.innerHTML = seam ? `هر قطعه <b>${(8 / seg).toFixed(2)}</b> خانه‌ی عکس را نشان می‌دهد؛ همه‌ی قطعه‌ها هم‌اندازه‌اند و عکس سر جایش می‌بندد.`
+      : `⚠ آخرین قطعه از u=${((seg - 1) / seg).toFixed(2)} به ۰ می‌رود: <b>${last.toFixed(1)}</b> خانه‌ی عکس را <b>وارونه</b> در ${(100 / seg).toFixed(0)}٪ از عرض فشرده می‌کند. این همان نوار وارونه روی تنه است.`;
+  };
+  box.append(c, sliderRow('تعداد ضلع (segments)', 3, 16, 1, seg, v => { seg = v; draw(); }),
+    h('label', { class: 'row', style: 'cursor:pointer' }, h('input', { type: 'checkbox', checked: true, onchange: e => { seam = e.target.checked; draw(); } }), h('span', null, 'حلقه‌ی درز (u = 1) داشته باشد')), out);
+  queueMicrotask(draw); return box;
+};
+
+/* L25: wrap, filter, mipmap */
+W.texSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: wrap و filter روی یک عکس ۴×۴'),
+    hint('عکس فقط ۱۶ خانه دارد (قرمز = خانه‌ی (۰،۰) پایین‌چپ، آبی = بالا‌راست). UV را ضرب در «تکرار» کن تا از ۱ بگذرد و ببین wrap چه می‌کند؛ با Nearest و Linear بزرگ‌نمایی را مقایسه کن.'));
+  const N = 4, S = 176, c = pixelCanvas(S, S), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const tex = (i, j) => (i === 0 && j === 0) ? [220, 60, 60] : (i === 3 && j === 3) ? [60, 110, 235] : ((i + j) % 2 ? [95, 105, 120] : [205, 210, 220]);
+  const WRAPS = ['Repeat', 'MirroredRepeat', 'ClampToEdge'], FILT = ['Nearest', 'Linear'];
+  let wrap = 0, filt = 0, scale = 2;
+  const wi = i => wrap === 0 ? ((i % N) + N) % N : wrap === 1 ? (() => { const j = ((i % (2 * N)) + 2 * N) % (2 * N); return j < N ? j : 2 * N - 1 - j; })() : Math.min(N - 1, Math.max(0, i));
+  const sample = (u, v) => {
+    if (filt === 0) return tex(wi(Math.floor(u * N)), wi(Math.floor(v * N)));
+    const fu = u * N - .5, fv = v * N - .5, i0 = Math.floor(fu), j0 = Math.floor(fv), tu = fu - i0, tv = fv - j0;
+    const a = tex(wi(i0), wi(j0)), b = tex(wi(i0 + 1), wi(j0)), cc = tex(wi(i0), wi(j0 + 1)), d = tex(wi(i0 + 1), wi(j0 + 1));
+    return [0, 1, 2].map(k => (a[k] * (1 - tu) + b[k] * tu) * (1 - tv) + (cc[k] * (1 - tu) + d[k] * tu) * tv);
+  };
+  const draw = () => {
+    pixels(c, (x, y) => sample((x + .5) / S * scale, (1 - (y + .5) / S) * scale));
+    out.innerHTML = `<b>${WRAPS[wrap]}</b>: ` + ['فقط بخش اعشاری UV می‌ماند؛ عکس کنار خودش تکرار می‌شود (پوست تنه).', 'هر تکرار دوم آینه‌ای است؛ درز دیده نمی‌شود، ولی تقارن مصنوعی می‌سازد.', 'UV بیرون از ۰..۱ به خانه‌ی لبه گیر می‌کند؛ لبه کشیده می‌شود (برای پس‌زمینه یا لایه‌ی تکی).'][wrap]
+      + ` · <b>${FILT[filt]}</b>: ` + ['نزدیک‌ترین خانه؛ تیز و پله‌پله.', 'میانگین چهار خانه‌ی نزدیک؛ نرم.'][filt];
+  };
+  box.append(c, selectRow('wrap (S و T)', WRAPS, v => { wrap = v; draw(); }), selectRow('filter', FILT, v => { filt = v; draw(); }),
+    sliderRow('تکرار UV (ضرب)', 0.5, 3, 0.25, scale, v => { scale = v; draw(); }), out);
+  queueMicrotask(draw); return box;
+};
+W.mipSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: چرا mipmap؟ سوسوی کوچک‌نمایی'),
+    hint('عکس: ۶۴ خط ریز سیاه/سفید. وقتی تنه دور می‌شود، فقط چند پیکسل برای نشان‌دادنش داری. ردیف اول: «نزدیک‌ترین خانه»؛ ردیف دوم: میانگین خانه‌هایی که زیر پیکسل می‌افتند (تقریبِ mipmap). اسلایدر دوم دوربین را کمی می‌لرزاند.'));
+  const T = 64; let width = 24, shift = 0; const c = pixelCanvas(256, 64), out = h('div', { class: 'fb', 'aria-live': 'polite' });
+  const texel = i => (((i % T) + T) % T) % 2 ? 255 : 0;
+  const draw = () => {
+    const foot = T / width;
+    const row = x => { const lo = (x / width) * T + shift, hi = lo + foot; return { near: texel(Math.floor(lo + foot / 2)), avg: (() => { let s = 0, n = 0; for (let t = Math.floor(lo); t < Math.ceil(hi); t++) { const w = Math.min(hi, t + 1) - Math.max(lo, t); s += texel(t) * w; n += w; } return s / n; })() }; };
+    pixels(c, (x, y) => {
+      if (y < 4) return [30, 36, 48];
+      if (x >= width * 4) return [30, 36, 48];
+      const r = row(Math.floor(x / 4)), v = y < 34 ? r.near : r.avg; return [v, v, v];
+    });
+    out.innerHTML = `هر پیکسلِ صفحه ≈ <b>${foot.toFixed(2)}</b> خانه‌ی عکس را می‌پوشاند. ` + (foot > 1.5 ? 'ردیف بالا فقط یک خانه را می‌خواند؛ با لرزش دوربین الگو می‌پرد (سوسو). ردیف پایین همیشه خاکستری میانه است (پایدار).' : 'تقریباً یک‌به‌یک است؛ هر دو ردیف شبیه‌اند.');
+  };
+  box.append(c, sliderRow('عرض روی صفحه (پیکسل)', 8, 64, 1, width, v => { width = v; draw(); }), sliderRow('لرزش دوربین (خانه)', 0, 1, 0.1, shift, v => { shift = v; draw(); }), out);
+  queueMicrotask(draw); return box;
+};
+W.guess25a = () => guessWidget('خروجی را حدس بزن', 'GL.TexImage2D(...);\n// GL.GenerateMipmap(GenerateMipmapTarget.Texture2D);   <- forgotten\nGL.TexParameter(..., TextureMinFilter.LinearMipmapLinear);', 'تنه چه رنگی دیده می‌شود؟', ['سیاه؛ بافت ناقص است و خطایی داده نمی‌شود', 'پوست درست، فقط کمی سوسو', 'برنامه با استثنای C# می‌افتد'], 0, 'min filter از نوع mipmap سطح‌های کوچک‌تر را می‌خواهد؛ اگر ساخته نشده باشند، بافت «ناقص» است (docs.gl) و نمونه‌برداری از آن معمولاً سیاه می‌دهد (⚠ مقدار دقیقش را از مرجع رسمی نخواندم، و روی ویندوز هم ندیدم). OpenGL خطا نمی‌دهد؛ فقط سیاه می‌بینی.');
+
+/* L26: cutout */
+const leafAlpha = (u, v, soft) => { const d = .45 * Math.sin(Math.PI * v) - Math.abs(u - .5); return soft ? Math.min(1, Math.max(0, d * 22 + .5)) : (d > 0 ? 1 : 0); };
+W.cutSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: آستانه‌ی آلفا در <code>discard</code>'),
+    hint('یک کارت برگ با لبه‌ی نرم (آلفا بین ۰ و ۱). پیکسلی که آلفایش از آستانه کمتر باشد دور انداخته می‌شود و پس‌زمینه دیده می‌شود. آستانه را روی ۰ ببر!'));
+  const S = 144, c = pixelCanvas(S, S), out = h('div', { class: 'fb', 'aria-live': 'polite' }); let cut = .5;
+  const draw = () => {
+    let kept = 0;
+    pixels(c, (x, y) => {
+      const u = (x + .5) / S, v = 1 - (y + .5) / S, a = leafAlpha(u, v, true), bg = (((x >> 4) + (y >> 4)) & 1) ? [60, 70, 95] : [40, 48, 68];
+      if (a < cut) return bg; kept++;
+      const vein = Math.abs(u - .5) < .02 ? 50 : 0; return [51 + vein, 166 + vein, 51 + vein];
+    });
+    out.innerHTML = `آستانه <b>${cut.toFixed(2)}</b> ← پیکسل‌های نگه‌داشته‌شده: <b>${Math.round(100 * kept / (S * S))}٪</b> از کارت. ` + (cut === 0 ? '⚠ آستانه ۰: شرط <code>a &lt; 0</code> هرگز درست نیست، پس هیچ‌چیز دور انداخته نمی‌شود و مربع سبز برمی‌گردد (رنگ پیکسل‌های شفاف سبز است!).' : cut > .9 ? 'آستانه‌ی بالا: فقط مرکز کدر می‌ماند؛ برگ لاغر می‌شود.' : 'بین ۰٫۳ و ۰٫۷ تقریباً همان شکل را می‌دهد؛ لبه‌ی نرم فقط چند پیکسل جابه‌جا می‌شود.');
+  };
+  box.append(c, sliderRow('آستانه‌ی uCutoff', 0, 1, 0.05, cut, v => { cut = v; draw(); }), out);
+  queueMicrotask(draw); return box;
+};
+W.guess26a = () => guessWidget('خروجی را حدس بزن', 'if (tex.a < uCutoff) discard;\n// C#: _lit.SetFloat("uCutoff", 0f);   // the leaf card', 'کارت‌های برگ چه شکلی دیده می‌شوند؟', ['مربع سبز کامل (هیچ پیکسلی دور انداخته نمی‌شود)', 'برگ درست بریده‌شده', 'کارت‌ها ناپدید می‌شوند'], 0, 'آلفا هیچ‌وقت منفی نیست؛ پس <code>a &lt; 0</code> همیشه نادرست است و <code>discard</code> هیچ‌وقت اجرا نمی‌شود. چون رنگ پیکسل‌های شفاف را عمداً سبز نگه داشتیم، کل مربع سبز می‌شود. آستانه‌ی صفر یعنی «بدون cutout».');
+W.mipCut = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: برگ دور از دوربین چقدر لاغر می‌شود؟'),
+    hint('سطح mip را بالا ببر (برگ دورتر). هر بلوک ۲^L×۲^L پیکسل به میانگین آلفایش تبدیل می‌شود و بعد آستانه اعمال می‌شود. به نوک‌های برگ نگاه کن و عددها را بخوان.'));
+  const T = 64, S = 128, c = pixelCanvas(S, S), out = h('div', { class: 'fb', 'aria-live': 'polite' }); let lvl = 0, cut = .5;
+  const mask = Array.from({ length: T * T }, (_, i) => leafAlpha(((i % T) + .5) / T, 1 - (Math.floor(i / T) + .5) / T, false));
+  const avg = (bx, by, B) => { let s = 0; for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) s += mask[(by * B + j) * T + bx * B + i]; return s / (B * B); };
+  const draw = () => {
+    const B = 2 ** lvl; let kept = 0, base = 0, rows = new Set(), rows0 = new Set();
+    for (let i = 0; i < T * T; i++) if (mask[i]) { base++; rows0.add(Math.floor(i / T)); }
+    const keep = (x, y) => avg(Math.floor(x / B), Math.floor(y / B), B) >= cut;
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (keep(x, y)) { kept++; rows.add(y); }
+    pixels(c, (x, y) => keep(Math.floor(x / 2), Math.floor(y / 2)) ? [51, 166, 51] : [40, 48, 68]);
+    out.innerHTML = `سطح mip ${lvl} (بلوک ${B}×${B}): مساحت = <b>${Math.round(100 * kept / base)}٪</b> از سطح ۰؛ ارتفاع دیده‌شده = <b>${rows.size}</b> از ${rows0.size} ردیف. ` + (lvl >= 3 ? 'نوک‌ها و رگبرگ باریک‌اند و زیر آستانه می‌روند؛ این همان «لاغرشدن» است.' : 'تفاوت کم است.');
+  };
+  box.append(c, sliderRow('سطح mip (دورتر ←)', 0, 5, 1, lvl, v => { lvl = v; draw(); }), sliderRow('آستانه', .1, .9, .05, cut, v => { cut = v; draw(); }), out);
+  queueMicrotask(draw); return box;
+};
+
+/* L27: render modes */
+W.modeSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: هر حالت رندر چه چیزی را آشکار می‌کند؟'),
+    hint('یک کره. «Normals» جهت سطح را به رنگ می‌نویسد (x قرمز، y سبز، z آبی)، «UV» مختصات را. «معکوس‌کردن نرمال‌ها» یک باگ رایج را شبیه‌سازی می‌کند: نور از طرف غلط می‌آید، و Normals فوراً لو می‌دهد.'));
+  const S = 144, c = pixelCanvas(S, S), out = h('div', { class: 'fb', 'aria-live': 'polite' }); let mode = 0, flip = false;
+  const MODES = ['Lit', 'Unlit', 'Normals', 'Uv', 'Wireframe (تقریبی: خطوط طول و عرض جغرافیایی)'], L = (() => { const l = Math.hypot(.4, 1, .6); return [.4 / l, 1 / l, .6 / l]; })(), base = [90, 190, 110];
+  const draw = () => {
+    pixels(c, (x, y) => {
+      const px = (x + .5) / S * 2 - 1, py = 1 - (y + .5) / S * 2, r2 = px * px + py * py; if (r2 > 1) return [25, 30, 42];
+      let n = [px, py, Math.sqrt(1 - r2)]; if (flip) n = n.map(t => -t);
+      const dif = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+      if (mode === 0) return base.map(t => t * (.25 + .75 * dif));
+      if (mode === 1) return base;
+      if (mode === 2) return n.map(t => 255 * (t * .5 + .5));
+      const u = Math.atan2(px, Math.sqrt(1 - r2)) / (2 * Math.PI) + .5, v = Math.acos(Math.max(-1, Math.min(1, py))) / Math.PI;
+      if (mode === 3) return [255 * u, 255 * (1 - v), 0];
+      const fu = (u * 12) % 1, fv = (v * 8) % 1; return (fu < .06 || fv < .08) ? [200, 220, 255] : [25, 30, 42];
+    });
+    out.innerHTML = ['<b>Lit:</b> نور و نرمال و رنگ با هم. اگر چیزی غلط است، نمی‌دانی کدام یکی.', '<b>Unlit:</b> فقط رنگ/عکس. اگر اینجا درست است، مشکل از نور یا نرمال است.', '<b>Normals:</b> بالای کره باید <b>سبز روشن</b> (۰٫۵،۱،۰٫۵) باشد. اگر صورتی/بنفش است، نرمال‌ها وارونه‌اند.', '<b>Uv:</b> اگر هر وجه «از سیاه تا زرد» نمی‌رود، UV اشتباه است (درس ۲۴).', '<b>Wireframe:</b> رأس و مثلث‌ها؛ برای دیدن هندسه، تراکم و درز.'][mode] + (flip ? '<br>⚠ نرمال‌ها وارونه‌اند: نور از طرف مخالف می‌افتد.' : '');
+  };
+  box.append(c, selectRow('حالت (RenderMode)', MODES, v => { mode = v; draw(); }), h('label', { class: 'row', style: 'cursor:pointer' }, h('input', { type: 'checkbox', onchange: e => { flip = e.target.checked; draw(); } }), h('span', null, 'نرمال‌ها را معکوس کن (باگ)')), out);
+  queueMicrotask(draw); return box;
+};
+W.guess27a = () => guessWidget('خروجی را حدس بزن', 'FragColor = vec4(n * 0.5 + 0.5, 1.0);\n// a wall facing +X:  n = (1, 0, 0)', 'رنگ پیکسل در حالت Normals چیست؟', ['(۱، ۰٫۵، ۰٫۵) قرمز روشن', '(۱، ۰، ۰) قرمز خالص', '(۰٫۵، ۱، ۰٫۵) سبز روشن'], 0, '<code>n * 0.5 + 0.5</code> برای (۱،۰،۰) می‌شود (۱، ۰٫۵، ۰٫۵). صفرِ نرمال نیمه‌ی رنگ می‌شود؛ برای همین جهت «بی‌طرف» خاکستری میانه است. روی دموی بالا بالای کره (سبز روشن) را با این مقایسه کن.');
+W.guess27b = () => guessWidget('خروجی را حدس بزن', 'if (tex.a < uCutoff) discard;      // cutoff = 0.5, as for the leaf\nGL.PolygonMode(TriangleFace.FrontAndBack, PolygonMode.Line);', 'کارت‌های برگ در Wireframe (اگر آستانه را صفر نکنیم) چه می‌شوند؟', ['بیشتر خط‌ها ناپدید می‌شوند: لبه‌ی کارت روی پیکسل‌های با آلفای ۰ می‌افتد و discard می‌شود', 'همه‌ی لبه‌ها دیده می‌شوند، چون PolygonMode شیدر را دور می‌زند', 'خطای OpenGL'], 0, 'PolygonMode فقط رسترایز را عوض می‌کند؛ شیدر فراگمنت همچنان برای هر پیکسلِ خط اجرا می‌شود. لبه‌ی کارت در گوشه‌های شفاف است و <code>discard</code> آن را می‌خورد؛ فقط قطر کارت (که از میان برگ می‌گذرد) تکه‌تکه می‌ماند. (از منطق شیدر؛ روی ویندوز دیده نشد ⚠.)');
+
+/* L28: material as data */
+W.matSim = () => {
+  const box = h('div', { class: 'widget' }, h('h4', null, '🔬 دمو: سه متریال، یک شیدر'),
+    hint('متریال فقط داده است. ببین از آن چه uniformهایی به <i>همان</i> برنامه‌ی شیدر می‌روند، و Wireframe چطور «یک کپی با آستانه‌ی ۰» می‌سازد.'));
+  const MATS = [['Cube', '(0.35, 0.75, 0.45)', 'None', '(1, 1)', 0], ['Bark', '(0.55, 0.38, 0.22)', 'Bark', '(3, 1)', 0], ['Leaf', '(0.3, 0.8, 0.3)', 'Leaf', '(1, 1)', .5]];
+  const MODES = ['Lit', 'Unlit', 'Normals', 'Uv', 'Wireframe'], CODE = [0, 1, 2, 3, 0];
+  let m = 2, mode = 0; const out = h('pre', { class: 'log', style: 'direction:ltr;text-align:left', 'aria-live': 'polite' });
+  const draw = () => {
+    const [name, col, tex, uv, cut] = MATS[m], wire = mode === 4, cutNow = wire ? 0 : cut;
+    out.textContent = `material = Materials.${name};   // Name, Color, Texture, UvScale, AlphaCutoff\nvar m = material.ForMode(RenderMode.${MODES[mode]});` + (wire && cut ? '   // this with { AlphaCutoff = 0f }  -> a COPY' : '   // returns this (no copy)')
+      + `\n\nuniforms sent to the SAME shader program:\n  uColor    = ${col}\n  uUseTex   = ${tex === 'None' ? 0 : 1}   (${tex})\n  uUvScale  = ${uv}\n  uCutoff   = ${cutNow}${wire && cut ? '   <- was ' + cut : ''}\n  uMode     = ${CODE[mode]}\n  glPolygonMode = ${wire ? 'Line' : 'Fill'}   (per frame, not per material)`;
+  };
+  box.append(selectRow('متریال', MATS.map(x => x[0]), v => { m = v; draw(); }, m), selectRow('حالت رندر', MODES, v => { mode = v; draw(); }), out);
+  draw(); return box;
+};
+W.guess28a = () => guessWidget('خروجی را حدس بزن', 'var wire = Materials.Leaf.ForMode(RenderMode.Wireframe);\nConsole.WriteLine(Materials.All[2].AlphaCutoff);   // All[2] is Materials.Leaf', 'چه چاپ می‌شود؟', ['۰٫۵ (<code>ForMode</code> یک کپی ساخت)', '۰ (همان نمونه عوض شد)', 'خطا: رکورد تغییرناپذیر است'], 0, '<code>with</code> یک رکورد تازه می‌سازد و اصل دست‌نخورده می‌ماند؛ برای همین می‌توانیم با خیال راحت متریال مشترک را به همه بدهیم. (تست <code>Wireframe_DropsTheCutoff…</code> همین را می‌سنجد.)');
+
 W.guess23b = () => guessWidget('کدام سطح؟', '// strategy.Grow(settings) returned an empty list.\n// The app can go on and draws nothing.', 'این رویداد را با کدام سطح لاگ کنیم؟', ['Warning', 'Critical', 'Trace'], 0, 'غیرعادی ولی غیرکشنده: Warning. Critical برای شکستی است که فوراً توجه می‌خواهد (از دست رفتن داده)؛ Trace برای جزئیات بسیار ریز است و در تولید خاموش می‌ماند. (یادآوری: <code>LogError</code> + <code>throw</code> هر دو یعنی دو بار گزارش یک خطا؛ یکی را انتخاب کن.)');
 
 /* quiz */
@@ -6711,7 +7777,7 @@ function lessonView(L) {
   secEls = [];
   const addSec = el => { el.classList.add('sec'); secEls.push(el); root.append(el); return el; };
   root.append(h('div', { class: 'hero' },
-    h('span', { class: 'tag' }, `درس ${L.id} از ۴۸ — ⏱ ${L.minutes} دقیقه`),
+    h('span', { class: 'tag' }, `درس ${L.id} از ۴۹ — ⏱ ${L.minutes} دقیقه`),
     h('h1', null, L.title),
     h('div', { class: 'lessonbar' }, h('div', { class: 'pbar', 'data-lprog': L.id }, h('i')), h('span', { class: 'ltxt muted' })),
     h('div', { class: 'verify' }, (L.verify || DEFAULT_VERIFY).map(([c, t]) => h('span', { class: 'tag ' + c }, t)))));
@@ -6762,7 +7828,7 @@ function homeView() {
       h('p', { style: 'margin:0', html: 'کد برنامه با <code>dotnet build</code> و تست‌های xUnit روی <b>لینوکس</b> (SDK 11.0.101) واقعاً اجرا شده است. ولی <b>اجرای WPF و OpenGL روی ویندوز</b> هنوز تست نشده. هر خطایی دیدی، متنش را نگه دار؛ وضعیت دقیق در <code>HANDOFF.md</code> و <code>SOURCES.md</code> است.' })));
 }
 function roadView() {
-  return h('div', null, h('div', { class: 'hero' }, h('h1', null, '🗺 نقشه‌ی راه'), h('p', { class: 'muted' }, '۴۸ درس کوچک، هرکدام ۱۵ تا ۲۵ دقیقه. نسخه‌ی کامل با مفهوم‌های جانبی در ROADMAP.md است.')),
+  return h('div', null, h('div', { class: 'hero' }, h('h1', null, '🗺 نقشه‌ی راه'), h('p', { class: 'muted' }, '۴۹ درس کوچک، هرکدام ۱۵ تا ۲۵ دقیقه. نسخه‌ی کامل با مفهوم‌های جانبی در ROADMAP.md است.')),
     ROAD.map(([t, items]) => h('div', { class: 'card', style: 'margin:10px 0' }, h('h3', null, t), h('ul', { style: 'margin:0' }, items.map(s => { const [txt, link] = s.split('|'); return h('li', null, link ? h('a', { href: `#/lesson/${link}` }, txt) : txt, link ? ' ✅' : ''); })))));
 }
 
