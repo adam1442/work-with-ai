@@ -36,14 +36,14 @@
 | 15 | تنه: استوانه‌ی پارامتری (حلقه‌ها و ایندکس‌ها) | Push + بازسازی مش فقط داخل `OnRender` (پرچم کثیف)، DRY با `DrawLit` | ✅ |
 | 16 | شاخه‌ی بازگشتی | بازگشت، حالت پایه، کواترنیون (`break label` لازم نشد، نیامد) | ✅ |
 | 17 | تصادفی قابل‌تکرار با seed | SplitMix64 خودمان، تست بردار مرجع و تست طلایی | ✅ |
-| 18 | برگ‌ها به‌صورت کارت‌های صفحه‌ای | — | 🔜 |
-| 19 | الگوی Strategy: الگوریتم‌های مختلف رشد | SOLID: OCP | ⬜ |
+| 18 | برگ‌ها به‌صورت کارت‌های صفحه‌ای | کارت دورو با `gl_FrontFacing`، جریان تصادفی جدا برای برگ، پرچم کثیف مشترک | ✅ |
+| 19 | الگوی Strategy: الگوریتم‌های مختلف رشد | SOLID: OCP، Refactor زیر چتر تست (`Cone`)، تست قرارداد روی فهرست ثبت‌نام | ✅ |
 
 ## فاز E — کنترل‌ها
 | # | درس | وضعیت |
 |---|---|---|
-| 20 | UserControl: پنل پارامتر | ⬜ |
-| 21 | CustomControl: اسلایدر برچسب‌دار با Template | ⬜ |
+| 20 | UserControl: پنل پارامتر (+ ارث‌بری `DataContext`، تست مسیر Binding) | ✅ |
+| 21 | CustomControl: اسلایدر برچسب‌دار با Template (+ dependency property) | 🔜 |
 | 22 | DI با Microsoft.Extensions.DependencyInjection | ⬜ |
 | 23 | لاگ با Microsoft.Extensions.Logging | ⬜ |
 
@@ -135,6 +135,15 @@
 - OpenGL از XAML خبر ندارد: هر چیزی که هم WPF و هم GL باید بدانند (مثل تم) به‌صورت «تصمیم در ViewModel + تابع خالص در Core» بیاید. گرید (`MeshFactory.Grid`) هنوز رنگ ثابت دارد؛ روی زمینه‌ی روشن دیده نشد (⚠).
 - درس ۱۵: همه‌ی کار هندسه در Core (`Primitives.Cylinder`) و تست روی لینوکس. تغییر پارامتر = ساختن دوباره‌ی `IndexedMesh`؛ این کار **GL** است و فقط وقتی context فعال است (داخل `OnRender`) درست است. پس Observer فقط یک پرچم `_meshDirty` بگذارد و `OnRender` بسازد (درس ۱ و ۱۱). مش قدیمی باید `Dispose` شود (IDisposable، درس ۱).
 - `tools/smoke-site.cjs` تازه است: همه‌ی درس‌ها را در jsdom رندر می‌کند و ویجت‌های درس‌های ۱۲ به بعد را کلیک می‌کند (jsdom در مخزن نیست).
+
+## یادداشت‌های مسیر (اضافه‌شده در اجرای ۸)
+- درس‌های ۱۸ تا ۲۰ نوشته شدند (فاز D تمام شد؛ فاز E شروع شد). `/app` حالا دارد: `Growth/Leaves.cs` (کارت برگ)، `Growth/Cone.cs` (جهت روی مخروط)، `IGrowthStrategy` + `ForkingGrowth` + `PineGrowth` + `GrowthStrategies`، `GrowthSettings.LeavesPerTip/LeafSize`، `SceneViewModel.LeavesPerTip/Strategies/SelectedStrategy`، `TreeMaker/Controls/TreePanel.xaml(.cs)`، و تست‌های `LeavesTests`، `StrategyTests`، `BindingPathTests` (۸۸ تست).
+- **قاعده‌ی تازه برای مولدها:** هر ویژگی تصادفی جریان خودش را دارد (`seed ^ نمک`)، با «دو draw ثابت». برگ‌ها `LeafStream` دارند. شکل‌های رشد از `SeededRandom(seed)` خام استفاده می‌کنند.
+- **قاعده‌ی تازه برای شکل رشد:** شکل تازه = کلاسِ `IGrowthStrategy` + یک خط در `GrowthStrategies.All`. هیچ‌جای دیگر نباید عوض شود. تست قرارداد خودکار اجرا می‌شود (ساقه از مبدأ، شاخه‌ی معلق نیست، تکرارپذیر). `Leaves.Cards` نوک‌ها را از «بیشترین `Depth` در لیست» می‌یابد، نه از `MaxDepth`، پس با هر شکل کار می‌کند.
+- **قاعده‌ی تازه برای XAML:** هر `{Binding X}` باید ویژگی عمومی `SceneViewModel` باشد (`BindingPathTests`). بایندهای `ElementName`/`Path=` را تست غلط می‌خواند؛ اگر آمدند، regex را عوض کن. کنترل‌های `Controls/*.xaml.cs` نباید `DataContext` را بنویسند (تمرین درس ۲۰؛ هنوز تست نشده در `/app`).
+- شیدر `LitFragment` حالا `gl_FrontFacing` را می‌خواند و برای قطعه‌ی پشتی نرمال را برعکس می‌کند. روی GPU آزموده نشد.
+- درس ۲۱ (CustomControl): `TreePanel` به «ViewModel خاص» وابسته است (وابستگی پنهان). در ۲۱ یک کنترل **بدون** آن وابستگی بساز: `LabeledSlider` با `DependencyProperty` (`Label`، `Value`، `Minimum`، `Maximum`) و `ControlTemplate` پیش‌فرض در `Themes/Generic.xaml`. ⚠ قبل از نوشتن بخوان: Microsoft Learn «Control Authoring Overview» و «Dependency properties overview»؛ و اینکه `Generic.xaml` در پروژه‌ی WPF با `ThemeInfo` چطور پیدا می‌شود (build روی لینوکس این را نمی‌سنجد).
+- پیشنهاد (هنوز در جدول نیست): «شاخه‌ی ضخیم» (Frustum بین دو نقطه با دو شعاع) به‌جای خطوط اسکلت؛ جای طبیعی بین ۲۱ و ۲۴ یا همراه تکسچر. شماره‌ها عوض نشد.
 
 ## قاعده‌ی تغییر مسیر
 اگر یک درس از ۲۵ دقیقه بیشتر شد، دو درس شود (مثل «داکینگ خودمان ۱/۲») و شماره‌ها در این جدول به‌روز شوند.

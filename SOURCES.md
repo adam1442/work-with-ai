@@ -181,3 +181,24 @@
 
 ## ابزارهای سایت (اجرای ۷)
 - ✅ `node tools/check-site.mjs`: درس‌های ۱ تا ۱۷ سبز. `tools/smoke-site.cjs` تا درس ۱۷ بدون خطای JS. اسکریپت یک‌بارمصرف دوم (canvas با `Proxy`) همه‌ی اسلایدر، چک‌باکس و دکمه‌های ویجت‌های ۱۵ تا ۱۷ را زد: بدون خطا؛ ولی **خروجی تصویری رسم دیده نشد** (jsdom چیزی نمی‌کشد).
+
+## درس ۱۸ (برگ‌ها: کارت، gl_FrontFacing)
+- ✅ `glFrontFace` (docs.gl، برگرفته از Khronos، خوانده شد): پیش‌فرض `GL_CCW`؛ جلو/پشت از جهت پیمایش رأس‌ها در مختصات پنجره. `gl_FrontFacing` (docs.gl/sl4): در GLSL 3.30 موجود است؛ `false` وقتی قطعه از پشتِ پریمیتیو آمده؛ از علامت مساحت (با اثر `glFrontFace`) تعیین می‌شود. صفحه‌ی Khronos Wiki «Fragment Shader» همین را برای ورودی‌های داخلی تأیید کرد. (صفحه‌های registry.khronos.org در این اجرا باز نشدند.)
+- ✅ اجرای واقعی (لینوکس، SDK 11.0.101): ۷۴ تست سبز. آزمون جهش: `Cross(n,u)`→`Cross(u,n)` فقط تست جهت را شکست داد؛ جابه‌جایی دو draw فقط تست طلایی را؛ پاسخ تمرین (مساحت) اجرا شد. `LeafStream` را برداشتم: فقط تست طلایی افتاد (دنباله‌ی برگ عوض شد).
+- ⚠ GLWpfControl: اینکه جهت جلو/پشت در پنجره‌ی WPF تغییر نمی‌کند بررسی نشد (استدلال: جهت در FBO تعیین می‌شود).
+- 🧪 خود شیدر روی GPU اجرا نشد؛ ظاهر برگ‌ها دیده نشد. (دمو `cardSim` در سایت همان ریاضی را در JS نشان می‌دهد و با jsdom سنجیده شد.)
+
+## درس ۱۹ (Strategy)
+- ✅ Refactoring.Guru «Strategy»: context فقط با رابط حرف می‌زند؛ افزودن الگوریتم بدون تغییر context (OCP).
+- ✅ `ItemsControl.DisplayMemberPath` — Microsoft Learn (خوانده شد). ⚠ صفحه‌ی ComboBox (WPF) درباره‌ی `SelectedItem` و TwoWay بودن ساکت است؛ ادعا علامت‌دار ماند.
+- ✅ اجرای واقعی: ۸۶ تست سبز. آزمون جهش: `BrokenGrowth` (شاخه‌ی معلق) در فهرست ← دقیقاً یک اجرای Theory افتاد؛ جابه‌جایی draw های کاج ← فقط تست طلایی کاج. تمرین `StickGrowth` اجرا شد (۸۸ تست سبز).
+- 🧪 ظاهر کاج و رفتار ComboBox روی ویندوز دیده نشد.
+
+## درس ۲۰ (UserControl، DataContext)
+- ✅ `UserControl` — Microsoft Learn (خوانده شد): ساده‌ترین راه ساخت کنترل؛ Template را پشتیبانی نمی‌کند؛ برای Template از `Control` ارث ببر. `FrameworkElement.DataContext` — Microsoft Learn (خوانده شد): dependency property با `Inherits`؛ مقدار نزدیک‌ترین والد.
+- ⚠ «Control Authoring Overview» باز نشد. ⚠ متن دقیق پیام خطای Binding در Output بررسی نشد.
+- ✅ اجرای واقعی: ۸۸ تست سبز؛ آزمون جهش (`TreeJiter`) فقط `BindingPathTests` را شکست داد. تمرین (تست `DataContext` در سازنده) اجرا شد و با جهش سازنده‌ی بد گرفتار شد.
+- 🧪 چینش ردیف‌ها و آزمایش «ViewModel دوم» روی ویندوز دیده نشد.
+
+## ابزارهای سایت (اجرای ۸)
+- ✅ `node tools/check-site.mjs`: ۲۰ درس سبز (snapshotهای `lesson-17`، `lesson-18`، `lesson-19` تازه). `tools/smoke-site.cjs` تا درس ۲۰ می‌رود و با `FAKE2D=1` کد رسم canvas را هم اجرا می‌کند (jsdom با context جعلی): بدون خطای JS. منطق `cardSim` جداگانه (جلو/پشت و روشنایی) سنجیده شد؛ در همین سنجش دیدم متن اولیه‌ام («پشت تیره می‌شود») غلط بود و درست کردم.
